@@ -2,6 +2,7 @@
 
 ## Wiki navigation
 
+- [Requirements and Compatibility](Requirements-and-Compatibility)
 - [Installation](Installation)
 - [Authentication](Authentication)
 - [Entities and Services](Entities-and-Services)
@@ -9,7 +10,11 @@
 - [Energy Dashboard](Energy-Dashboard)
 - [System Health and Diagnostics](System-Health-and-Diagnostics)
 - [Behaviours](Behaviours)
+- [Automation Examples](Automation-Examples)
 - [Troubleshooting](Troubleshooting)
+- [FAQ](FAQ)
+- [Support and Issue Reporting](Support-and-Issue-Reporting)
+- [Release Notes and Upgrading](Release-Notes-and-Upgrading)
 - [Privacy and Rate Limits](Privacy-and-Rate-Limits)
 - [Future Local Path](Future-Local-Path)
 - [Reconfigure](Reconfigure)
