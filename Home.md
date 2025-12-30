@@ -8,6 +8,7 @@
 - [Entities and Services](Entities-and-Services)
 - [Options](Options)
 - [Energy Dashboard](Energy-Dashboard)
+- [Scheduler Support](Scheduler-Support)
 - [System Health and Diagnostics](System-Health-and-Diagnostics)
 - [Behaviours](Behaviours)
 - [Automation Examples](Automation-Examples)

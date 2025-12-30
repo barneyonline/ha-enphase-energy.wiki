@@ -5,3 +5,4 @@
 - Nominal voltage: Default 240 V; used to estimate power from amps when the API omits power.
 - Fast while streaming: On by default; prefers faster polling while an explicit cloud live stream is active.
 - Site-only mode: Skip charger polling when your site has no chargers; keeps the site device and lifetime energy sensors active.
+- Scheduler support: Toggle **Enable Scheduler Support** to sync Enphase schedules into Home Assistant ([Scheduler Support](Scheduler-Support)).
