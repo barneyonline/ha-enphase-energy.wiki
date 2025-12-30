@@ -60,3 +60,32 @@ action:
       device_id: <device_id>
 mode: single
 ```
+
+## Start charging when price is extremely low and the EV is plugged in
+
+```yaml
+alias: Start Charging EV
+description: ""
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.home_general_price_descriptor
+    to: extremely_low
+  - trigger: state
+    entity_id:
+      - binary_sensor.iq_ev_charger_plugged_in
+    to: "on"
+conditions:
+  - condition: state
+    entity_id: binary_sensor.iq_ev_charger_plugged_in
+    state: "on"
+  - condition: state
+    entity_id: sensor.home_general_price_descriptor
+    state: extremely_low
+actions:
+  - device_id: 9b7f7d9df46ec3d363388e3bbf5e2d87
+    domain: button
+    entity_id: 2a0ce4c4509e41ddc52b9f51b75d2fd4
+    type: press
+mode: single
+```

@@ -3,6 +3,7 @@
 ## Where to report issues
 
 - GitHub issues: https://github.com/barneyonline/ha-enphase-ev-charger/issues
+- GitHub discussions: https://github.com/barneyonline/ha-enphase-ev-charger/discussions
 
 ## Before opening an issue
 
