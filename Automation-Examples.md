@@ -83,9 +83,65 @@ conditions:
     entity_id: sensor.home_general_price_descriptor
     state: extremely_low
 actions:
-  - device_id: 9b7f7d9df46ec3d363388e3bbf5e2d87
+  - device_id: <device_id>
     domain: button
-    entity_id: 2a0ce4c4509e41ddc52b9f51b75d2fd4
+    entity_id: <start_button_entity_id>
     type: press
+mode: single
+```
+
+## Start charging when solar surplus exceeds a threshold
+
+```yaml
+alias: Start EV charging on solar surplus
+description: ""
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.solar_export_power_w
+    above: 2500
+conditions:
+  - condition: state
+    entity_id: binary_sensor.iq_ev_charger_plugged_in
+    state: "on"
+actions:
+  - service: enphase_ev.start_charging
+    target:
+      device_id: <device_id>
+mode: single
+```
+
+## Stop charging when price becomes high
+
+```yaml
+alias: Stop EV charging on high price
+description: ""
+triggers:
+  - trigger: state
+    entity_id: sensor.home_general_price_descriptor
+    to: high
+actions:
+  - service: enphase_ev.stop_charging
+    target:
+      device_id: <device_id>
+mode: single
+```
+
+## Start charging when plugged in during off-peak window
+
+```yaml
+alias: Start EV charging when plugged in off-peak
+description: ""
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.iq_ev_charger_plugged_in
+    to: "on"
+conditions:
+  - condition: time
+    after: "23:00:00"
+    before: "06:00:00"
+actions:
+  - service: enphase_ev.start_charging
+    target:
+      device_id: <device_id>
 mode: single
 ```
