@@ -1,5 +1,13 @@
 # Using the Integration
 
+## Common tasks
+
+- [Controls and services](Using-the-Integration#controls)
+- [Automation examples](Using-the-Integration#automation-examples)
+- [Scheduler support](Using-the-Integration#scheduler-support)
+- [Energy dashboard](Using-the-Integration#energy-dashboard)
+- [Entities and services reference](Using-the-Integration#entities-and-services)
+
 ## Entities and services
 
 ### Charger entities

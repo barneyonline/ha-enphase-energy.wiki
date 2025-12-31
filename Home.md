@@ -2,6 +2,8 @@
 
 ## Wiki navigation
 
+- What's new: [Latest release](https://github.com/barneyonline/ha-enphase-ev-charger/releases) | [Changelog](https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md)
+
 - [Getting Started](Getting-Started)
   - [Requirements and compatibility](Getting-Started#requirements-and-compatibility)
   - [Installation](Getting-Started#installation)

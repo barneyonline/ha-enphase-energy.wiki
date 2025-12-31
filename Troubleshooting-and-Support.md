@@ -9,6 +9,12 @@
 
 ![Repair flow success](images/repair-success.png)
 
+## Known limitations
+
+- Cloud connectivity is required; local endpoints need installer scope today.
+- MFA can be required depending on your Enlighten account configuration.
+- Site-only mode keeps site energy sensors but skips charger entities.
+
 ## FAQ
 
 ### Why do I see a 401 Unauthorized error?

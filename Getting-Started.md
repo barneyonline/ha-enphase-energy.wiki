@@ -1,5 +1,13 @@
 # Getting Started
 
+## Quick start
+
+1. Install via HACS: open Integrations, search for Enphase EV Charger 2 (Cloud), and download it.
+2. Restart Home Assistant.
+3. Add the integration and sign in with your Enlighten credentials.
+4. Select your site and chargers, then finish setup.
+5. Review [Options](Getting-Started#options) for polling, scheduler, and site-only settings.
+
 ## Requirements and compatibility
 
 ### Home Assistant
