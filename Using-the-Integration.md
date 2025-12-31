@@ -461,11 +461,3 @@ actions:
       device_id: <device_id>
 mode: single
 ```
-
-## Screenshots
-
-![Controls card showing charge mode, amps slider, and start/stop buttons](images/controls-card.png)
-
-![Sensors card with live session metrics and energy statistics](images/sensors-card.png)
-
-![Diagnostic card with connection status, connector state, and IP address](images/diagnostic-card.png)
