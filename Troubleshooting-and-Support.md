@@ -7,6 +7,8 @@
 - Rate limiting: Increase scan_interval to 60s or more.
 - wrong_account: The reconfigure flow stays tied to the site that was originally configured. Remove and re-add the integration if you need to link a different site/account.
 
+![Repair flow success](images/repair-success.png)
+
 ## FAQ
 
 ### Why do I see a 401 Unauthorized error?
@@ -51,6 +53,8 @@ Settings -> System -> Repairs -> System Health:
 ### Diagnostics
 
 Downloaded JSON excludes sensitive headers (e-auth-token, Cookie) and other secrets.
+
+![Site diagnostic sensors](images/site-diagnostic-sensors.png)
 
 ## Support and issue reporting
 

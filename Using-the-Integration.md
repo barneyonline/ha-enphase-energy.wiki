@@ -62,6 +62,8 @@
 - Sites without chargers can still be added in site-only mode to keep the site device and lifetime energy sensors active.
 - The Last Session sensor exposes localized session metadata attributes (plug-in/out timestamps, energy consumed in kWh/Wh, duration, cost, charge level, and range added) and preserves the latest completed/active session totals across days and restarts.
 
+![Integration entry overview](images/integration-entry.png)
+
 ## Behaviours
 
 ### Connector status meanings
@@ -119,12 +121,18 @@ When enabled, the integration creates Home Assistant Schedule helpers for each E
 - Open a schedule helper to edit its time blocks and days.
 - Changes are pushed back to Enphase on the next sync.
 
+![Schedule editor](images/schedule-editor.png)
+![Schedule entity settings](images/schedule-entity-settings.png)
+
 Editing a schedule does not automatically enable it. Use the toggle switch below to control whether a schedule is active.
 
 ### Enable or disable a schedule
 
 - Each schedule gets a switch entity named "<Schedule Name>".
 - Turn the switch on or off to enable or disable the schedule in Enphase.
+
+![Schedule switch detail](images/schedule-switch-detail.png)
+![Schedule switches in controls card](images/controls-scheduler-switches.png)
 
 ### Off peak schedule behavior
 
@@ -456,8 +464,8 @@ mode: single
 
 ## Screenshots
 
-![Controls card showing charge mode, amps slider, and start/stop buttons](https://raw.githubusercontent.com/barneyonline/ha-enphase-ev-charger/main/docs/images/controls.png)
+![Controls card showing charge mode, amps slider, and start/stop buttons](images/controls-card.png)
 
-![Sensors card with live session metrics and energy statistics](https://raw.githubusercontent.com/barneyonline/ha-enphase-ev-charger/main/docs/images/sensors.png)
+![Sensors card with live session metrics and energy statistics](images/sensors-card.png)
 
-![Diagnostic card with connection status, connector state, and IP address](https://raw.githubusercontent.com/barneyonline/ha-enphase-ev-charger/main/docs/images/diagnostic.png)
+![Diagnostic card with connection status, connector state, and IP address](images/diagnostic-card.png)

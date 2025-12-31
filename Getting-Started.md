@@ -32,6 +32,12 @@
 4. Restart Home Assistant.
 5. Go to Settings -> Devices and Services -> + Add Integration -> Enphase EV Charger 2 (Cloud) and follow the prompts.
 
+![HACS search results showing the integration](images/hacs-search.png)
+![HACS integration page](images/hacs-repo-page.png)
+![HACS download dialog](images/hacs-download-dialog.png)
+![HACS restart required repair card](images/hacs-restart-required-list.png)
+![HACS restart required dialog](images/hacs-restart-required-modal.png)
+
 ### Alternative: Manual copy
 
 1. Download the latest release asset (enphase_ev.zip) from GitHub Releases and extract it.
@@ -49,6 +55,13 @@
 4. If prompted, enter the one-time code from the Enphase MFA challenge (email or SMS); use the resend option if you need a new code.
 5. After login, select your site and tick the chargers you want to add, then finish the flow.
 
+![Add integration selection](images/add-integration-select-brand.png)
+![Enlighten login screen](images/add-integration-login.png)
+![MFA code prompt](images/add-integration-mfa.png)
+![Select site](images/add-integration-select-site.png)
+![Select chargers](images/add-integration-select-chargers.png)
+![Devices created](images/add-integration-devices-created.png)
+
 ## Options
 
 - Polling intervals: Scan interval defaults to 60s; configure fast (charging/streaming) and slow (idle) intervals. The integration auto-switches and also uses a short fast window plus a brief live-stream burst after Start/Stop to reflect changes faster.
@@ -58,6 +71,11 @@
 - Fast while streaming: On by default; prefers faster polling while an explicit cloud live stream is active.
 - Site-only mode: Skip charger polling when your site has no chargers; keeps the site device and lifetime energy sensors active.
 - Scheduler support: Toggle Enable Scheduler Support to sync Enphase schedules into Home Assistant (see [Scheduler support](Using-the-Integration#scheduler-support)).
+
+![Options dialog (polling and voltage)](images/options-top.png)
+![Options dialog (scheduler and site-only)](images/options-bottom.png)
+![Scheduler support enabled](images/options-scheduler-enabled.png)
+![Options saved successfully](images/options-saved-success.png)
 
 ## Reconfigure
 
