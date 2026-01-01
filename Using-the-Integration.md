@@ -98,7 +98,23 @@
 
 ## Energy dashboard
 
-Site-level energy sensors (disabled by default) map directly to Energy Dashboard slots:
+Site-level energy sensors are disabled by default. Enable them on the Site device so they appear in the Energy Dashboard picker.
+
+### Enable site energy sensors
+
+1. Go to Settings -> Devices and Services -> Integrations.
+2. Select Enphase EV Charger 2 (Cloud) and open the Site device.
+3. Open the disabled entities list and enable the Site energy sensors you need:
+   - Site Grid Import
+   - Site Grid Export
+   - Site Solar Production
+   - Site Battery Charge
+   - Site Battery Discharge
+   - Site Consumption (optional)
+
+![Site energy sensors enabled](images/site-energy-sensors.png)
+
+In Settings -> Dashboards -> Energy, map the site sensors to the Energy Dashboard slots:
 
 - Grid Consumption -> Site Grid Import
 - Return to Grid -> Site Grid Export
