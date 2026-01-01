@@ -111,4 +111,6 @@
 2. Restart Home Assistant.
 3. Review the release notes for any breaking changes or required follow-up steps.
 
-If you need to roll back, install a prior release from GitHub Releases and restart Home Assistant.
+If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
+
+![HACS Redownload dialog showing the Need a different version dropdown](images/hacs-rollback-version-dropdown.png)
