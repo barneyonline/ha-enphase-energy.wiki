@@ -6,6 +6,7 @@
 - [Automation examples](Using-the-Integration#automation-examples)
 - [Scheduler support](Using-the-Integration#scheduler-support)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
+- [Green charging and authentication](Using-the-Integration#green-charging-and-authentication)
 - [Entities and services reference](Using-the-Integration#entities-and-services)
 
 ## Entities and services
@@ -20,6 +21,7 @@
 | Electrical Phase | Sensor | `sensor.<charger_name>_electrical_phase` | Phase mode with DLB indicators. | `phase_mode_raw`<br>`dlb_enabled`<br>`dlb_active` |
 | Connector Status | Sensor | `sensor.<charger_name>_connector_status` | Connector status from the status snapshot. | `status_reason`<br>`connector_status_info` |
 | Charge Mode | Sensor | `sensor.<charger_name>_charge_mode` | Active charge mode (manual/scheduled/green). | None |
+| Charger Authentication | Sensor | `sensor.<charger_name>_charger_authentication` | Session authentication requirements and support flags. | `app_auth_enabled`<br>`rfid_auth_enabled`<br>`app_auth_supported`<br>`rfid_auth_supported` |
 | Set Amps | Sensor | `sensor.<charger_name>_set_amps` | Configured charge current setpoint. | `min_amp`<br>`max_amp`<br>`max_current`<br>`amp_granularity` |
 | Power | Sensor | `sensor.<charger_name>_power` | Derived power from lifetime energy deltas. | `last_lifetime_kwh`<br>`last_energy_ts`<br>`last_sample_ts`<br>`last_power_w`<br>`last_window_seconds`<br>`method`<br>`charging`<br>`operating_v`<br>`max_throughput_w`<br>`max_throughput_unbounded_w`<br>`max_throughput_source`<br>`max_throughput_amps`<br>`max_throughput_voltage`<br>`last_reset_at` |
 | Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent or active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_charge_level`<br>`range_added`<br>`plugged_in_at`<br>`plugged_out_at`<br>`session_duration_min`<br>`session_id`<br>`session_started_at`<br>`session_ended_at`<br>`active_charge_time_s`<br>`avg_cost_per_kwh`<br>`cost_calculated`<br>`session_cost_state`<br>`manual_override`<br>`charge_profile_stack_level` |
@@ -52,6 +54,8 @@
 | Stop Charging | Button | `button.<charger_name>_stop_charging` | Stop the active charging session. |
 | Charge Mode | Select | `select.<charger_name>_charge_mode` | Set Manual, Scheduled, or Green charge mode via the scheduler. |
 | Charging Amps | Number | `number.<charger_name>_charging_amps` | Set charging amps without starting a session; clamped to charger limits. |
+| Use Battery for EV Charging | Switch | `switch.<charger_name>_use_battery_for_ev_charging` | Allow green mode to supplement solar with battery power when supported. |
+| Auth via App | Switch | `switch.<charger_name>_auth_via_app` | Enable or disable app-based session authentication when supported. |
 
 ### Services (actions)
 
@@ -126,6 +130,28 @@ Site Consumption is available for total usage tracking and custom dashboards, bu
 These sensors live on the Site device with device_class: energy, state_class: total_increasing, and kWh units, and they track lifetime totals with reset guards.
 
 The charger Lifetime Energy sensor remains available for per-charger consumption tracking if you prefer.
+
+## Green charging and authentication
+
+### Use Battery for EV Charging
+
+A **Use Battery for EV Charging** switch appears for chargers that report `supportsUseBattery`. When enabled and your charge mode is **Green**, the charger can supplement solar with battery power (when the site supports it). If the site does not support this capability, the switch is not shown.
+
+This setting is per-charger and only affects green-mode sessions. It does not override Manual or Scheduled charging behavior.
+
+![Use Battery for EV Charging switch](images/use-battery-for-ev-charging.png)
+
+### Charger authentication (App/RFID)
+
+The integration exposes a **Charger Authentication** diagnostic sensor plus an **Auth via App** switch.
+
+- Charger Authentication indicates whether session authentication is required and surfaces app/RFID capabilities.
+- Auth via App lets you enable or disable app-based session authentication directly in Home Assistant.
+
+When authentication is required, starting a charge will proceed, but charging begins only after the app/RFID authentication completes.
+
+![Auth via App switch](images/auth-via-app-switch.png)
+![Charger Authentication sensor details](images/charger-authentication-sensor.png)
 
 ## Scheduler support
 

@@ -109,6 +109,12 @@ Provides hardware/software versions, model names, operating voltage, IP addresse
 }
 ```
 
+The per-charger variant returns a single `data` object and includes `supportsUseBattery` to indicate whether the green-mode battery toggle is available:
+
+```
+GET /service/evse_controller/api/v2/<site_id>/ev_chargers/<sn>/summary
+```
+
 ### 2.3 Start Live Stream
 ```
 GET /service/evse_controller/<site_id>/ev_chargers/start_live_stream
@@ -127,7 +133,21 @@ Ends the fast polling window.
 { "status": "accepted" }
 ```
 
-### 2.5 Session History
+### 2.5 Session Authentication Settings (App + RFID)
+```
+POST /service/evse_controller/api/v1/<site_id>/ev_chargers/<sn>/ev_charger_config
+Body: [
+  { "key": "rfidSessionAuthentication" },
+  { "key": "sessionAuthentication" }
+]
+```
+Returns current authentication settings for the charger. Updates use the same endpoint with a PUT and a `value` of `enabled` or `disabled`.
+
+- `sessionAuthentication` controls app-based auth (Auth via App).
+- `rfidSessionAuthentication` controls RFID auth (if supported).
+- When either is enabled, charging sessions require authentication before power delivery starts.
+
+### 2.6 Session History
 ```
 POST /service/enho_historical_events_ms/<site_id>/sessions/<sn>/history
 Body: {
@@ -187,7 +207,7 @@ Fields of interest:
 - `authType`/`authIdentifier`/`authToken` — authentication metadata recorded by Enlighten (often `null` for residential accounts).
 - `sessionCostState` — cost calculation status such as `COST_CALCULATED`.
 
-### 2.6 Lifetime Energy (time‑series buckets)
+### 2.7 Lifetime Energy (time‑series buckets)
 ```
 GET /pv/systems/<site_id>/lifetime_energy
 Headers:

@@ -7,6 +7,29 @@
 - Rate limiting: Increase scan_interval to 60s or more.
 - wrong_account: The reconfigure flow stays tied to the site that was originally configured. Remove and re-add the integration if you need to link a different site/account.
 
+### Auth settings unavailable
+
+If the Enphase authentication-settings service is down, the integration marks auth settings as unavailable and temporarily disables the **Auth via App** control. The **Charger Authentication** sensor may also be unavailable until the service recovers.
+
+Check System Health for:
+
+- Auth settings available
+- Auth settings last error
+- Auth settings failures
+- Auth settings backoff active / backoff ends (UTC)
+
+These fields confirm whether the outage is on the Enphase side and when the integration will retry.
+
+### Degraded Enphase subservices
+
+When Enphase subservices (scheduler, session history, site energy, auth settings) are degraded, the integration:
+
+- Keeps existing sensor values using cached data
+- Backs off polling for the affected service
+- Reports the specific service status in System Health
+
+![Session history unavailable repair](images/session-history-unavailable-repair.png)
+
 ![Repair flow success](images/repair-success.png)
 
 ## Known limitations
@@ -55,6 +78,10 @@ Settings -> System -> Repairs -> System Health:
 - Can reach server: live reachability to Enlighten cloud
 - Last successful update: timestamp of most recent poll
 - Cloud latency: round-trip time for the last status request
+- Auth settings available / last error / failures / backoff
+- Session history available / last error / failures / backoff
+- Site energy available / last error / failures / backoff
+- Scheduler available / last error / failures / backoff
 
 ### Diagnostics
 
