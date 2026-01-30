@@ -15,7 +15,7 @@ _This reference consolidates everything the integration has learned from reverse
   - `<site_id>` — numeric site identifier
   - `<sn>` — charger serial number
   - `connectorId` — connector index; currently always `1`
-- **Discovery:** `GET /service/evse_controller/sites` (fallbacks: `/api/v1/sites`, `/sites.json`) enumerates the account's accessible sites, returning `site_id` and optional `name` fields that the config flow can surface without manual entry.
+- **Discovery:** `GET /app-api/search_sites.json?searchText=&favourite=false` enumerates the account's accessible sites once the Enlighten session is established. The payload typically returns `site_id` plus `name`/`title` fields that the config flow surfaces (deduped by site ID).
 
 ---
 
@@ -25,7 +25,7 @@ _This reference consolidates everything the integration has learned from reverse
 ```
 GET /service/evse_controller/<site_id>/ev_chargers/status
 ```
-Returns charger state (plugged, charging, session energy, etc.). Some deployments still respond to `/ev_charger/status`; the integration falls back automatically.
+Returns charger state (plugged, charging, session energy, etc.).
 
 Recent cloud responses wrap the data in `meta`/`data` objects:
 ```json
@@ -149,12 +149,21 @@ Returns current authentication settings for the charger. Updates use the same en
 
 ### 2.6 Session History
 ```
+GET /service/enho_historical_events_ms/<site_id>/filter_criteria?source=evse&requestId=<uuid>&username=<user_id>
+```
+The web app queries filter criteria first; the integration follows the same pattern to align responses and obtain valid filters/timezone hints.
+
+```
 POST /service/enho_historical_events_ms/<site_id>/sessions/<sn>/history
 Body: {
-  "startDate": "16-10-2025",
-  "endDate": "16-10-2025",
-  "offset": 0,
-  "limit": 20
+  "source": "evse",
+  "params": {
+    "offset": 0,
+    "limit": 20,
+    "startDate": "16-10-2025",
+    "endDate": "16-10-2025",
+    "timezone": "Australia/Melbourne"
+  }
 }
 Headers:
   Accept: application/json, text/javascript, */*; q=0.01
@@ -162,8 +171,10 @@ Headers:
   Cookie: ...; XSRF-TOKEN=<token>; ...
   e-auth-token: <token>
   X-Requested-With: XMLHttpRequest
+  requestid: <uuid>
+  username: <user_id>
 ```
-Returns a list of recent charging sessions for the requested charger. `startDate`/`endDate` are `DD-MM-YYYY` in the site's local timezone. The response indicates whether more pages are available via `hasMore`.
+Returns a list of recent charging sessions for the requested charger. `startDate`/`endDate` are `DD-MM-YYYY` in the site's local timezone; `timezone` is optional but aligns the backend with the site locale when supplied. The response indicates whether more pages are available via `hasMore`.
 
 Example response:
 ```json

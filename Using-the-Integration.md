@@ -19,10 +19,10 @@
 | Plugged In | Binary Sensor | `binary_sensor.<charger_name>_plugged_in` | Plugged-in state from the status snapshot. | None |
 | Charging | Binary Sensor | `binary_sensor.<charger_name>_charging` | Charging state with connector status normalization. | None |
 | Electrical Phase | Sensor | `sensor.<charger_name>_electrical_phase` | Phase mode with DLB indicators. | `phase_mode_raw`<br>`dlb_enabled`<br>`dlb_active` |
-| Connector Status | Sensor | `sensor.<charger_name>_connector_status` | Connector status from the status snapshot. | `status_reason`<br>`connector_status_info` |
+| Connector Status | Sensor | `sensor.<charger_name>_connector_status` | Connector status from the status snapshot. | `status_reason`<br>`connector_status_info`<br>`safe_limit_state` |
 | Charge Mode | Sensor | `sensor.<charger_name>_charge_mode` | Active charge mode (manual/scheduled/green). | None |
 | Charger Authentication | Sensor | `sensor.<charger_name>_charger_authentication` | Session authentication requirements and support flags. | `app_auth_enabled`<br>`rfid_auth_enabled`<br>`app_auth_supported`<br>`rfid_auth_supported` |
-| Set Amps | Sensor | `sensor.<charger_name>_set_amps` | Configured charge current setpoint. | `min_amp`<br>`max_amp`<br>`max_current`<br>`amp_granularity` |
+| Set Amps | Sensor | `sensor.<charger_name>_set_amps` | Configured charge current setpoint (reflects safe-limit overrides when active). | `min_amp`<br>`max_amp`<br>`max_current`<br>`amp_granularity` |
 | Power | Sensor | `sensor.<charger_name>_power` | Derived power from lifetime energy deltas. | `last_lifetime_kwh`<br>`last_energy_ts`<br>`last_sample_ts`<br>`last_power_w`<br>`last_window_seconds`<br>`method`<br>`charging`<br>`operating_v`<br>`max_throughput_w`<br>`max_throughput_unbounded_w`<br>`max_throughput_source`<br>`max_throughput_amps`<br>`max_throughput_voltage`<br>`last_reset_at` |
 | Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent or active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_charge_level`<br>`range_added`<br>`plugged_in_at`<br>`plugged_out_at`<br>`session_duration_min`<br>`session_id`<br>`session_started_at`<br>`session_ended_at`<br>`active_charge_time_s`<br>`avg_cost_per_kwh`<br>`cost_calculated`<br>`session_cost_state`<br>`manual_override`<br>`charge_profile_stack_level` |
 | Lifetime Energy | Sensor | `sensor.<charger_name>_lifetime_energy` | Lifetime energy total. | `last_reset_value`<br>`last_reset_at` |
@@ -94,8 +94,10 @@
 
 - The Connector Status sensor exposes a Status Reason attribute mirroring Enlighten's `connectorStatusReason` value (for example, `INSUFFICIENT_SOLAR`) so automations can react to the underlying pause cause.
 - Charging Amps (number) stores your desired setpoint but does not start charging. The Start button, Charging switch, or start service will reuse that stored/last session value, clamp it to the charger's supported range, and fall back to 32 A when the backend provides no hints. When you adjust the number during an active session, the integration automatically pauses charging, waits about 30 seconds, and restarts with the new amps so the updated limit sticks.
+- When Enphase reports a safe-limit state, Charging Amps and Set Amps reflect the reduced limit until the safe condition clears; the Connector Status attributes include `safe_limit_state` so automations can detect it.
 - Start/Stop actions require the EV to be plugged in; unplugged requests raise a validation error so the UI prompts to connect before trying again.
 - Backend responses that report the charger as not ready or not plugged are treated as benign no-ops without optimistic state changes, keeping Home Assistant in sync with the hardware.
+- Failed start attempts trigger a fast refresh so switch states (including HomeKit) revert promptly when the charger is unplugged or not ready.
 - Charging state tracks the backend `charging` flag while EVSE-side suspensions (SUSPENDED_EVSE) are treated as paused; when you previously requested charging, the integration automatically re-sends the start command after reconnecting so cloud dropouts and Home Assistant restarts resume charging without manual intervention.
 - The Charge Mode select works with the scheduler API and reflects the service's active mode.
 - When you start charging from the switch, buttons, or start service, the integration enforces the active charge mode: Manual sends the explicit amps payload, Scheduled ensures the scheduler stays enabled, and Green omits the charging level so solar-only behaviour is preserved.
