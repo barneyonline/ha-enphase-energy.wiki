@@ -7,6 +7,12 @@
 - Rate limiting: Increase scan_interval to 60s or more.
 - wrong_account: The reconfigure flow stays tied to the site that was originally configured. Remove and re-add the integration if you need to link a different site/account.
 
+### Charging at 8A (safe mode)
+
+If EV charging is restricted to 8A, the charger is in Dynamic Load Balancing safe mode. This can happen if the charger is stabilizing when charging starts, if your home consumption limit is changed, or if the charger disconnects from the Gateway.
+
+To connect your charger to the Gateway, go to Menu -> Settings -> EV Charger -> Connectivity. Contact your installer if the issue persists.
+
 ### Auth settings unavailable
 
 If the Enphase authentication-settings service is down, the integration marks auth settings as unavailable and temporarily disables the **Auth via App** control. The **Charger Authentication** sensor may also be unavailable until the service recovers.
