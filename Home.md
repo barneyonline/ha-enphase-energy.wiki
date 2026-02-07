@@ -16,6 +16,7 @@
   - [Entities and services](Using-the-Integration#entities-and-services)
   - [Behaviours](Using-the-Integration#behaviours)
   - [Energy dashboard](Using-the-Integration#energy-dashboard)
+  - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
   - [Scheduler support](Using-the-Integration#scheduler-support)
   - [Automation examples](Using-the-Integration#automation-examples)
   - [Screenshots](Using-the-Integration#screenshots)

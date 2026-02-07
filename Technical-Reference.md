@@ -259,6 +259,51 @@ Notes:
 - Arrays are long; empty arrays imply the site lacks that flow type (for example `heatpump`).
 - When present, `evse` values report charging energy attributed to the EVSE.
 
+### 2.8 Storm Guard Profile, Alert, and Toggle
+```
+GET /service/batteryConfig/api/v1/profile/<site_id>?source=enho&userId=<user_id>&locale=<locale>
+```
+Returns battery profile cards, including Storm Guard state and EV charging preference.
+
+Relevant response fields:
+
+- `stormGuardState` -> `enabled` or `disabled`
+- `evseStormEnabled` -> whether "charge EV to 100% during storm mode" is enabled
+
+```
+GET /service/batteryConfig/api/v1/stormGuard/<site_id>/stormAlert
+```
+Returns current storm alert state for the site.
+
+Example:
+```json
+{
+  "criticalAlertsOverride": true,
+  "stormAlerts": [],
+  "criticalAlertActive": false
+}
+```
+
+```
+PUT /service/batteryConfig/api/v1/stormGuard/toggle/<site_id>?userId=<user_id>
+Headers: X-XSRF-Token: <token>
+Body: {
+  "stormGuardState": "enabled",
+  "evseStormEnabled": true
+}
+```
+Updates Storm Guard and the EVSE 100% charging preference in one request.
+
+Typical response:
+```json
+{ "message": "success" }
+```
+
+Notes:
+
+- `stormGuardState` accepts `enabled` / `disabled`.
+- `evseStormEnabled` is site-scoped and reflected on each charger entity in Home Assistant.
+
 ---
 
 ## 3. Control Operations

@@ -6,6 +6,7 @@
 - [Automation examples](Using-the-Integration#automation-examples)
 - [Scheduler support](Using-the-Integration#scheduler-support)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
+- [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
 - [Green charging and authentication](Using-the-Integration#green-charging-and-authentication)
 - [Entities and services reference](Using-the-Integration#entities-and-services)
 
@@ -27,6 +28,7 @@
 | Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent or active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_charge_level`<br>`range_added`<br>`plugged_in_at`<br>`plugged_out_at`<br>`session_duration_min`<br>`session_id`<br>`session_started_at`<br>`session_ended_at`<br>`active_charge_time_s`<br>`avg_cost_per_kwh`<br>`cost_calculated`<br>`session_cost_state`<br>`manual_override`<br>`charge_profile_stack_level` |
 | Lifetime Energy | Sensor | `sensor.<charger_name>_lifetime_energy` | Lifetime energy total. | `last_reset_value`<br>`last_reset_at` |
 | Last Reported At | Sensor | `sensor.<charger_name>_last_reported` | Last report timestamp for the charger. | `reporting_interval` |
+| Storm Guard State | Sensor | `sensor.<charger_name>_storm_guard_state` | Normalized site Storm Guard state (`enabled` / `disabled`) exposed on each charger device. | None |
 | Status | Sensor | `sensor.<charger_name>_status` | Summary status with commission/fault/pause context. | `commissioned`<br>`charger_problem`<br>`suspended_by_evse`<br>`offline_since` |
 
 ### Site entities
@@ -38,6 +40,7 @@
 | Cloud Latency | Sensor | `sensor.enphase_site_<site_id>_cloud_latency` | Last request latency in ms. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
 | Cloud Error Code | Sensor | `sensor.enphase_site_<site_id>_cloud_error_code` | Last failure status or network error code. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
 | Cloud Backoff Ends | Sensor | `sensor.enphase_site_<site_id>_cloud_backoff_ends` | Backoff end timestamp for cloud retries. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
+| Storm Alert | Sensor | `sensor.enphase_site_<site_id>_storm_alert` | Storm alert diagnostic state for the site (`active` / `inactive`). | `storm_alert_active` |
 | Site Solar Production | Sensor | `sensor.enphase_site_<site_id>_site_solar_production` | Lifetime solar production (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
 | Site Consumption | Sensor | `sensor.enphase_site_<site_id>_site_consumption` | Lifetime site consumption (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
 | Site Grid Import | Sensor | `sensor.enphase_site_<site_id>_site_grid_import` | Lifetime grid import (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
@@ -54,6 +57,8 @@
 | Stop Charging | Button | `button.<charger_name>_stop_charging` | Stop the active charging session. |
 | Charge Mode | Select | `select.<charger_name>_charge_mode` | Set Manual, Scheduled, or Green charge mode via the scheduler. |
 | Charging Amps | Number | `number.<charger_name>_charging_amps` | Set charging amps without starting a session; clamped to charger limits. |
+| Storm Guard | Switch | `switch.enphase_site_<site_id>_storm_guard` | Site-level Storm Guard toggle. |
+| Storm Guard EV Charge | Switch | `switch.<charger_name>_storm_guard_ev_charge` | Per-charger toggle for charging EV to 100% during Storm Guard operation. |
 | Use Battery for EV Charging | Switch | `switch.<charger_name>_use_battery_for_ev_charging` | Allow green mode to supplement solar with battery power when supported. |
 | Auth via App | Switch | `switch.<charger_name>_auth_via_app` | Enable or disable app-based session authentication when supported. |
 
@@ -132,6 +137,25 @@ Site Consumption is available for total usage tracking and custom dashboards, bu
 These sensors live on the Site device with device_class: energy, state_class: total_increasing, and kWh units, and they track lifetime totals with reset guards.
 
 The charger Lifetime Energy sensor remains available for per-charger consumption tracking if you prefer.
+
+## Storm Guard and storm alerts
+
+The integration exposes Storm Guard as one site switch, one per-charger switch, and two sensors:
+
+- **Storm Guard** (site switch): turns Storm Guard on or off for the site.
+- **Storm Guard EV Charge** (charger switch): controls whether that charger should charge to 100% while Storm Guard is active.
+- **Storm Guard State** (charger sensor): reports `enabled` or `disabled`.
+- **Storm Alert** (site diagnostic sensor): reports `active` or `inactive`, with `storm_alert_active` in attributes.
+
+Availability notes:
+
+- If the Enphase battery profile endpoint does not return Storm Guard settings, Storm Guard controls remain unavailable.
+- The Storm Guard EV Charge switch appears per charger, but the underlying setting is site-level and mirrored across chargers.
+
+![Storm Guard site switch](images/storm-guard-site-switch.png)
+![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)
+![Storm Guard State sensor](images/storm-guard-state-sensor.png)
+![Storm Alert sensor](images/storm-alert-sensor.png)
 
 ## Green charging and authentication
 
