@@ -30,7 +30,7 @@
 | Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent/active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_duration_min`<br>`session_auth_*` |
 | Lifetime Energy | Sensor | `sensor.<charger_name>_lifetime_energy` | Charger lifetime energy total. | `last_reset_value`<br>`last_reset_at` |
 | Last Reported At | Sensor | `sensor.<charger_name>_last_reported` | Last report timestamp. | `reporting_interval` |
-| Storm Guard | Sensor | `sensor.<charger_name>_storm_guard` | Charger Storm Guard state mirror. | None |
+| Storm Guard | Sensor | `sensor.<charger_name>_storm_guard` | Charger Storm Guard state mirror; shows `Updating` while pending. | None |
 | Charger Status | Sensor | `sensor.<charger_name>_charger_status` | Summary charger status. | `commissioned`<br>`charger_problem`<br>`suspended_by_evse`<br>`offline_since` |
 
 ### Site, cloud, battery, and microinverter entities
@@ -53,8 +53,8 @@
 | Production Meter | Sensor | `sensor.enphase_site_<site_id>_production_meter` | Gateway meter diagnostics. |
 | Consumption Meter | Sensor | `sensor.enphase_site_<site_id>_consumption_meter` | Gateway meter diagnostics. |
 | System Controller | Sensor | `sensor.enphase_site_<site_id>_system_controller` | System controller diagnostics summary. |
-| Storm Alert | Sensor | `sensor.enphase_site_<site_id>_storm_alert` | Site storm alert state. |
-| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending battery profile state. |
+| Storm Alert | Sensor | `sensor.enphase_site_<site_id>_storm_alert` | Site storm alert state on Gateway. |
+| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending battery profile state; shows `Updating...` while pending. |
 | Battery Mode | Sensor | `sensor.enphase_site_<site_id>_battery_mode` | Battery grid mode + control context. |
 | Battery Overall Charge | Sensor | `sensor.enphase_site_<site_id>_battery_overall_charge` | Aggregate battery SoC. |
 | Battery Overall Status | Sensor | `sensor.enphase_site_<site_id>_battery_overall_status` | Aggregate battery status summary. |
@@ -112,9 +112,10 @@
 
 ### Notes
 
-- In v2.x the integration display name is **Enphase Energy**; domain stays `enphase_ev`.
+- Integration display name is **Enphase Energy**; domain stays `enphase_ev`.
 - Category toggles drive entity creation. Disabling EV Chargers behaves like site-only mode.
 - Type-device parenting can adjust as inventory refreshes and migration rules run.
+- Existing device-targeted automations from legacy site anchors may need target re-selection.
 
 ![Integration entry overview](images/integration-entry.png)
 
@@ -200,7 +201,8 @@ tap_action:
 
 ## Energy dashboard
 
-Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default in v2.x.
+Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default.
+Existing installations are migrated to this placement automatically.
 
 In Settings -> Dashboards -> Energy, map:
 
@@ -226,6 +228,7 @@ Availability notes:
 
 - If BatteryConfig does not return Storm Guard capability/state, controls remain unavailable.
 - Storm Guard EV Charge is exposed per charger but backs a site-level setting.
+- While a Storm Guard write is pending, the charger Storm Guard sensor state shows `Updating`.
 
 ![Storm Guard site switch](images/storm-guard-site-switch.png)
 ![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)

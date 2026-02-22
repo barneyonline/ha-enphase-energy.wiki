@@ -8,6 +8,7 @@
 - `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
 - Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site.
 - Missing microinverter entities: Reconfigure/options and enable the `Microinverters` category.
+- Automation/service targets stopped working: Re-select targets if they still point to legacy site-anchored devices.
 
 ### Charging at 8A (safe mode)
 
@@ -77,6 +78,10 @@ Yes. Disable `EV Chargers` and keep other categories enabled.
 ### Why did charging pause after I changed amps?
 
 The integration may pause/restart charging to apply the new limit immediately.
+
+### Why did some automations stop working after updating?
+
+The integration now uses type devices (Gateway/Battery/System Controller/EV Chargers/Microinverters). Open the automation and re-select targets if it still points to legacy site-anchored devices.
 
 ## System health and diagnostics
 

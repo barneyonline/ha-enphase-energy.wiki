@@ -107,6 +107,7 @@ Notes:
 - Go to Settings -> Devices and Services -> Integrations -> **Enphase Energy** -> Reconfigure, then sign in again.
 - Reconfigure remains bound to the original site; to move to another site/account, remove and add a new integration entry.
 - Entry titles are normalized to `Site: <site_id>`.
+- If existing automations/scripts targeted legacy site-anchored devices, update those targets to the current type devices/entities after reconfigure.
 
 ## Removing the integration
 
@@ -125,7 +126,8 @@ Notes:
 
 1. Update the integration in HACS.
 2. Restart Home Assistant.
-3. Review release notes for breaking changes (especially when upgrading from `v1.9.1` to `v2.x`).
+3. Re-open automations/scripts that target this integration and confirm targets point to current type devices/entities (`Gateway`, `Battery`, `System Controller`, `EV Chargers`, `Microinverters`) instead of legacy site anchors.
+4. Review release notes for additional breaking changes.
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
 

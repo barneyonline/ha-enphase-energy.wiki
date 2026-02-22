@@ -1,6 +1,6 @@
 # Device Inventory and Microinverters
 
-This page describes the v2 inventory model and microinverter behavior.
+This page describes the current inventory model and microinverter behavior.
 
 ## Device model
 
@@ -8,11 +8,12 @@ The integration no longer uses a single legacy site anchor device. It now builds
 
 - **Enphase Cloud** (cloud diagnostics + site energy sensors)
 - **Gateway**
+- **System Controller** (when exposed by the site)
 - **Battery**
 - **EV Chargers**
 - **Microinverters** (when enabled)
 
-`System Controller` and meter data are surfaced through dedicated Gateway diagnostics entities.
+Gateway diagnostics include connectivity and meter entities. Non-cloud devices are named with an `IQ <Device>` convention.
 
 ![Integration devices showing type buckets](images/integration-devices-type-buckets.png)
 
@@ -66,3 +67,4 @@ When `Microinverters` is enabled:
 - Retired devices are filtered from inventory-backed entities.
 - Entity/device parent links are synchronized as inventory updates.
 - Mixed hardware sites can add/remove entities dynamically as inventory changes.
+- Legacy site-anchored entities are migrated to type devices; existing device-targeted automations may need target re-selection.
