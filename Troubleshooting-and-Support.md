@@ -2,96 +2,91 @@
 
 ## Troubleshooting
 
-- 401 Unauthorized: Open the integration options and choose Start reauthentication to refresh credentials.
-- No entities: Check that your serial is present in the /status response (evChargerData), and matches the configured serial.
-- Rate limiting: Increase scan_interval to 60s or more.
-- wrong_account: The reconfigure flow stays tied to the site that was originally configured. Remove and re-add the integration if you need to link a different site/account.
+- 401 Unauthorized: Open integration options and run **Start reauthentication**.
+- No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Microinverters) in setup/options and confirm hardware exists for selected categories.
+- Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
+- `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
+- Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site.
+- Missing microinverter entities: Reconfigure/options and enable the `Microinverters` category.
 
 ### Charging at 8A (safe mode)
 
-If EV charging is restricted to 8A, the charger is in Dynamic Load Balancing safe mode. This can happen if the charger is stabilizing when charging starts, if your home consumption limit is changed, or if the charger disconnects from the Gateway.
-
-To connect your charger to the Gateway, go to Menu -> Settings -> EV Charger -> Connectivity. Contact your installer if the issue persists.
+If charging is restricted to 8A, the charger is in Dynamic Load Balancing safe mode. This can happen while stabilizing, after load-limit changes, or if charger/gateway connectivity is degraded.
 
 ### Auth settings unavailable
 
-If the Enphase authentication-settings service is down, the integration marks auth settings as unavailable and temporarily disables the **Auth via App** control. The **Charger Authentication** sensor may also be unavailable until the service recovers.
+If Enphase authentication-settings service is degraded, **Auth via App** can become temporarily unavailable and the **Charger Authentication** sensor may report unavailable.
 
-Check System Health for:
+Check System Health fields:
 
 - Auth settings available
 - Auth settings last error
 - Auth settings failures
 - Auth settings backoff active / backoff ends (UTC)
 
-These fields confirm whether the outage is on the Enphase side and when the integration will retry.
-
 ### Degraded Enphase subservices
 
-When Enphase subservices (scheduler, session history, site energy, auth settings) are degraded, the integration:
+When scheduler/session-history/site-energy/auth-settings are degraded, the integration:
 
-- Keeps existing sensor values using cached data
-- Backs off polling for the affected service
-- Reports the specific service status in System Health
+- Keeps cached sensor values
+- Backs off affected service polling
+- Reports degraded states in System Health
 
 ![Session history unavailable repair](images/session-history-unavailable-repair.png)
-
 ![Repair flow success](images/repair-success.png)
+
+### Grid mode change is blocked
+
+If `Grid Control Status` reports `blocked`, check `blocked_reasons` attributes such as:
+
+- `active_download`
+- `sunlight_backup_system_check`
+- `grid_outage_check`
+- `disable_grid_control`
+
+Use `Request Grid Toggle OTP` only when `Grid Control Status` is `ready`.
 
 ## Known limitations
 
-- Cloud connectivity is required; local endpoints need installer scope today.
-- MFA can be required depending on your Enlighten account configuration.
-- Site-only mode keeps site energy sensors but skips charger entities.
+- Cloud connectivity is required; local endpoints still require installer scope.
+- MFA may be required depending on Enlighten account settings.
+- Category-based gating hides entities for unselected or unsupported hardware categories.
 
 ## FAQ
 
 ### Why do I see a 401 Unauthorized error?
 
-Start reauthentication from the integration options.
+Start reauthentication from integration options.
 
 ### Why do I have no entities after setup?
 
-Confirm the charger is selected in the config flow and that the serial appears in the /status response (evChargerData).
+Check your category selection and verify the account/site exposes compatible hardware data.
 
 ### How often does the integration update?
 
-The default poll interval is 60 seconds. You can adjust polling intervals in the integration options.
+Default scan interval is 60 seconds at setup; fast/slow polling behavior is configurable in options.
 
 ### Can I use local endpoints instead of the cloud?
 
-Not currently. Local EV endpoints require installer scope. See [Future local path](Technical-Reference#future-local-path).
+Not currently for owner accounts. See [Future local path](Technical-Reference#future-local-path).
 
-### What is site-only mode?
+### Can I run without EV chargers?
 
-Site-only mode keeps the site device and lifetime energy sensors active when no chargers are present. See [Options](Getting-Started#options).
+Yes. Disable `EV Chargers` and keep other categories enabled.
 
 ### Why did charging pause after I changed amps?
 
-The integration pauses and restarts charging to apply the new limit. See [Behaviours](Using-the-Integration#behaviours).
-
-### How do I reduce rate limiting?
-
-Increase scan_interval in options to 60 seconds or more.
+The integration may pause/restart charging to apply the new limit immediately.
 
 ## System health and diagnostics
 
 ### System health
 
-Settings -> System -> Repairs -> System Health:
-
-- Site ID: your configured site identifier
-- Can reach server: live reachability to Enlighten cloud
-- Last successful update: timestamp of most recent poll
-- Cloud latency: round-trip time for the last status request
-- Auth settings available / last error / failures / backoff
-- Session history available / last error / failures / backoff
-- Site energy available / last error / failures / backoff
-- Scheduler available / last error / failures / backoff
+Settings -> System -> Repairs -> System Health includes cloud reachability, backoff/latency, and subsystem availability (auth settings, scheduler, session history, site energy).
 
 ### Diagnostics
 
-Downloaded JSON excludes sensitive headers (e-auth-token, Cookie) and other secrets.
+Downloaded JSON redacts sensitive credentials/headers.
 
 ![Site diagnostic sensors](images/site-diagnostic-sensors.png)
 
@@ -99,25 +94,23 @@ Downloaded JSON excludes sensitive headers (e-auth-token, Cookie) and other secr
 
 ### Where to report issues
 
-- GitHub issues: https://github.com/barneyonline/ha-enphase-ev-charger/issues
-- GitHub discussions: https://github.com/barneyonline/ha-enphase-ev-charger/discussions
+- GitHub issues: <https://github.com/barneyonline/ha-enphase-ev-charger/issues>
+- GitHub discussions: <https://github.com/barneyonline/ha-enphase-ev-charger/discussions>
 
 ### Before opening an issue
 
-- Review Troubleshooting and confirm Home Assistant/integration versions.
-- Download diagnostics from the integration and attach them to the issue.
+- Confirm Home Assistant/integration version and selected categories.
+- Attach downloaded diagnostics.
 
 ### Diagnostics and logs
 
 #### Diagnostics
 
-Home Assistant -> Settings -> Devices and Services -> Enphase EV Charger 2 (Cloud) -> Download Diagnostics.
-
-Diagnostics redact sensitive headers and credentials.
+Home Assistant -> Settings -> Devices and Services -> **Enphase Energy** -> Download Diagnostics.
 
 #### Debug logging
 
-Add the following to configuration.yaml, restart Home Assistant, then reproduce the issue:
+Add to `configuration.yaml`, restart, then reproduce:
 
 ```yaml
 logger:
@@ -126,10 +119,8 @@ logger:
     custom_components.enphase_ev: debug
 ```
 
-Include the relevant log excerpt and describe the exact steps to reproduce.
-
 ## Privacy and rate limits
 
-- Credentials are stored in Home Assistant config entries and redacted from diagnostics.
-- The integration polls /status every 60 seconds by default (configurable).
-- Uses the Enlighten login flow to obtain session headers and refreshes them automatically when the password is stored.
+- Credentials are stored in config entries and redacted from diagnostics.
+- Polling is cloud-based and rate-limit aware.
+- Enlighten session headers/tokens are refreshed automatically when password storage is enabled.

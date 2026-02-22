@@ -4,7 +4,7 @@ This section collects reverse-engineering notes, local-access research, and prot
 
 ## API specification
 
-_This reference consolidates everything the integration has learned from reverse‑engineering the Enlighten mobile/web APIs for the IQ EV Charger 2._
+_This reference consolidates reverse-engineering notes for Enphase Energy Enlighten mobile/web APIs, including IQ EV Charger 2 endpoint behavior._
 
 ---
 

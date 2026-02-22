@@ -2,11 +2,11 @@
 
 ## Quick start
 
-1. Install via HACS: open Integrations, search for Enphase EV Charger 2 (Cloud), and download it.
+1. Install via HACS: open Integrations, search for **Enphase Energy**, and download it.
 2. Restart Home Assistant.
 3. Add the integration and sign in with your Enlighten credentials.
-4. Select your site and chargers, then finish setup.
-5. Review [Options](Getting-Started#options) for polling, scheduler, and site-only settings.
+4. Select your site, choose device categories (Gateway, Battery, EV Chargers, Microinverters), then finish setup.
+5. Review [Options](Getting-Started#options) for polling, category toggles, scheduler sync, and diagnostics behavior.
 
 ## Requirements and compatibility
 
@@ -17,14 +17,15 @@
 
 ### Account and connectivity
 
-- Requires an Enphase Enlighten account with access to an IQ EV Charger 2.
+- Requires an Enphase Enlighten account.
 - Cloud connectivity is required; local-only endpoints are not available to owner accounts.
 
-### Supported devices
+### Supported device categories
 
-- Supported: Enphase IQ EV Charger 2 variants (single-connector), as exposed via Enlighten cloud.
-- Unsupported or not tested: Earlier charger generations or models not exposed by the Enlighten EV endpoints.
-- Unsupported or not tested: Multi-connector or region-specific variants not returning compatible status/summary payloads.
+- Gateway diagnostics and meter entities.
+- Battery entities and controls when battery hardware/capabilities exist.
+- EV charger entities and controls.
+- Microinverter entities when enabled.
 
 ### Known limitations
 
@@ -35,10 +36,10 @@
 ### Recommended: HACS
 
 1. In Home Assistant, open HACS -> Integrations.
-2. Search for Enphase EV Charger 2 (Cloud).
+2. Search for **Enphase Energy**.
 3. Open the integration listing and click Download/Install.
 4. Restart Home Assistant.
-5. Go to Settings -> Devices and Services -> + Add Integration -> Enphase EV Charger 2 (Cloud) and follow the prompts.
+5. Go to Settings -> Devices and Services -> + Add Integration -> **Enphase Energy** and follow the prompts.
 
 ![HACS search results showing the integration](images/hacs-search.png)
 ![HACS integration page](images/hacs-repo-page.png)
@@ -48,68 +49,83 @@
 
 ### Alternative: Manual copy
 
-1. Download the latest release asset (enphase_ev.zip) from GitHub Releases and extract it.
-2. Copy the extracted custom_components/enphase_ev/ folder into your Home Assistant config/custom_components/ directory.
+1. Download the latest release asset (`enphase_ev.zip`) from GitHub Releases and extract it.
+2. Copy the extracted `custom_components/enphase_ev/` folder into your Home Assistant `config/custom_components/` directory.
 3. Restart Home Assistant.
-4. Add the integration via Settings -> Devices and Services -> + Add Integration -> Enphase EV Charger 2 (Cloud).
+4. Add the integration via Settings -> Devices and Services -> + Add Integration -> **Enphase Energy**.
 
 ## Authentication
 
 ### Preferred: Sign in with Enlighten credentials
 
-1. In Home Assistant, go to Settings -> Devices and Services -> + Add Integration and pick Enphase EV Charger 2 (Cloud).
-2. Enter the Enlighten email address and password that you use at https://enlighten.enphaseenergy.com/.
-3. Optional: Enable Remember password if you want Home Assistant to re-use it for future re-authentications.
-4. If prompted, enter the one-time code from the Enphase MFA challenge (email or SMS); use the resend option if you need a new code.
-5. After login, select your site and tick the chargers you want to add, then finish the flow.
+1. In Home Assistant, go to Settings -> Devices and Services -> + Add Integration and pick **Enphase Energy**.
+2. Enter the Enlighten email address and password you use at <https://enlighten.enphaseenergy.com/>.
+3. Optional: Enable Remember password if you want Home Assistant to re-use it for future re-authentication.
+4. If prompted, enter the one-time code from the Enphase MFA challenge (email or SMS); use resend if needed.
+5. Select your site and continue to device-category selection.
 
 ![Add integration selection](images/add-integration-select-brand.png)
 ![Enlighten login screen](images/add-integration-login.png)
 ![MFA code prompt](images/add-integration-mfa.png)
 ![Select site](images/add-integration-select-site.png)
-![Select chargers](images/add-integration-select-chargers.png)
-![Devices created](images/add-integration-devices-created.png)
+
+## Device selection
+
+The integration now uses **category-based** selection instead of per-charger checkboxes.
+
+- **Gateway**: cloud, gateway, meter, and related diagnostics entities.
+- **Battery**: battery telemetry and battery/grid control entities (when supported).
+- **EV Chargers**: charger entities and charger controls.
+- **Microinverters**: microinverter diagnostics and per-inverter lifetime energy sensors.
+
+Notes:
+
+- If you disable **EV Chargers**, the setup behaves like site-only mode.
+- `Scan interval (s)` is chosen during this step and shared by enabled categories.
+
+![Select device categories](images/add-integration-select-device-categories.png)
 
 ## Options
 
-- Polling intervals: Scan interval defaults to 60s; configure fast (charging/streaming) and slow (idle) intervals. The integration auto-switches and also uses a short fast window plus a brief live-stream burst after Start/Stop to reflect changes faster.
-- Session history interval: Default 10 minutes between cloud session history fetches for Last Session attributes.
-- API timeout: Default 15 seconds (Options -> API timeout).
-- Nominal voltage: Default 240 V; used to estimate power from amps when the API omits power.
-- Fast while streaming: On by default; prefers faster polling while an explicit cloud live stream is active.
-- Site-only mode: Skip charger polling when your site has no chargers; keeps the site device and lifetime energy sensors active.
-- Scheduler support: Toggle Enable Scheduler Support to sync Enphase schedules into Home Assistant (see [Scheduler support](Using-the-Integration#scheduler-support)).
+- Device category toggles: Enable or disable Gateway/Battery/EV Chargers/Microinverters after setup.
+- Fast/slow polling: Configure fast (charging/streaming) and slow (idle) intervals.
+- Session history interval: Minutes between cloud session-history fetches.
+- API timeout: Request timeout in seconds.
+- Nominal voltage: Fallback for EV charger power estimation.
+- Fast while streaming: Prefer fast polling while cloud stream is active.
+- Scheduler support: Toggle **Enable Scheduler Support** to sync Enphase schedules into Home Assistant (see [Scheduler support](Using-the-Integration#scheduler-support)).
+- Reauthentication helpers: Start reauthentication and forget stored password.
 
 ![Options dialog (polling and voltage)](images/options-top.png)
-![Options dialog (scheduler and site-only)](images/options-bottom.png)
+![Options dialog (category toggles and scheduler)](images/options-bottom.png)
 ![Scheduler support enabled](images/options-scheduler-enabled.png)
 ![Options saved successfully](images/options-saved-success.png)
 
 ## Reconfigure
 
-- You can reconfigure the integration (switch sites, update charger selection, or refresh credentials) without removing it.
-- Go to Settings -> Devices and Services -> Integrations -> Enphase EV Charger 2 (Cloud) -> Reconfigure, then sign in with your Enlighten credentials.
-- The wizard skips the site selector when reconfiguring and will abort with wrong_account if you try to switch to a different site; remove and add the integration again to change sites.
-- Stored passwords pre-fill automatically; otherwise you will be asked to provide them during the flow.
+- Reconfigure updates category selection and credentials without removing the integration.
+- Go to Settings -> Devices and Services -> Integrations -> **Enphase Energy** -> Reconfigure, then sign in again.
+- Reconfigure remains bound to the original site; to move to another site/account, remove and add a new integration entry.
+- Entry titles are normalized to `Site: <site_id>`.
 
 ## Removing the integration
 
 - Go to Settings -> Devices and Services -> Integrations.
-- Locate Enphase EV Charger 2 (Cloud) and choose Delete to remove the integration and its devices.
-- If installed via HACS, you may also remove the repository entry from HACS after removal.
+- Locate **Enphase Energy** and choose Delete to remove the integration and its devices/entities.
+- If installed via HACS, you can also remove the repository entry from HACS after removal.
 
 ## Release notes and upgrading
 
 ### Release notes
 
-- GitHub Releases: https://github.com/barneyonline/ha-enphase-ev-charger/releases
-- Changelog: https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md
+- GitHub Releases: <https://github.com/barneyonline/ha-enphase-ev-charger/releases>
+- Changelog: <https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md>
 
 ### Upgrading
 
 1. Update the integration in HACS.
 2. Restart Home Assistant.
-3. Review the release notes for any breaking changes or required follow-up steps.
+3. Review release notes for breaking changes (especially when upgrading from `v1.9.1` to `v2.x`).
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
 

@@ -1,4 +1,4 @@
-# Enphase EV Charger 2 (Cloud) - Home Assistant Custom Integration
+# Enphase Energy - Home Assistant Custom Integration
 
 ## Wiki navigation
 
@@ -14,12 +14,17 @@
   - [Release notes and upgrading](Getting-Started#release-notes-and-upgrading)
 - [Using the Integration](Using-the-Integration)
   - [Entities and services](Using-the-Integration#entities-and-services)
+  - [Battery and grid controls](Using-the-Integration#battery-and-grid-controls)
+  - [Inventory and microinverters](Using-the-Integration#inventory-and-microinverters)
   - [Behaviours](Using-the-Integration#behaviours)
   - [Energy dashboard](Using-the-Integration#energy-dashboard)
   - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
   - [Scheduler support](Using-the-Integration#scheduler-support)
   - [Automation examples](Using-the-Integration#automation-examples)
   - [Screenshots](Using-the-Integration#screenshots)
+- [Battery and Grid Controls](Battery-and-Grid-Controls)
+- [Device Inventory and Microinverters](Device-Inventory-and-Microinverters)
+- [Screenshot Checklist](Screenshot-Checklist)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
   - [Troubleshooting](Troubleshooting-and-Support#troubleshooting)
   - [FAQ](Troubleshooting-and-Support#faq)

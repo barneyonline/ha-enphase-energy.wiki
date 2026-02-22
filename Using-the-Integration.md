@@ -3,12 +3,14 @@
 ## Common tasks
 
 - [Controls and services](Using-the-Integration#controls)
-- [Automation examples](Using-the-Integration#automation-examples)
-- [Scheduler support](Using-the-Integration#scheduler-support)
+- [Battery and grid controls](Using-the-Integration#battery-and-grid-controls)
+- [Inventory and microinverters](Using-the-Integration#inventory-and-microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
 - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
 - [Green charging and authentication](Using-the-Integration#green-charging-and-authentication)
+- [Scheduler support](Using-the-Integration#scheduler-support)
 - [Entities and services reference](Using-the-Integration#entities-and-services)
+- [Automation examples](Using-the-Integration#automation-examples)
 
 ## Entities and services
 
@@ -16,70 +18,163 @@
 
 | Sensor Name | Sensor Type | Entity ID | Description | Attribute(s) |
 | --- | --- | --- | --- | --- |
-| Connectivity | Binary Sensor | `binary_sensor.<charger_name>_connectivity` | Connectivity state from the status snapshot; attributes from summary v2. | `connection`<br>`ip_address` |
-| Plugged In | Binary Sensor | `binary_sensor.<charger_name>_plugged_in` | Plugged-in state from the status snapshot. | None |
-| Charging | Binary Sensor | `binary_sensor.<charger_name>_charging` | Charging state with connector status normalization. | None |
+| Connectivity | Binary Sensor | `binary_sensor.<charger_name>_connectivity` | Connectivity state from status/summary. | `connection`<br>`ip_address` |
+| Plugged In | Binary Sensor | `binary_sensor.<charger_name>_plugged_in` | Plugged-in state from status snapshot. | None |
+| Charging | Binary Sensor | `binary_sensor.<charger_name>_charging` | Charging state with connector normalization. | None |
 | Electrical Phase | Sensor | `sensor.<charger_name>_electrical_phase` | Phase mode with DLB indicators. | `phase_mode_raw`<br>`dlb_enabled`<br>`dlb_active` |
-| Connector Status | Sensor | `sensor.<charger_name>_connector_status` | Connector status from the status snapshot. | `status_reason`<br>`connector_status_info`<br>`safe_limit_state` |
-| Charge Mode | Sensor | `sensor.<charger_name>_charge_mode` | Active charge mode (manual/scheduled/green). | None |
-| Charger Authentication | Sensor | `sensor.<charger_name>_charger_authentication` | Session authentication requirements and support flags. | `app_auth_enabled`<br>`rfid_auth_enabled`<br>`app_auth_supported`<br>`rfid_auth_supported` |
-| Set Amps | Sensor | `sensor.<charger_name>_set_amps` | Configured charge current setpoint (reflects safe-limit overrides when active). | `min_amp`<br>`max_amp`<br>`max_current`<br>`amp_granularity` |
-| Power | Sensor | `sensor.<charger_name>_power` | Derived power from lifetime energy deltas. | `last_lifetime_kwh`<br>`last_energy_ts`<br>`last_sample_ts`<br>`last_power_w`<br>`last_window_seconds`<br>`method`<br>`charging`<br>`operating_v`<br>`max_throughput_w`<br>`max_throughput_unbounded_w`<br>`max_throughput_source`<br>`max_throughput_amps`<br>`max_throughput_voltage`<br>`last_reset_at` |
-| Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent or active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_charge_level`<br>`range_added`<br>`plugged_in_at`<br>`plugged_out_at`<br>`session_duration_min`<br>`session_id`<br>`session_started_at`<br>`session_ended_at`<br>`active_charge_time_s`<br>`avg_cost_per_kwh`<br>`cost_calculated`<br>`session_cost_state`<br>`manual_override`<br>`charge_profile_stack_level` |
-| Lifetime Energy | Sensor | `sensor.<charger_name>_lifetime_energy` | Lifetime energy total. | `last_reset_value`<br>`last_reset_at` |
-| Last Reported At | Sensor | `sensor.<charger_name>_last_reported` | Last report timestamp for the charger. | `reporting_interval` |
-| Storm Guard State | Sensor | `sensor.<charger_name>_storm_guard_state` | Normalized site Storm Guard state (`enabled` / `disabled`) exposed on each charger device. | None |
-| Status | Sensor | `sensor.<charger_name>_status` | Summary status with commission/fault/pause context. | `commissioned`<br>`charger_problem`<br>`suspended_by_evse`<br>`offline_since` |
+| Connector Status | Sensor | `sensor.<charger_name>_connector_status` | Connector status from the status snapshot. | `status_reason`<br>`connector_status_info`<br>`suspended_by_evse` |
+| Charge Mode | Sensor | `sensor.<charger_name>_charge_mode` | Active charge mode (Manual/Scheduled/Green). | None |
+| Charger Authentication | Sensor | `sensor.<charger_name>_charger_authentication` | Session authentication requirements/support flags. | `app_auth_enabled`<br>`rfid_auth_enabled`<br>`app_auth_supported`<br>`rfid_auth_supported` |
+| Set Amps | Sensor | `sensor.<charger_name>_set_amps` | Current setpoint (safe-limit aware while charging). | `min_amp`<br>`max_amp`<br>`max_current`<br>`amp_granularity`<br>`safe_limit_state`<br>`safe_limit_active` |
+| Power | Sensor | `sensor.<charger_name>_power` | Derived power and throughput metadata. | `last_lifetime_kwh`<br>`last_power_w`<br>`max_throughput_w`<br>`max_throughput_amps` |
+| Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent/active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_duration_min`<br>`session_auth_*` |
+| Lifetime Energy | Sensor | `sensor.<charger_name>_lifetime_energy` | Charger lifetime energy total. | `last_reset_value`<br>`last_reset_at` |
+| Last Reported At | Sensor | `sensor.<charger_name>_last_reported` | Last report timestamp. | `reporting_interval` |
+| Storm Guard | Sensor | `sensor.<charger_name>_storm_guard` | Charger Storm Guard state mirror. | None |
+| Charger Status | Sensor | `sensor.<charger_name>_charger_status` | Summary charger status. | `commissioned`<br>`charger_problem`<br>`suspended_by_evse`<br>`offline_since` |
 
-### Site entities
+### Site, cloud, battery, and microinverter entities
 
-| Sensor Name | Sensor Type | Entity ID | Description | Attribute(s) |
-| --- | --- | --- | --- | --- |
-| Cloud Reachable | Binary Sensor | `binary_sensor.enphase_site_<site_id>_cloud_reachable` | Cloud reachability derived from coordinator success timing. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
-| Last Successful Update | Sensor | `sensor.enphase_site_<site_id>_last_successful_update` | Last successful update timestamp. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
-| Cloud Latency | Sensor | `sensor.enphase_site_<site_id>_cloud_latency` | Last request latency in ms. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
-| Cloud Error Code | Sensor | `sensor.enphase_site_<site_id>_cloud_error_code` | Last failure status or network error code. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
-| Cloud Backoff Ends | Sensor | `sensor.enphase_site_<site_id>_cloud_backoff_ends` | Backoff end timestamp for cloud retries. | `last_success_utc`<br>`last_failure_utc`<br>`last_failure_status`<br>`code_description`<br>`last_failure_response`<br>`last_failure_source`<br>`backoff_ends_utc` |
-| Storm Alert | Sensor | `sensor.enphase_site_<site_id>_storm_alert` | Storm alert diagnostic state for the site (`active` / `inactive`). | `storm_alert_active` |
-| Site Solar Production | Sensor | `sensor.enphase_site_<site_id>_site_solar_production` | Lifetime solar production (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
-| Site Consumption | Sensor | `sensor.enphase_site_<site_id>_site_consumption` | Lifetime site consumption (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
-| Site Grid Import | Sensor | `sensor.enphase_site_<site_id>_site_grid_import` | Lifetime grid import (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
-| Site Grid Export | Sensor | `sensor.enphase_site_<site_id>_site_grid_export` | Lifetime grid export (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
-| Site Battery Charge | Sensor | `sensor.enphase_site_<site_id>_site_battery_charge` | Lifetime battery charge (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
-| Site Battery Discharge | Sensor | `sensor.enphase_site_<site_id>_site_battery_discharge` | Lifetime battery discharge (disabled by default). | `start_date`<br>`last_report_date`<br>`bucket_count`<br>`source_fields`<br>`source_unit`<br>`interval_minutes`<br>`last_reset_at`<br>`update_pending` |
+| Entity Name | Type | Typical entity ID | Notes |
+| --- | --- | --- | --- |
+| Cloud Reachable | Binary Sensor | `binary_sensor.enphase_site_<site_id>_cloud_reachable` | Cloud reachability state. |
+| Last Successful Update | Sensor | `sensor.enphase_site_<site_id>_last_successful_update` | Cloud last-success timestamp. |
+| Cloud Latency | Sensor | `sensor.enphase_site_<site_id>_cloud_latency` | Request latency diagnostics. |
+| Cloud Error Code | Sensor | `sensor.enphase_site_<site_id>_cloud_error_code` | Last cloud/network error code context. |
+| Cloud Backoff Ends | Sensor | `sensor.enphase_site_<site_id>_cloud_backoff_ends` | Backoff window end timestamp. |
+| Site Solar Production | Sensor | `sensor.enphase_site_<site_id>_site_solar_production` | Site energy flow sensor on Enphase Cloud device. |
+| Site Consumption | Sensor | `sensor.enphase_site_<site_id>_site_consumption` | Site energy flow sensor on Enphase Cloud device. |
+| Site Grid Import | Sensor | `sensor.enphase_site_<site_id>_site_grid_import` | Site energy flow sensor on Enphase Cloud device. |
+| Site Grid Export | Sensor | `sensor.enphase_site_<site_id>_site_grid_export` | Site energy flow sensor on Enphase Cloud device. |
+| Site Battery Charge | Sensor | `sensor.enphase_site_<site_id>_site_battery_charge` | Site energy flow sensor on Enphase Cloud device. |
+| Site Battery Discharge | Sensor | `sensor.enphase_site_<site_id>_site_battery_discharge` | Site energy flow sensor on Enphase Cloud device. |
+| Gateway Status | Sensor | `sensor.enphase_site_<site_id>_gateway_status` | Gateway connectivity status. |
+| Gateway Last Reported | Sensor | `sensor.enphase_site_<site_id>_gateway_last_reported` | Gateway telemetry timestamp. |
+| Production Meter | Sensor | `sensor.enphase_site_<site_id>_production_meter` | Gateway meter diagnostics. |
+| Consumption Meter | Sensor | `sensor.enphase_site_<site_id>_consumption_meter` | Gateway meter diagnostics. |
+| System Controller | Sensor | `sensor.enphase_site_<site_id>_system_controller` | System controller diagnostics summary. |
+| Storm Alert | Sensor | `sensor.enphase_site_<site_id>_storm_alert` | Site storm alert state. |
+| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending battery profile state. |
+| Battery Mode | Sensor | `sensor.enphase_site_<site_id>_battery_mode` | Battery grid mode + control context. |
+| Battery Overall Charge | Sensor | `sensor.enphase_site_<site_id>_battery_overall_charge` | Aggregate battery SoC. |
+| Battery Overall Status | Sensor | `sensor.enphase_site_<site_id>_battery_overall_status` | Aggregate battery status summary. |
+| Battery Available Energy | Sensor | `sensor.enphase_site_<site_id>_battery_available_energy` | Available energy (kWh). |
+| Battery Available Power | Sensor | `sensor.enphase_site_<site_id>_battery_available_power` | Available power (kW). |
+| Battery Active Microinverters | Sensor | `sensor.enphase_site_<site_id>_battery_active_microinverters` | Battery-context active microinverter count. |
+| Battery Last Reported | Sensor | `sensor.enphase_site_<site_id>_battery_last_reported` | Site-level battery last report timestamp. |
+| Per-battery telemetry | Sensors | `sensor.<battery_serial>_charge_level` and related | Per-battery charge/status/health/cycle sensors. |
+| Backup History | Calendar | `calendar.enphase_site_<site_id>_backup_history` | Backup/outage event history. |
+| Grid Mode | Sensor | `sensor.enphase_site_<site_id>_grid_mode` | `on_grid` / `off_grid` / `unknown`; includes support/eligibility attrs. |
+| Grid Control Status | Sensor | `sensor.enphase_site_<site_id>_grid_control_status` | `ready` / `blocked` / `pending` with guard flags. |
+| Microinverter Connectivity Status | Sensor | `sensor.enphase_site_<site_id>_microinverter_connectivity_status` | Microinverter fleet connectivity summary. |
+| Active Microinverters | Sensor | `sensor.enphase_site_<site_id>_active_microinverters` | Active reporting microinverter count. |
+| Microinverter Last Reported | Sensor | `sensor.enphase_site_<site_id>_microinverter_last_reported` | Latest microinverter report timestamp. |
+| Per-inverter Lifetime Energy | Sensor | `sensor.<inverter_serial>_lifetime_energy` | Per-inverter lifetime production (`kWh`). |
+| `<Type> Inventory` | Sensor | `sensor.<type>_inventory` | Inventory diagnostics for applicable non-gateway/non-microinverter types. |
 
 ### Controls
 
 | Control Name | Entity Type | Entity ID | Description |
 | --- | --- | --- | --- |
-| Charging | Switch | `switch.<charger_name>_charging` | Per-charger on/off control that respects the configured charge mode. |
-| Start Charging | Button | `button.<charger_name>_start_charging` | Start a charging session using the active charge mode preference. |
-| Stop Charging | Button | `button.<charger_name>_stop_charging` | Stop the active charging session. |
-| Charge Mode | Select | `select.<charger_name>_charge_mode` | Set Manual, Scheduled, or Green charge mode via the scheduler. |
-| Charging Amps | Number | `number.<charger_name>_charging_amps` | Set charging amps without starting a session; clamped to charger limits. |
+| Charging | Switch | `switch.<charger_name>_charging` | Per-charger on/off that respects charge mode. |
+| Start Charging | Button | `button.<charger_name>_start_charging` | Start session using active mode behavior. |
+| Stop Charging | Button | `button.<charger_name>_stop_charging` | Stop active session. |
+| Charge Mode | Select | `select.<charger_name>_charge_mode` | Manual / Scheduled / Green charge mode. |
+| Charging Amps | Number | `number.<charger_name>_charging_amps` | Desired amps setpoint; does not directly start charging. |
 | Storm Guard | Switch | `switch.enphase_site_<site_id>_storm_guard` | Site-level Storm Guard toggle. |
-| Storm Guard EV Charge | Switch | `switch.<charger_name>_storm_guard_ev_charge` | Per-charger toggle for charging EV to 100% during Storm Guard operation. |
-| Use Battery for EV Charging | Switch | `switch.<charger_name>_use_battery_for_ev_charging` | Allow green mode to supplement solar with battery power when supported. |
-| Auth via App | Switch | `switch.<charger_name>_auth_via_app` | Enable or disable app-based session authentication when supported. |
+| Storm Guard EV Charge | Switch | `switch.<charger_name>_storm_guard_ev_charge` | Per-charger 100% preference during Storm Guard. |
+| Use Battery for EV Charging | Switch | `switch.<charger_name>_use_battery_for_ev_charging` | Green-mode battery supplementation toggle. |
+| Auth via App | Switch | `switch.<charger_name>_auth_via_app` | App-based auth toggle when supported. |
+| System Profile | Select | `select.enphase_site_<site_id>_system_profile` | Battery profile selector. |
+| Battery Reserve | Number | `number.enphase_site_<site_id>_battery_reserve` | Reserve percentage control. |
+| Charge Battery From Grid | Switch | `switch.enphase_site_<site_id>_charge_battery_from_grid` | Charge-from-grid control. |
+| Charge From Grid Schedule | Switch | `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Schedule on/off control. |
+| Charge From Grid Start Time | Time | `time.enphase_site_<site_id>_charge_from_grid_start_time` | Schedule start time. |
+| Charge From Grid End Time | Time | `time.enphase_site_<site_id>_charge_from_grid_end_time` | Schedule end time. |
+| Battery Shutdown Level | Number | `number.enphase_site_<site_id>_battery_shutdown_level` | Very-low SoC threshold. |
+| Use Battery After Peak Hours | Switch | `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Cost-savings behavior toggle. |
+| Cancel Pending Profile Change | Button | `button.enphase_site_<site_id>_cancel_pending_profile_change` | Cancel pending profile request. |
+| Request Grid Toggle OTP | Button | `button.enphase_site_<site_id>_request_grid_toggle_otp` | Trigger OTP delivery for grid-mode change. |
 
 ### Services (actions)
 
 | Action | Description | Fields |
 | --- | --- | --- |
-| `enphase_ev.start_charging` | Start charging for the charger(s) selected via the service target (supports multiple devices) while preserving the charger's Manual/Scheduled/Green mode. | Advanced fields: `charging_level` (optional A; defaults to the stored/last session amps and is clamped to the charger limits), `connector_id` (optional; defaults to 1) |
-| `enphase_ev.stop_charging` | Stop charging on the charger(s) selected via the service target. | None |
-| `enphase_ev.trigger_message` | Request the selected charger(s) to send an OCPP message and return the cloud response. | `requested_message` (required; e.g. `MeterValues`). Advanced: `site_id` (optional override) |
-| `enphase_ev.clear_reauth_issue` | Clear the integration's reauthentication repair for the chosen site device(s). | `site_id` (optional override) |
-| `enphase_ev.start_live_stream` | Request faster cloud status updates for a short period. | Advanced fields: `site_id` (optional; stream a specific site) |
-| `enphase_ev.stop_live_stream` | Stop the cloud live stream request. | Advanced fields: `site_id` (optional; stop streaming for a specific site) |
-| `enphase_ev.sync_schedules` | Refresh Enphase schedules and update schedule helpers. | Optional field: `device_id` (target specific chargers for a focused sync) |
+| `enphase_ev.start_charging` | Start charging on selected charger entity/device targets. | Advanced: `charging_level` (optional), `connector_id` (optional). |
+| `enphase_ev.stop_charging` | Stop charging on selected charger entity/device targets. | None |
+| `enphase_ev.trigger_message` | Trigger OCPP message on selected chargers. | `requested_message` (required), `site_id` (optional). |
+| `enphase_ev.clear_reauth_issue` | Clear reauthentication repair issue for selected entities/devices. | `site_id` (optional). |
+| `enphase_ev.start_live_stream` | Request faster cloud updates briefly. | `site_id` (optional). |
+| `enphase_ev.stop_live_stream` | Stop cloud stream request. | `site_id` (optional). |
+| `enphase_ev.sync_schedules` | Refresh Enphase schedules and helper state. | `device_id` (optional). |
+| `enphase_ev.request_grid_toggle_otp` | Request one-time code delivery for grid changes. | `site_id` (optional). |
+| `enphase_ev.set_grid_mode` | Change site grid mode using OTP validation flow. | `mode` + `otp` required, `site_id` optional. |
 
 ### Notes
 
-- Sites without chargers can still be added in site-only mode to keep the site device and lifetime energy sensors active.
-- The Last Session sensor exposes localized session metadata attributes (plug-in/out timestamps, energy consumed in kWh/Wh, duration, cost, charge level, and range added) and preserves the latest completed/active session totals across days and restarts.
+- In v2.x the integration display name is **Enphase Energy**; domain stays `enphase_ev`.
+- Category toggles drive entity creation. Disabling EV Chargers behaves like site-only mode.
+- Type-device parenting can adjust as inventory refreshes and migration rules run.
 
 ![Integration entry overview](images/integration-entry.png)
+
+## Battery and grid controls
+
+- Full guide: [Battery and Grid Controls](Battery-and-Grid-Controls)
+- Includes System Profile/Battery Reserve controls, charge-from-grid scheduling, backup history calendar, and OTP-gated grid mode actions.
+
+### Grid control (OTP workflow)
+
+Grid control uses a strict two-step flow:
+
+1. Request OTP.
+2. Run a script with `mode` + `otp`.
+
+#### Setup
+
+1. Add the **Request Grid Toggle OTP** integration button entity to a dashboard.
+2. Import blueprint `blueprints/script/enphase_ev/grid_mode_otp.yaml`.
+3. Create one script from that blueprint.
+4. Add a dashboard button that opens `more-info` for the script entity.
+
+#### Runtime flow
+
+1. Tap **Request OTP**.
+2. Receive OTP by email/SMS.
+3. Tap the script button, choose `on_grid` or `off_grid`, enter OTP, then tap **Run**.
+
+Replace example entity IDs below with your actual Home Assistant entity IDs.
+
+#### Example cards
+
+Request OTP button:
+
+```yaml
+type: button
+entity: button.<your_request_otp_entity>
+name: Request OTP
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.<your_request_otp_entity>
+```
+
+Grid mode script launcher:
+
+```yaml
+type: button
+entity: script.<your_grid_mode_script>
+name: Grid Control
+tap_action:
+  action: more-info
+```
+
+## Inventory and microinverters
+
+- Use the dedicated guide for type-device diagnostics and inverter setup:
+  - [Device Inventory and Microinverters](Device-Inventory-and-Microinverters)
+- Includes category-based device onboarding and per-inverter lifetime sensors.
 
 ## Behaviours
 
@@ -87,70 +182,50 @@
 
 | Connector Status | Meaning |
 | --- | --- |
-| AVAILABLE | Charger is idle and ready; no vehicle is drawing power. The integration treats this as the non-charging baseline. |
-| CHARGING | Energy is flowing to the EV; the session is marked as active. |
-| FINISHING | Charger is tapering a completed session while the vehicle remains plugged in; still considered active until the plug is removed. |
-| SUSPENDED | Firmware-reported pause while the session remains logically active (for example, balancing or awaiting confirmation). Charging remains true so automations stay active. |
-| SUSPENDED_EV | The vehicle requested a pause (typical OCPP behaviour). Because power can resume without a new session, Home Assistant continues to show an active charging posture. |
-| SUSPENDED_EVSE | The charger itself paused delivery (load management, scheduling, insufficient solar, etc.). The coordinator records `suspended_by_evse = True` and flips `charging` to false so dashboards show a paused session. |
-| FAULTED | Hardware or safety fault; user action or service intervention is required. The connector status sensor maps this to an alert icon for visibility. |
+| AVAILABLE | Charger is idle and ready. |
+| CHARGING | Energy is flowing to the EV. |
+| FINISHING | Session taper/finalization while vehicle remains connected. |
+| SUSPENDED | Firmware-reported pause while session is still active. |
+| SUSPENDED_EV | Vehicle-requested pause (session remains active). |
+| SUSPENDED_EVSE | Charger-side pause (load, scheduling, insufficient solar, etc.). |
+| FAULTED | Fault condition requiring user/installer action. |
 
 ### Notes
 
-- The Connector Status sensor exposes a Status Reason attribute mirroring Enlighten's `connectorStatusReason` value (for example, `INSUFFICIENT_SOLAR`) so automations can react to the underlying pause cause.
-- Charging Amps (number) stores your desired setpoint but does not start charging. The Start button, Charging switch, or start service will reuse that stored/last session value, clamp it to the charger's supported range, and fall back to 32 A when the backend provides no hints. When you adjust the number during an active session, the integration automatically pauses charging, waits about 30 seconds, and restarts with the new amps so the updated limit sticks.
-- When Enphase reports a safe-limit state, Charging Amps and Set Amps reflect the reduced limit until the safe condition clears; the Connector Status attributes include `safe_limit_state` so automations can detect it.
-- Start/Stop actions require the EV to be plugged in; unplugged requests raise a validation error so the UI prompts to connect before trying again.
-- Backend responses that report the charger as not ready or not plugged are treated as benign no-ops without optimistic state changes, keeping Home Assistant in sync with the hardware.
-- Failed start attempts trigger a fast refresh so switch states (including HomeKit) revert promptly when the charger is unplugged or not ready.
-- Charging state tracks the backend `charging` flag while EVSE-side suspensions (SUSPENDED_EVSE) are treated as paused; when you previously requested charging, the integration automatically re-sends the start command after reconnecting so cloud dropouts and Home Assistant restarts resume charging without manual intervention.
-- The Charge Mode select works with the scheduler API and reflects the service's active mode.
-- When you start charging from the switch, buttons, or start service, the integration enforces the active charge mode: Manual sends the explicit amps payload, Scheduled ensures the scheduler stays enabled, and Green omits the charging level so solar-only behaviour is preserved.
+- `Connector Status` includes reason and status-info attributes for automation branching.
+- Charging amps changes during an active session trigger a pause/restart so the new limit applies.
+- Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
+- Start/Stop actions require the EV to be plugged in.
+- Start failures trigger fast refresh so dashboard/switch state reverts quickly.
 
 ## Energy dashboard
 
-Site-level energy sensors are disabled by default. Enable them on the Site device so they appear in the Energy Dashboard picker.
+Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default in v2.x.
 
-### Enable site energy sensors
-
-1. Go to Settings -> Devices and Services -> Integrations.
-2. Select Enphase EV Charger 2 (Cloud) and open the Site device.
-3. Open the disabled entities list and enable the Site energy sensors you need:
-   - Site Grid Import
-   - Site Grid Export
-   - Site Solar Production
-   - Site Battery Charge
-   - Site Battery Discharge
-   - Site Consumption (optional)
-
-![Site energy sensors enabled](images/site-energy-sensors.png)
-
-In Settings -> Dashboards -> Energy, map the site sensors to the Energy Dashboard slots:
+In Settings -> Dashboards -> Energy, map:
 
 - Grid Consumption -> Site Grid Import
 - Return to Grid -> Site Grid Export
 - Solar Production -> Site Solar Production
 - Battery Charge / Discharge -> Site Battery Charge and Site Battery Discharge
 
-Site Consumption is available for total usage tracking and custom dashboards, but it is not required by the Energy Dashboard.
+Site Consumption is available for total usage dashboards but is optional for Energy.
 
-These sensors live on the Site device with device_class: energy, state_class: total_increasing, and kWh units, and they track lifetime totals with reset guards.
-
-The charger Lifetime Energy sensor remains available for per-charger consumption tracking if you prefer.
+![Site energy sensors enabled](images/site-energy-sensors.png)
 
 ## Storm Guard and storm alerts
 
-The integration exposes Storm Guard as one site switch, one per-charger switch, and two sensors:
+The integration exposes Storm Guard as one site switch, one per-charger switch, and storm sensors:
 
-- **Storm Guard** (site switch): turns Storm Guard on or off for the site.
-- **Storm Guard EV Charge** (charger switch): controls whether that charger should charge to 100% while Storm Guard is active.
-- **Storm Guard State** (charger sensor): reports `enabled` or `disabled`.
-- **Storm Alert** (site diagnostic sensor): reports `active` or `inactive`, with `storm_alert_active` in attributes.
+- **Storm Guard** (site switch)
+- **Storm Guard EV Charge** (charger switch)
+- **Storm Guard** (charger sensor mirror)
+- **Storm Alert** (site diagnostic sensor)
 
 Availability notes:
 
-- If the Enphase battery profile endpoint does not return Storm Guard settings, Storm Guard controls remain unavailable.
-- The Storm Guard EV Charge switch appears per charger, but the underlying setting is site-level and mirrored across chargers.
+- If BatteryConfig does not return Storm Guard capability/state, controls remain unavailable.
+- Storm Guard EV Charge is exposed per charger but backs a site-level setting.
 
 ![Storm Guard site switch](images/storm-guard-site-switch.png)
 ![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)
@@ -161,79 +236,58 @@ Availability notes:
 
 ### Use Battery for EV Charging
 
-A **Use Battery for EV Charging** switch appears for chargers that report `supportsUseBattery`. When enabled and your charge mode is **Green**, the charger can supplement solar with battery power (when the site supports it). If the site does not support this capability, the switch is not shown.
-
-This setting is per-charger and only affects green-mode sessions. It does not override Manual or Scheduled charging behavior.
+A **Use Battery for EV Charging** switch appears for chargers that report support. When enabled and charge mode is **Green**, charging can supplement solar with battery power.
 
 ![Use Battery for EV Charging switch](images/use-battery-for-ev-charging.png)
 
 ### Charger authentication (App/RFID)
 
-The integration exposes a **Charger Authentication** diagnostic sensor plus an **Auth via App** switch.
+The integration exposes **Charger Authentication** plus **Auth via App** controls.
 
-- Charger Authentication indicates whether session authentication is required and surfaces app/RFID capabilities.
-- Auth via App lets you enable or disable app-based session authentication directly in Home Assistant.
-
-When authentication is required, starting a charge will proceed, but charging begins only after the app/RFID authentication completes.
+- Charger Authentication indicates app/RFID requirements/support.
+- Auth via App toggles app-based auth directly in Home Assistant.
 
 ![Auth via App switch](images/auth-via-app-switch.png)
 ![Charger Authentication sensor details](images/charger-authentication-sensor.png)
 
 ## Scheduler support
 
-This integration can sync Enphase schedules into Home Assistant and let you edit them. Scheduler support is optional and disabled by default.
+Scheduler sync is optional.
 
 ### Enable scheduler support
 
-1. Open the integration options for Enphase EV Charger 2 (Cloud).
-2. Toggle Enable Scheduler Support on.
-3. Save and wait a moment for the first sync.
+1. Open integration options for **Enphase Energy**.
+2. Enable Scheduler Support.
+3. Save and wait for sync.
 
-When enabled, the integration creates Home Assistant Schedule helpers for each Enphase "CUSTOM" schedule slot.
+When enabled, Home Assistant schedule helpers are created for Enphase `CUSTOM` schedules.
 
 ### View and edit schedules
 
-- Schedule helpers appear as schedule entities in Home Assistant.
-- Open a schedule helper to edit its time blocks and days.
-- Changes are pushed back to Enphase on the next sync.
+- Open schedule helpers to edit days/time blocks.
+- Changes sync back to Enphase.
 
 ![Schedule editor](images/schedule-editor.png)
 ![Schedule entity settings](images/schedule-entity-settings.png)
 
-Editing a schedule does not automatically enable it. Use the toggle switch below to control whether a schedule is active.
-
 ### Enable or disable a schedule
 
-- Each schedule gets a switch entity named "<Schedule Name>".
-- Turn the switch on or off to enable or disable the schedule in Enphase.
+- Each schedule has a switch entity (`<Schedule Name>`).
+- Toggle the switch to enable/disable it in Enphase.
 
 ![Schedule switch detail](images/schedule-switch-detail.png)
 ![Schedule switches in controls card](images/controls-scheduler-switches.png)
 
-### Off peak schedule behavior
-
-- The Enphase Off Peak schedule is not shown as a schedule helper.
-- If an Off Peak schedule exists on the Enphase side, the integration creates a switch named "Off Peak Schedule" so you can enable or disable it.
-
-### Sync timing
-
-- Sync runs on startup when the feature is enabled.
-- The integration refreshes schedules every 5 minutes.
-- Schedule edits and toggle changes are pushed immediately, then picked up on the next refresh.
-- Use the `enphase_ev.sync_schedules` service to force a refresh when needed.
-
-### Disable scheduler support
-
-1. Turn Enable Scheduler Support off in the integration options.
-2. The integration removes all schedule helpers and schedule switches.
-3. Scheduler syncing stops.
-
-Re-enable the option to recreate and resync schedules.
-
 ### Troubleshooting
 
-- If schedules do not appear, confirm Enable Scheduler Support is on and wait for a sync cycle.
-- Only Enphase "CUSTOM" schedules are editable in Home Assistant.
+- If schedules do not appear, confirm scheduler sync is enabled and wait for a cycle.
+- Only Enphase `CUSTOM` schedules are editable from Home Assistant.
+
+## Screenshots
+
+![Controls card](images/controls-card.png)
+![Sensors card](images/sensors-card.png)
+![Diagnostic card](images/diagnostic-card.png)
 
 ## Automation examples
 
