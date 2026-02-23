@@ -227,6 +227,7 @@ The integration exposes Storm Guard as one site switch, one per-charger switch, 
 Availability notes:
 
 - If BatteryConfig does not return Storm Guard capability/state, controls remain unavailable.
+- Storm Guard may not be available in all regions; when unavailable in your region, it appears as unavailable.
 - Storm Guard EV Charge is exposed per charger but backs a site-level setting.
 - While a Storm Guard write is pending, the charger Storm Guard sensor state shows `Updating`.
 
