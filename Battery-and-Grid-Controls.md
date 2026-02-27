@@ -11,6 +11,7 @@ These entities appear only when the site reports compatible battery/system-contr
 - Grid-control entities attach to **System Controller** (fallback: **Gateway**).
 - Controls stay hidden when Enphase reports the capability as unavailable.
 - While a write is pending, `system_profile_status` shows `Updating...` and charger `storm_guard` shows `Updating`.
+- `system_profile_status` attributes include `pending_requires_exact_settings` for pending-state diagnostics.
 
 ## Battery entities and controls
 
@@ -19,6 +20,7 @@ These entities appear only when the site reports compatible battery/system-contr
 | System Profile | Select | `select.enphase_site_<site_id>_system_profile` | Select active battery profile (when profile options are exposed). |
 | Battery Reserve | Number | `number.enphase_site_<site_id>_battery_reserve` | Editable reserve percentage (profile-dependent limits). |
 | Cancel Pending Profile Change | Button | `button.enphase_site_<site_id>_cancel_pending_profile_change` | Cancels pending profile update request. |
+| Storm Alert Opt Out | Button | `button.enphase_site_<site_id>_storm_alert_opt_out` | IQ Gateway action that opts out all currently active storm alerts. |
 | Charge Battery From Grid | Switch | `switch.enphase_site_<site_id>_charge_battery_from_grid` | Enables/disables charge-from-grid behavior. |
 | Charge From Grid Schedule | Switch | `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Enables/disables charge-from-grid window. |
 | Charge From Grid Start Time | Time | `time.enphase_site_<site_id>_charge_from_grid_start_time` | Start time for charge-from-grid schedule. |
@@ -26,7 +28,7 @@ These entities appear only when the site reports compatible battery/system-contr
 | Battery Shutdown Level | Number | `number.enphase_site_<site_id>_battery_shutdown_level` | Very-low SoC shutdown threshold. |
 | Use Battery After Peak Hours | Switch | `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Cost-savings profile option (when available). |
 | Battery Mode | Sensor | `sensor.enphase_site_<site_id>_battery_mode` | Current battery grid mode + related control attributes. |
-| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending profile state; shows `Updating...` while pending. |
+| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending profile state; shows `Updating...` while pending and exposes pending debug attributes. |
 | Battery Overall Charge | Sensor | `sensor.enphase_site_<site_id>_battery_overall_charge` | Aggregate battery SoC. |
 | Battery Overall Status | Sensor | `sensor.enphase_site_<site_id>_battery_overall_status` | Aggregate battery status summary. |
 | Battery Available Energy | Sensor | `sensor.enphase_site_<site_id>_battery_available_energy` | Site battery available energy (kWh). |

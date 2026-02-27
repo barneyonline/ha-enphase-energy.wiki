@@ -259,7 +259,7 @@ Notes:
 - Arrays are long; empty arrays imply the site lacks that flow type (for example `heatpump`).
 - When present, `evse` values report charging energy attributed to the EVSE.
 
-### 2.8 Storm Guard Profile, Alert, and Toggle
+### 2.8 Storm Guard Profile, Alert, Toggle, and Alert Opt-Out
 ```
 GET /service/batteryConfig/api/v1/profile/<site_id>?source=enho&userId=<user_id>&locale=<locale>
 ```
@@ -284,6 +284,11 @@ Example:
 }
 ```
 
+Activity semantics:
+- `criticalAlertActive` is consumed when present.
+- Per-alert activity is also derived from each alert's `active`/`status` fields.
+- Alert statuses such as `opted-out`, `inactive`, `expired`, `cleared`, `ended`, and `resolved` are treated as inactive.
+
 ```
 PUT /service/batteryConfig/api/v1/stormGuard/toggle/<site_id>?userId=<user_id>
 Headers: X-XSRF-Token: <token>
@@ -299,10 +304,27 @@ Typical response:
 { "message": "success" }
 ```
 
+```
+PUT /service/batteryConfig/api/v1/stormGuard/<site_id>/stormAlert
+Headers: X-XSRF-Token: <token>
+Body: {
+  "stormAlerts": [
+    { "id": "<alert_id>", "name": "<alert_name>", "status": "opted-out" }
+  ]
+}
+```
+Opts out a specific storm alert by ID.
+
+Typical response:
+```json
+{ "message": "success" }
+```
+
 Notes:
 
 - `stormGuardState` accepts `enabled` / `disabled`.
 - `evseStormEnabled` is site-scoped and reflected on each charger entity in Home Assistant.
+- The integration's `Storm Alert Opt Out` button batches this request across currently active alerts (one API call per alert ID).
 
 ---
 

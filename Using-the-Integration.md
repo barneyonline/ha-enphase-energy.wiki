@@ -95,6 +95,7 @@
 | Use Battery After Peak Hours | Switch | `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Cost-savings behavior toggle. |
 | Cancel Pending Profile Change | Button | `button.enphase_site_<site_id>_cancel_pending_profile_change` | Cancel pending profile request. |
 | Request Grid Toggle OTP | Button | `button.enphase_site_<site_id>_request_grid_toggle_otp` | Trigger OTP delivery for grid-mode change. |
+| Storm Alert Opt Out | Button | `button.enphase_site_<site_id>_storm_alert_opt_out` | Bulk-opt out all currently active Storm Guard alerts. |
 
 ### Services (actions)
 
@@ -217,10 +218,11 @@ Site Consumption is available for total usage dashboards but is optional for Ene
 
 ## Storm Guard and storm alerts
 
-The integration exposes Storm Guard as one site switch, one per-charger switch, and storm sensors:
+The integration exposes Storm Guard as one site switch, one per-charger switch, one IQ Gateway button, and storm sensors:
 
 - **Storm Guard** (site switch)
 - **Storm Guard EV Charge** (charger switch)
+- **Storm Alert Opt Out** (site button)
 - **Storm Guard** (charger sensor mirror)
 - **Storm Alert** (site diagnostic sensor)
 
@@ -230,6 +232,8 @@ Availability notes:
 - Storm Guard may not be available in all regions; when unavailable in your region, it appears as unavailable.
 - Storm Guard EV Charge is exposed per charger but backs a site-level setting.
 - While a Storm Guard write is pending, the charger Storm Guard sensor state shows `Updating`.
+- Storm Alert sensor `Active` reflects alerts that are not opted out/inactive, based on alert status or explicit active flags.
+- Storm Alert Opt Out sends one request per active alert and no-ops when there are no active alerts.
 
 ![Storm Guard site switch](images/storm-guard-site-switch.png)
 ![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)
