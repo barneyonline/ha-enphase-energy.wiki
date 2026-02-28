@@ -5,7 +5,7 @@
 1. Install via HACS: open Integrations, search for **Enphase Energy**, and download it.
 2. Restart Home Assistant.
 3. Add the integration and sign in with your Enlighten credentials.
-4. Select your site, choose device categories (Gateway, Battery, EV Chargers, Microinverters), then finish setup.
+4. Select your site, choose device categories (Gateway, Battery, EV Chargers, Heat Pump, Microinverters), then finish setup.
 5. Review [Options](Getting-Started#options) for polling, category toggles, scheduler sync, and diagnostics behavior.
 
 ## Requirements and compatibility
@@ -25,6 +25,7 @@
 - Gateway diagnostics and meter entities.
 - Battery entities and controls when battery hardware/capabilities exist.
 - EV charger entities and controls.
+- Heat-pump status, diagnostics, and usage sensors when heat-pump members are available.
 - Microinverter entities when enabled.
 
 ### Known limitations
@@ -76,6 +77,7 @@ The integration now uses **category-based** selection instead of per-charger che
 - **Gateway**: cloud, gateway, meter, and related diagnostics entities.
 - **Battery**: battery telemetry and battery/grid control entities (when supported).
 - **EV Chargers**: charger entities and charger controls.
+- **Heat Pump**: heat-pump status, diagnostics, and usage sensors (when present in inventory).
 - **Microinverters**: microinverter diagnostics and per-inverter lifetime energy sensors.
 
 Notes:
@@ -88,7 +90,7 @@ Notes:
 
 ## Options
 
-- Device category toggles: Enable or disable Gateway/Battery/EV Chargers/Microinverters after setup.
+- Device category toggles: Enable or disable Gateway/Battery/EV Chargers/Heat Pump/Microinverters after setup.
 - Fast/slow polling: Configure fast (charging/streaming) and slow (idle) intervals.
 - Session history interval: Minutes between cloud session-history fetches.
 - API timeout: Request timeout in seconds.

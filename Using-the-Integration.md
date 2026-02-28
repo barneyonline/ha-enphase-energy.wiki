@@ -91,6 +91,12 @@ In Settings -> Dashboards -> Energy, map:
 
 Site Consumption is available for total usage dashboards but is optional for Energy.
 
+Additional lifetime-energy sensors can appear when supported by your site payloads:
+
+- `Site EVSE Charging`
+- `Site Heat Pump Consumption`
+- `Site Water Heater Consumption`
+
 ![Site energy sensors enabled](images/site-energy-sensors.png)
 
 ## Storm Guard and storm alerts

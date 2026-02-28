@@ -3,7 +3,7 @@
 ## Troubleshooting
 
 - 401 Unauthorized: Open integration options and run **Start reauthentication**.
-- No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Microinverters) in setup/options and confirm hardware exists for selected categories.
+- No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Heat Pump/Microinverters) in setup/options and confirm hardware exists for selected categories.
 - Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
 - `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
 - Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site.
@@ -100,7 +100,7 @@ The integration may pause/restart charging to apply the new limit immediately.
 
 ### Why did some automations stop working after updating?
 
-The integration now uses type devices (Gateway/Battery/System Controller/EV Chargers/Microinverters). Open the automation and re-select targets if it still points to legacy site-anchored devices. See [Device Model and Migration](Device-Model-and-Migration).
+The integration now uses type devices (Gateway/Battery/System Controller/EV Chargers/Heat Pump/Microinverters/Generator as available). Open the automation and re-select targets if it still points to legacy site-anchored devices. See [Device Model and Migration](Device-Model-and-Migration).
 
 ## System health and diagnostics
 

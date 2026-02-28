@@ -12,6 +12,7 @@ No controls are exposed on this device.
 | --- | --- | --- | --- | --- |
 | `sensor.enphase_site_<site_id>_heat_pump_status` | Sensor | Overall heat-pump status summary. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Worst/overall status across heat-pump members. |
 | `sensor.enphase_site_<site_id>_heat_pump_power` | Sensor | Current heat-pump power from HEMS timeseries. | Numeric watts (`W`) or `unknown`/`unavailable`. | Latest sampled heat-pump power. |
+| `sensor.enphase_site_<site_id>_site_heat_pump_consumption` | Sensor | Heat-pump lifetime consumption energy. | Numeric `kWh` total-increasing value. | Cumulative heat-pump energy from lifetime-energy buckets, with optional HEMS lifetime fallback. |
 
 ## Diagnostic sensors
 
@@ -23,5 +24,5 @@ No controls are exposed on this device.
 
 ## Notes
 
-- Heat-pump energy-flow total (`sensor.enphase_site_<site_id>_site_heat_pump_consumption`) is hosted on the [Enphase Cloud Device](Enphase-Cloud).
+- `sensor.enphase_site_<site_id>_site_heat_pump_consumption` is attached to the **Heat Pump** device when heat-pump inventory exists.
 - Heat-pump sensors appear only when heat-pump inventory members are available.

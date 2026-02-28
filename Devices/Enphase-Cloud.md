@@ -16,9 +16,9 @@ No controls are exposed on this device.
 | `sensor.enphase_site_<site_id>_site_grid_export` | Sensor | Grid export energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy exported to grid. |
 | `sensor.enphase_site_<site_id>_site_battery_charge` | Sensor | Battery charge energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy charged into battery. |
 | `sensor.enphase_site_<site_id>_site_battery_discharge` | Sensor | Battery discharge energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy discharged from battery. |
-| `sensor.enphase_site_<site_id>_site_evse_charging` | Sensor | EVSE charging energy flow (when present in site-energy payload). | Numeric `kWh` total-increasing value. | Cumulative EV charging energy attributed by Enphase flow data. |
-| `sensor.enphase_site_<site_id>_site_heat_pump_consumption` | Sensor | Heat pump energy flow (when present). | Numeric `kWh` total-increasing value. | Cumulative heat-pump consumption from flow data. |
-| `sensor.enphase_site_<site_id>_site_water_heater_consumption` | Sensor | Water-heater energy flow (when present). | Numeric `kWh` total-increasing value. | Cumulative water-heater consumption from flow data. |
+| `sensor.enphase_site_<site_id>_site_evse_charging` | Sensor | EVSE charging lifetime energy flow (when present in site-energy payload). | Numeric `kWh` total-increasing value. | Cumulative EV charging energy attributed by lifetime-energy flow data. |
+| `sensor.enphase_site_<site_id>_site_heat_pump_consumption` | Sensor | Heat-pump lifetime consumption flow (when present). | Numeric `kWh` total-increasing value. | Cumulative heat-pump consumption; may appear on the [Heat Pump Device](Heat-Pump) when heat-pump inventory is available. |
+| `sensor.enphase_site_<site_id>_site_water_heater_consumption` | Sensor | Water-heater lifetime consumption flow (when present). | Numeric `kWh` total-increasing value. | Cumulative water-heater consumption from lifetime-energy flow data. |
 
 ## Diagnostic sensors
 
@@ -34,4 +34,5 @@ No controls are exposed on this device.
 
 - Site-energy sensors can restore cached values if cloud site-energy service is temporarily unavailable.
 - Flow sensors include metadata attributes such as `start_date`, `last_report_date`, `bucket_count`, `source_fields`, `interval_minutes`, `last_reset_at`, and `update_pending`.
+- Device lifetime channels (`evse`, `heatpump`, `water_heater`) can be backfilled from the HEMS lifetime endpoint when missing from the primary lifetime-energy payload.
 - When cloud/site-energy endpoints are unavailable, integration polling backs off, unaffected entities keep working, and a Repair issue is raised (for example `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `site_energy_unavailable`, `rate_limited`). See [Degraded Enphase subservices](../Troubleshooting-and-Support#degraded-enphase-subservices).

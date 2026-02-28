@@ -262,7 +262,74 @@ Notes:
 - Arrays are long; empty arrays imply the site lacks that flow type (for example `heatpump`).
 - When present, `evse` values report charging energy attributed to the EVSE.
 
-### 2.8 Storm Guard Profile, Alert, Toggle, and Alert Opt-Out
+### 2.8 HEMS Lifetime Consumption (fallback)
+```
+GET /systems/<site_id>/hems_consumption_lifetime
+```
+Returns optional HEMS lifetime consumption buckets used to backfill missing device channels from the primary `lifetime_energy` response.
+
+Example shape:
+```json
+{
+  "start_date": "2025-01-01",
+  "last_report_date": 1765442709,
+  "evse": [0, 0, ...],
+  "heat_pump": [120, 95, ...],
+  "water_heater_consumption": [40, 38, ...]
+}
+```
+Notes:
+- The integration normalizes aliases such as `heat_pump` -> `heatpump` and `water_heater_consumption` -> `water_heater`.
+- `401`/`403`/`404` are treated as endpoint unavailable (optional path); polling continues without HEMS backfill.
+
+### 2.9 HEMS Heat Pump Power Timeseries
+```
+GET /systems/<site_id>/hems_power_timeseries
+GET /systems/<site_id>/hems_power_timeseries?device-uid=<device_uid>
+```
+Returns heat-pump power timeseries samples used for the heat-pump power sensor.
+
+Example shape:
+```json
+{
+  "device_uid": "abc123",
+  "start_date": "2025-10-24T00:00:00Z",
+  "interval_minutes": 5,
+  "heat_pump_consumption": [null, 1023, 980, ...]
+}
+```
+Notes:
+- `device-uid` is optional and narrows the response to a preferred heat-pump member when available.
+- `401`/`403`/`404` are treated as endpoint unavailable (optional path).
+
+### 2.10 Devices Inventory (Gateway + HEMS members)
+```
+GET /app-api/<site_id>/devices.json
+```
+Returns grouped inventory buckets used for type-device creation and diagnostics, including IQ Energy Router and Heat Pump member discovery.
+
+Relevant HEMS shape:
+```json
+{
+  "result": [
+    {
+      "type": "hemsdevices",
+      "devices": [
+        {
+          "gateway": [{ "device-type": "IQ_ENERGY_ROUTER", "...": "..." }],
+          "heat-pump": [{ "device-type": "HEAT_PUMP", "...": "..." }]
+        }
+      ]
+    }
+  ]
+}
+```
+Notes:
+- IQ Energy Router diagnostics are derived from `gateway` members with `device-type = IQ_ENERGY_ROUTER`.
+- Heat Pump device/diagnostic entities are derived from `heat-pump`/`heat_pump`/`heatpump` grouped members.
+- Members marked retired (`isRetired=true` or retired status text) are skipped.
+
+### 2.11 Storm Guard Profile, Alert, Toggle, and Alert Opt-Out
 ```
 GET /service/batteryConfig/api/v1/profile/<site_id>?source=enho&userId=<user_id>&locale=<locale>
 ```

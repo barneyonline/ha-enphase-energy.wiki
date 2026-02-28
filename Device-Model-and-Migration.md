@@ -24,6 +24,7 @@ Setup and reconfigure use category toggles:
 - `Gateway`
 - `Battery`
 - `EV Chargers`
+- `Heat Pump`
 - `Microinverters`
 
 These toggles control which device families and entities are created.
