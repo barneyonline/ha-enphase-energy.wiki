@@ -1,50 +1,32 @@
 # Enphase Energy - Home Assistant Custom Integration
 
-## Wiki navigation
+## Release links
 
-- Release links: [Latest release](https://github.com/barneyonline/ha-enphase-ev-charger/releases) | [Changelog](https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md)
+- [Latest release](https://github.com/barneyonline/ha-enphase-ev-charger/releases)
+- [Changelog](https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md)
+
+## Install
 
 - [Getting Started](Getting-Started)
-  - [Requirements and compatibility](Getting-Started#requirements-and-compatibility)
-  - [Installation](Getting-Started#installation)
-  - [Authentication](Getting-Started#authentication)
-  - [Options](Getting-Started#options)
-  - [Reconfigure](Getting-Started#reconfigure)
-  - [Removing the integration](Getting-Started#removing-the-integration)
-  - [Release notes and upgrading](Getting-Started#release-notes-and-upgrading)
+- [Device Model and Migration](Device-Model-and-Migration)
+
+## Operate
+
 - [Using the Integration](Using-the-Integration)
-  - [Entities and services](Using-the-Integration#entities-and-services)
-  - [Battery and grid controls](Using-the-Integration#battery-and-grid-controls)
-  - [Inventory and microinverters](Using-the-Integration#inventory-and-microinverters)
-  - [Behaviours](Using-the-Integration#behaviours)
-  - [Energy dashboard](Using-the-Integration#energy-dashboard)
-  - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
-  - [Scheduler support](Using-the-Integration#scheduler-support)
-  - [Endpoint resilience and repair issues](Using-the-Integration#endpoint-resilience-and-repair-issues)
-  - [Automation examples](Using-the-Integration#automation-examples)
-  - [Screenshots](Using-the-Integration#screenshots)
 - [Devices](Devices)
-  - [Enphase Cloud Device](Devices/Enphase-Cloud)
-  - [IQ Gateway Device](Devices/IQ-Gateway)
-  - [IQ System Controller Device](Devices/IQ-System-Controller)
-  - [IQ Battery Device](Devices/IQ-Battery)
-  - [IQ EV Charger Device](Devices/IQ-EV-Charger)
-  - [IQ Microinverters Device](Devices/IQ-Microinverters)
-  - [Heat Pump Device](Devices/Heat-Pump)
-  - [Generator Device](Devices/Generator)
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
 - [Device Inventory and Microinverters](Devices/Inventory-and-Microinverters)
+- [Automation Examples](Automation-Examples)
+
+## Troubleshoot
+
 - [Troubleshooting and Support](Troubleshooting-and-Support)
-  - [Troubleshooting](Troubleshooting-and-Support#troubleshooting)
-  - [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
-  - [FAQ](Troubleshooting-and-Support#faq)
-  - [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
-  - [Support and issue reporting](Troubleshooting-and-Support#support-and-issue-reporting)
-  - [Privacy and rate limits](Troubleshooting-and-Support#privacy-and-rate-limits)
+- [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
+- [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
+
+## Technical and development
+
 - [Technical Reference](Technical-Reference)
-  - [API specification](Technical-Reference#api-specification)
-  - [OCPP message responses](Technical-Reference#ocpp-message-responses)
-  - [Local endpoints](Technical-Reference#local-endpoints)
-  - [Local investigation notes](Technical-Reference#local-investigation-notes)
-  - [Future local path](Technical-Reference#future-local-path)
+- [Technical API Reference](Technical-API-Reference)
+- [Technical Research Notes](Technical-Research-Notes)
 - [Development and References](Development-and-References)

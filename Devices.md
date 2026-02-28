@@ -23,5 +23,6 @@ Each supported device now has its own page with full entity details (controls, s
 ## Related pages
 
 - [Using the Integration](Using-the-Integration)
+- [Device Model and Migration](Device-Model-and-Migration)
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
 - [Device Inventory and Microinverters](Devices/Inventory-and-Microinverters)

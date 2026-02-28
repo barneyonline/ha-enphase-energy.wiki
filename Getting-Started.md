@@ -29,7 +29,7 @@
 
 ### Known limitations
 
-- Local EV endpoints currently require installer role access. See [Future Local Path](Technical-Reference#future-local-path).
+- Local EV endpoints currently require installer role access. See [Future local path](Technical-Research-Notes#future-local-path).
 
 ## Installation
 
@@ -82,6 +82,7 @@ Notes:
 
 - If you disable **EV Chargers**, the setup behaves like site-only mode.
 - `Scan interval (s)` is chosen during this step and shared by enabled categories.
+- For the full device-model and migration behavior, see [Device Model and Migration](Device-Model-and-Migration).
 
 ![Select device categories](images/add-integration-select-device-categories.png)
 
@@ -107,7 +108,7 @@ Notes:
 - Go to Settings -> Devices and Services -> Integrations -> **Enphase Energy** -> Reconfigure, then sign in again.
 - Reconfigure remains bound to the original site; to move to another site/account, remove and add a new integration entry.
 - Entry titles are normalized to `Site: <site_id>`.
-- If existing automations/scripts targeted legacy site-anchored devices, update those targets to the current type devices/entities after reconfigure.
+- For full migration impact details, see [Device Model and Migration](Device-Model-and-Migration).
 
 ## Removing the integration
 
@@ -126,7 +127,7 @@ Notes:
 
 1. Update the integration in HACS.
 2. Restart Home Assistant.
-3. Re-open automations/scripts that target this integration and confirm targets point to current type devices/entities (`Gateway`, `Battery`, `System Controller`, `EV Chargers`, `Microinverters`) instead of legacy site anchors.
+3. Follow the [Device Model and Migration](Device-Model-and-Migration#upgrade-checklist) checklist to confirm automation targets and category selections.
 4. Review release notes for additional breaking changes.
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.

@@ -17,6 +17,8 @@ docker compose -f devtools/docker/docker-compose.yml run --rm ha-dev bash -lc "p
 
 ## Documentation references
 
-- API reference notes: docs/api/
-- Screenshot assets for the README: docs/images/
-- Technical deep dives: [Technical Reference](Technical-Reference)
+- API reference notes: <https://github.com/barneyonline/ha-enphase-ev-charger/tree/main/docs/api>
+- Screenshot assets for the README: <https://github.com/barneyonline/ha-enphase-ev-charger/tree/main/docs/images>
+- Technical reference hub: [Technical Reference](Technical-Reference)
+- Stable cloud endpoint reference: [Technical API Reference](Technical-API-Reference)
+- Exploratory local-access notes: [Technical Research Notes](Technical-Research-Notes)

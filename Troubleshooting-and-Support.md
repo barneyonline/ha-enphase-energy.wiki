@@ -8,7 +8,7 @@
 - `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
 - Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site.
 - Missing microinverter entities: Reconfigure/options and enable the `Microinverters` category.
-- Automation/service targets stopped working: Re-select targets if they still point to legacy site-anchored devices.
+- Automation/service targets stopped working: Re-select targets if they still point to legacy site-anchored devices (see [Device Model and Migration](Device-Model-and-Migration)).
 
 ### Charging at 8A (safe mode)
 
@@ -88,7 +88,7 @@ Default scan interval is 60 seconds at setup; fast/slow polling behavior is conf
 
 ### Can I use local endpoints instead of the cloud?
 
-Not currently for owner accounts. See [Future local path](Technical-Reference#future-local-path).
+Not currently for owner accounts. See [Future local path](Technical-Research-Notes#future-local-path).
 
 ### Can I run without EV chargers?
 
@@ -100,7 +100,7 @@ The integration may pause/restart charging to apply the new limit immediately.
 
 ### Why did some automations stop working after updating?
 
-The integration now uses type devices (Gateway/Battery/System Controller/EV Chargers/Microinverters). Open the automation and re-select targets if it still points to legacy site-anchored devices.
+The integration now uses type devices (Gateway/Battery/System Controller/EV Chargers/Microinverters). Open the automation and re-select targets if it still points to legacy site-anchored devices. See [Device Model and Migration](Device-Model-and-Migration).
 
 ## System health and diagnostics
 
