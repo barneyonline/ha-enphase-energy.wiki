@@ -17,11 +17,11 @@ These entities appear only when the site reports compatible battery/system-contr
 
 Detailed state/option definitions now live on device pages:
 
-- **IQ Battery**: [IQ Battery Device](Device-IQ-Battery)
+- **IQ Battery**: [IQ Battery Device](Devices/IQ-Battery)
   - Reserve, charge-from-grid controls/schedule, shutdown level, battery mode/status/telemetry, backup-history calendar.
-- **IQ Gateway**: [IQ Gateway Device](Device-IQ-Gateway)
+- **IQ Gateway**: [IQ Gateway Device](Devices/IQ-Gateway)
   - System Profile select, Cancel Pending Profile Change, Storm Alert Opt Out, System Profile Status.
-- **IQ System Controller**: [IQ System Controller Device](Device-IQ-System-Controller)
+- **IQ System Controller**: [IQ System Controller Device](Devices/IQ-System-Controller)
   - Grid Mode, Grid Control Status, Request Grid Toggle OTP button/service, `enphase_ev.set_grid_mode`.
 
 Use this page for workflow/setup examples and use the device pages for exact entity meanings.
@@ -38,7 +38,7 @@ Grid control uses a strict two-step flow:
 
 ### Entities and services
 
-For full entity state definitions and guard meanings, see [IQ System Controller Device](Device-IQ-System-Controller).
+For full entity state definitions and guard meanings, see [IQ System Controller Device](Devices/IQ-System-Controller).
 
 ### Setup
 

@@ -21,7 +21,7 @@ Grid control entities can fall back to the **IQ Gateway** device if a dedicated 
 ## Diagnostic sensors
 
 No dedicated extra diagnostic sensor is guaranteed on this device.  
-System-controller inventory diagnostics are exposed via `sensor.enphase_site_<site_id>_system_controller` (documented under [IQ Gateway Device](Device-IQ-Gateway)).
+System-controller inventory diagnostics are exposed via `sensor.enphase_site_<site_id>_system_controller` (documented under [IQ Gateway Device](IQ-Gateway)).
 
 ## Notes
 

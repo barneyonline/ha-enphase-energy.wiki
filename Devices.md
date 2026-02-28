@@ -6,14 +6,14 @@ Each supported device now has its own page with full entity details (controls, s
 
 | Device | Page |
 | --- | --- |
-| Enphase Cloud | [Enphase Cloud Device](Device-Enphase-Cloud) |
-| IQ Gateway | [IQ Gateway Device](Device-IQ-Gateway) |
-| IQ System Controller | [IQ System Controller Device](Device-IQ-System-Controller) |
-| IQ Battery | [IQ Battery Device](Device-IQ-Battery) |
-| IQ EV Charger | [IQ EV Charger Device](Device-IQ-EV-Charger) |
-| IQ Microinverters | [IQ Microinverters Device](Device-IQ-Microinverters) |
-| Heat Pump | [Heat Pump Device](Device-Heat-Pump) |
-| Generator | [Generator Device](Device-Generator) |
+| Enphase Cloud | [Enphase Cloud Device](Devices/Enphase-Cloud) |
+| IQ Gateway | [IQ Gateway Device](Devices/IQ-Gateway) |
+| IQ System Controller | [IQ System Controller Device](Devices/IQ-System-Controller) |
+| IQ Battery | [IQ Battery Device](Devices/IQ-Battery) |
+| IQ EV Charger | [IQ EV Charger Device](Devices/IQ-EV-Charger) |
+| IQ Microinverters | [IQ Microinverters Device](Devices/IQ-Microinverters) |
+| Heat Pump | [Heat Pump Device](Devices/Heat-Pump) |
+| Generator | [Generator Device](Devices/Generator) |
 
 ## Notes
 
@@ -24,4 +24,4 @@ Each supported device now has its own page with full entity details (controls, s
 
 - [Using the Integration](Using-the-Integration)
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
-- [Device Inventory and Microinverters](Device-Inventory-and-Microinverters)
+- [Device Inventory and Microinverters](Devices/Inventory-and-Microinverters)

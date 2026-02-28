@@ -46,5 +46,5 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 
 ## Notes
 
-- `System Profile` select and `Cancel Pending Profile Change` button are attached to the **IQ Gateway** device (see [IQ Gateway Device](Device-IQ-Gateway)).
+- `System Profile` select and `Cancel Pending Profile Change` button are attached to the **IQ Gateway** device (see [IQ Gateway Device](IQ-Gateway)).
 - Reserve and shutdown ranges are dynamic and come from site capability payloads.

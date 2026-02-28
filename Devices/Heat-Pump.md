@@ -23,5 +23,5 @@ No controls are exposed on this device.
 
 ## Notes
 
-- Heat-pump energy-flow total (`sensor.enphase_site_<site_id>_site_heat_pump_consumption`) is hosted on the [Enphase Cloud Device](Device-Enphase-Cloud).
+- Heat-pump energy-flow total (`sensor.enphase_site_<site_id>_site_heat_pump_consumption`) is hosted on the [Enphase Cloud Device](Enphase-Cloud).
 - Heat-pump sensors appear only when heat-pump inventory members are available.

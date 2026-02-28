@@ -34,4 +34,4 @@ No controls are exposed on this device.
 
 - Site-energy sensors can restore cached values if cloud site-energy service is temporarily unavailable.
 - Flow sensors include metadata attributes such as `start_date`, `last_report_date`, `bucket_count`, `source_fields`, `interval_minutes`, `last_reset_at`, and `update_pending`.
-- When cloud/site-energy endpoints are unavailable, integration polling backs off, unaffected entities keep working, and a Repair issue is raised (for example `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `site_energy_unavailable`, `rate_limited`). See [Endpoint resilience and repair issues](Using-the-Integration#endpoint-resilience-and-repair-issues).
+- When cloud/site-energy endpoints are unavailable, integration polling backs off, unaffected entities keep working, and a Repair issue is raised (for example `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `site_energy_unavailable`, `rate_limited`). See [Endpoint resilience and repair issues](../Using-the-Integration#endpoint-resilience-and-repair-issues).
