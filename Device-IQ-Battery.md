@@ -1,0 +1,50 @@
+# IQ Battery Device
+
+The **IQ Battery** device is created when battery category/capability is present.  
+This page covers controls, sensors, diagnostics, and the backup-history calendar attached to the battery device.
+
+## Controls
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `number.enphase_site_<site_id>_battery_reserve` | Number | Battery reserve percentage target. | Integer percent; dynamic min..100 (`1%` step). | Reserve floor used by active profile (not available for `Full Backup` where reserve is fixed to 100%). |
+| `switch.enphase_site_<site_id>_charge_battery_from_grid` | Switch | Enable/disable charge-from-grid behavior. | `on`, `off` | `on`: battery can charge from grid (if mode allows). `off`: grid charging disabled. |
+| `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Switch | Enable/disable charge-from-grid time window. | `on`, `off` | `on`: schedule window is active. `off`: schedule window ignored. |
+| `time.enphase_site_<site_id>_charge_from_grid_start_time` | Time | Start time for charge-from-grid schedule. | `HH:MM` local time. | Start boundary for scheduled grid charging. |
+| `time.enphase_site_<site_id>_charge_from_grid_end_time` | Time | End time for charge-from-grid schedule. | `HH:MM` local time. | End boundary for scheduled grid charging. |
+| `number.enphase_site_<site_id>_battery_shutdown_level` | Number | Very-low SoC shutdown threshold. | Integer percent; dynamic min..max (`1%` step). | Shutdown protection threshold reported by Enphase site settings. |
+| `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Switch | Savings sub-mode toggle when profile is Savings. | `on`, `off` | `on`: prioritize battery use after peak. `off`: disable this savings sub-mode. |
+
+## Calendar entity
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `calendar.enphase_site_<site_id>_backup_history` | Calendar | Historical backup/outage intervals. | Calendar events with timezone-aware start/end. | Exposes backup periods from Enphase backup-history data. |
+
+## Sensors
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `sensor.enphase_site_<site_id>_battery_mode` | Sensor | Battery grid-mode display string. | Common labels: `Import and Export`, `Import Only`, `Export Only`; backend-specific pass-through labels possible. | Human-readable battery grid mode derived from Enphase mode value. |
+| `sensor.enphase_site_<site_id>_battery_overall_charge` | Sensor | Aggregate battery charge level. | Numeric percent (`0..100`) or `unknown`/`unavailable`. | Site-level aggregate SoC. |
+| `sensor.enphase_site_<site_id>_battery_overall_status` | Sensor | Aggregate battery health/status severity. | `normal`, `warning`, `error`, `unknown` | Worst normalized status across included batteries. |
+| `sensor.enphase_site_<site_id>_battery_available_energy` | Sensor | Site battery available energy. | Numeric `kWh` or `unknown`/`unavailable`. | Reported available battery energy. |
+| `sensor.enphase_site_<site_id>_battery_available_power` | Sensor | Site battery available power. | Numeric `kW` or `unknown`/`unavailable`. | Reported available battery power. |
+| `sensor.enphase_site_<site_id>_battery_active_microinverters` | Sensor | Active microinverter count from battery context. | Integer `>=0` or `unknown`/`unavailable`. | Active microinverters in battery telemetry summary. |
+| `sensor.enphase_site_<site_id>_battery_last_reported` | Sensor (timestamp) | Latest battery telemetry timestamp. | Timestamp or `unknown`/`unavailable`. | Most recent report among battery members. |
+| `sensor.<battery_serial>_charge_level` | Sensor | Per-battery SoC. | Numeric percent (`0..100`) or `unknown`/`unavailable`. | Charge level for an individual battery storage member. |
+
+## Diagnostic sensors
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `sensor.<battery_serial>_status` | Sensor | Per-battery status text. | Backend status text; common normalized severities include `normal`, `warning`, `error`, `unknown`. | Battery-specific status from Enphase payload. |
+| `sensor.<battery_serial>_health` | Sensor | Per-battery health. | Numeric percent (when reported). | Parsed battery health/state-of-health value. |
+| `sensor.<battery_serial>_cycle_count` | Sensor | Per-battery cycle count. | Integer or `unknown`/`unavailable`. | Reported battery cycle count. |
+| `sensor.<battery_serial>_last_reported` | Sensor (timestamp) | Per-battery last report time. | Timestamp or `unknown`/`unavailable`. | Last telemetry time for each battery member. |
+| `sensor.battery_inventory` | Sensor | Battery type inventory summary. | Integer count (`0..n`). | Number of active battery members; attributes include member list and status/model summaries. |
+
+## Notes
+
+- `System Profile` select and `Cancel Pending Profile Change` button are attached to the **IQ Gateway** device (see [IQ Gateway Device](Device-IQ-Gateway)).
+- Reserve and shutdown ranges are dynamic and come from site capability payloads.

@@ -6,12 +6,12 @@ This page describes the current inventory model and microinverter behavior.
 
 The integration no longer uses a single legacy site anchor device. It now builds Home Assistant devices by role:
 
-- **Enphase Cloud** (cloud diagnostics + site energy sensors)
-- **Gateway**
-- **System Controller** (when exposed by the site)
-- **Battery**
-- **EV Chargers**
-- **Microinverters** (when enabled)
+- **Enphase Cloud** ([Enphase Cloud Device](Device-Enphase-Cloud))
+- **Gateway** ([IQ Gateway Device](Device-IQ-Gateway))
+- **System Controller** when exposed ([IQ System Controller Device](Device-IQ-System-Controller))
+- **Battery** ([IQ Battery Device](Device-IQ-Battery))
+- **EV Chargers** ([IQ EV Charger Device](Device-IQ-EV-Charger))
+- **Microinverters** when enabled ([IQ Microinverters Device](Device-IQ-Microinverters))
 
 Gateway diagnostics include connectivity and meter entities. Non-cloud devices are named with an `IQ <Device>` convention.
 
@@ -49,16 +49,8 @@ Key attributes:
 
 ## Microinverter entities
 
-When `Microinverters` is enabled:
-
-- A shared **Microinverters** device is created.
-- One lifetime energy sensor is created per inverter:
-  - `sensor.<inverter_serial>_lifetime_energy`
-- Units are `kWh`.
-- Additional microinverter diagnostics are provided:
-  - `Microinverter Connectivity Status`
-  - `Active Microinverters`
-  - `Microinverter Last Reported`
+When `Microinverters` is enabled, a shared **Microinverters** device is created and populated from inventory.  
+For complete microinverter entity details (including states/meanings), use [IQ Microinverters Device](Device-IQ-Microinverters).
 
 ![Microinverters device with sensors](images/microinverters-device-sensors.png)
 

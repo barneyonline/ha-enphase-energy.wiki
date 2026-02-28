@@ -1,0 +1,37 @@
+# Enphase Cloud Device
+
+The **Enphase Cloud** device is always created. It hosts cloud connectivity diagnostics and site-level energy-flow sensors.
+
+## Controls
+
+No controls are exposed on this device.
+
+## Sensors
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `sensor.enphase_site_<site_id>_site_solar_production` | Sensor | Site solar production energy flow. | Numeric `kWh` total-increasing value. | Cumulative solar production from lifetime-energy flow data. |
+| `sensor.enphase_site_<site_id>_site_consumption` | Sensor | Site consumption energy flow. | Numeric `kWh` total-increasing value. | Cumulative total site load/consumption. |
+| `sensor.enphase_site_<site_id>_site_grid_import` | Sensor | Grid import energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy imported from grid. |
+| `sensor.enphase_site_<site_id>_site_grid_export` | Sensor | Grid export energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy exported to grid. |
+| `sensor.enphase_site_<site_id>_site_battery_charge` | Sensor | Battery charge energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy charged into battery. |
+| `sensor.enphase_site_<site_id>_site_battery_discharge` | Sensor | Battery discharge energy flow. | Numeric `kWh` total-increasing value. | Cumulative energy discharged from battery. |
+| `sensor.enphase_site_<site_id>_site_evse_charging` | Sensor | EVSE charging energy flow (when present in site-energy payload). | Numeric `kWh` total-increasing value. | Cumulative EV charging energy attributed by Enphase flow data. |
+| `sensor.enphase_site_<site_id>_site_heat_pump_consumption` | Sensor | Heat pump energy flow (when present). | Numeric `kWh` total-increasing value. | Cumulative heat-pump consumption from flow data. |
+| `sensor.enphase_site_<site_id>_site_water_heater_consumption` | Sensor | Water-heater energy flow (when present). | Numeric `kWh` total-increasing value. | Cumulative water-heater consumption from flow data. |
+
+## Diagnostic sensors
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `binary_sensor.enphase_site_<site_id>_cloud_reachable` | Binary Sensor | Reachability to Enphase cloud. | `on`, `off` | `on`: recent successful updates within threshold. `off`: stale/no recent success. |
+| `sensor.enphase_site_<site_id>_last_successful_update` | Sensor (timestamp) | Last successful cloud update time. | Timestamp or `unknown`/`unavailable`. | Latest successful coordinator fetch. |
+| `sensor.enphase_site_<site_id>_cloud_latency` | Sensor | Request latency to cloud API. | Numeric milliseconds or `unknown`/`unavailable`. | End-to-end cloud polling latency. |
+| `sensor.enphase_site_<site_id>_cloud_error_code` | Sensor | Last active cloud/network error code. | `none`, `dns_error`, `network_error`, or HTTP status code text (for example `401`, `429`, `500`) | `none`: no active failure newer than last success. `dns_error`: name-resolution failure. `network_error`: transport error. Numeric: HTTP response status from last active failure. |
+| `sensor.enphase_site_<site_id>_cloud_backoff_ends` | Sensor (timestamp) | Backoff window end time. | Timestamp or `none` | Timestamp while backoff is active; `none` when no active backoff. |
+
+## Notes
+
+- Site-energy sensors can restore cached values if cloud site-energy service is temporarily unavailable.
+- Flow sensors include metadata attributes such as `start_date`, `last_report_date`, `bucket_count`, `source_fields`, `interval_minutes`, `last_reset_at`, and `update_pending`.
+- When cloud/site-energy endpoints are unavailable, integration polling backs off, unaffected entities keep working, and a Repair issue is raised (for example `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `site_energy_unavailable`, `rate_limited`). See [Endpoint resilience and repair issues](Using-the-Integration#endpoint-resilience-and-repair-issues).

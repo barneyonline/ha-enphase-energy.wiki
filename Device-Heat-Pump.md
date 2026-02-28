@@ -1,0 +1,27 @@
+# Heat Pump Device
+
+The **Heat Pump** device appears when heat-pump members are present in inventory.
+
+## Controls
+
+No controls are exposed on this device.
+
+## Sensors
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `sensor.enphase_site_<site_id>_heat_pump_status` | Sensor | Overall heat-pump status summary. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Worst/overall status across heat-pump members. |
+| `sensor.enphase_site_<site_id>_heat_pump_power` | Sensor | Current heat-pump power from HEMS timeseries. | Numeric watts (`W`) or `unknown`/`unavailable`. | Latest sampled heat-pump power. |
+
+## Diagnostic sensors
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` | Sensor | Status summary for `SG_READY_GATEWAY` heat-pump members. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Device-type-specific diagnostic summary. |
+| `sensor.enphase_site_<site_id>_heat_pump_energy_meter` | Sensor | Status summary for `ENERGY_METER` heat-pump members. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Device-type-specific diagnostic summary. |
+| `sensor.enphase_site_<site_id>_heat_pump_last_reported` | Sensor (timestamp) | Latest heat-pump telemetry timestamp. | Timestamp or `unknown`/`unavailable`. | Most recent report among heat-pump members. |
+
+## Notes
+
+- Heat-pump energy-flow total (`sensor.enphase_site_<site_id>_site_heat_pump_consumption`) is hosted on the [Enphase Cloud Device](Device-Enphase-Cloud).
+- Heat-pump sensors appear only when heat-pump inventory members are available.

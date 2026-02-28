@@ -32,6 +32,25 @@ When scheduler/session-history/site-energy/auth-settings are degraded, the integ
 - Keeps cached sensor values
 - Backs off affected service polling
 - Reports degraded states in System Health
+- Raises a Home Assistant Repair issue for the affected subservice
+
+#### Repair issues you may see
+
+| Repair issue | Trigger | Impact |
+| --- | --- | --- |
+| `scheduler_unavailable` | Scheduler endpoints unavailable/refused | Charge mode selection and schedule sync/editing are temporarily disabled. |
+| `session_history_unavailable` | Session history endpoint unavailable | Last-session history enrichment falls back to cached/previous data. |
+| `site_energy_unavailable` | Lifetime-energy endpoint unavailable | Site energy flow sensors keep last cached values until recovery. |
+| `auth_settings_unavailable` | Charger auth-settings endpoint unavailable | **Auth via App** and auth-related entities become temporarily unavailable. |
+| `cloud_unreachable` | Repeated network failures reaching cloud | Global polling slows via backoff; entities retain prior state until success. |
+| `cloud_dns_resolution` | Repeated DNS resolution failures | Same as above, with DNS-specific guidance in Repairs. |
+| `cloud_service_unavailable` | Repeated 5xx cloud responses | Polling backs off; integration retries automatically. |
+| `rate_limited` | Repeated 429 responses | Polling is slowed temporarily to reduce API pressure. |
+| `reauth_required` | Session/credentials no longer valid | Reauthentication required to restore full cloud access. |
+| `battery_profile_pending` | Battery profile write remains pending > 15 minutes | Warns that battery profile update may be stalled in Enphase cloud. |
+
+Most availability-related issues clear automatically after successful recovery polling.  
+`reauth_required` clears after successful reauthentication (or via `enphase_ev.clear_reauth_issue`).
 
 ![Session history unavailable repair](images/session-history-unavailable-repair.png)
 ![Repair flow success](images/repair-success.png)

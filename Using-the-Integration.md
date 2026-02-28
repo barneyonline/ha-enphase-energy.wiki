@@ -2,100 +2,28 @@
 
 ## Common tasks
 
-- [Controls and services](Using-the-Integration#controls)
+- [Entities and services reference](Using-the-Integration#entities-and-services)
 - [Battery and grid controls](Using-the-Integration#battery-and-grid-controls)
 - [Inventory and microinverters](Using-the-Integration#inventory-and-microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
 - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
 - [Green charging and authentication](Using-the-Integration#green-charging-and-authentication)
 - [Scheduler support](Using-the-Integration#scheduler-support)
-- [Entities and services reference](Using-the-Integration#entities-and-services)
+- [Endpoint resilience and repair issues](Using-the-Integration#endpoint-resilience-and-repair-issues)
 - [Automation examples](Using-the-Integration#automation-examples)
 
 ## Entities and services
 
-### Charger entities
+Entity details are now organized by device. For complete controls/sensors/diagnostics (including possible states and meanings), use:
 
-| Sensor Name | Sensor Type | Entity ID | Description | Attribute(s) |
-| --- | --- | --- | --- | --- |
-| Connectivity | Binary Sensor | `binary_sensor.<charger_name>_connectivity` | Connectivity state from status/summary. | `connection`<br>`ip_address` |
-| Plugged In | Binary Sensor | `binary_sensor.<charger_name>_plugged_in` | Plugged-in state from status snapshot. | None |
-| Charging | Binary Sensor | `binary_sensor.<charger_name>_charging` | Charging state with connector normalization. | None |
-| Electrical Phase | Sensor | `sensor.<charger_name>_electrical_phase` | Phase mode with DLB indicators. | `phase_mode_raw`<br>`dlb_enabled`<br>`dlb_active` |
-| Connector Status | Sensor | `sensor.<charger_name>_connector_status` | Connector status from the status snapshot. | `status_reason`<br>`connector_status_info`<br>`suspended_by_evse` |
-| Charge Mode | Sensor | `sensor.<charger_name>_charge_mode` | Active charge mode (Manual/Scheduled/Green). | None |
-| Charger Authentication | Sensor | `sensor.<charger_name>_charger_authentication` | Session authentication requirements/support flags. | `app_auth_enabled`<br>`rfid_auth_enabled`<br>`app_auth_supported`<br>`rfid_auth_supported` |
-| Set Amps | Sensor | `sensor.<charger_name>_set_amps` | Current setpoint (safe-limit aware while charging). | `min_amp`<br>`max_amp`<br>`max_current`<br>`amp_granularity`<br>`safe_limit_state`<br>`safe_limit_active` |
-| Power | Sensor | `sensor.<charger_name>_power` | Derived power and throughput metadata. | `last_lifetime_kwh`<br>`last_power_w`<br>`max_throughput_w`<br>`max_throughput_amps` |
-| Last Session | Sensor | `sensor.<charger_name>_last_session` | Most recent/active session totals and metadata. | `energy_consumed_wh`<br>`energy_consumed_kwh`<br>`session_cost`<br>`session_duration_min`<br>`session_auth_*` |
-| Lifetime Energy | Sensor | `sensor.<charger_name>_lifetime_energy` | Charger lifetime energy total. | `last_reset_value`<br>`last_reset_at` |
-| Last Reported At | Sensor | `sensor.<charger_name>_last_reported` | Last report timestamp. | `reporting_interval` |
-| Storm Guard | Sensor | `sensor.<charger_name>_storm_guard` | Charger Storm Guard state mirror; shows `Updating` while pending. | None |
-| Charger Status | Sensor | `sensor.<charger_name>_charger_status` | Summary charger status. | `commissioned`<br>`charger_problem`<br>`suspended_by_evse`<br>`offline_since` |
-
-### Site, cloud, battery, and microinverter entities
-
-| Entity Name | Type | Typical entity ID | Notes |
-| --- | --- | --- | --- |
-| Cloud Reachable | Binary Sensor | `binary_sensor.enphase_site_<site_id>_cloud_reachable` | Cloud reachability state. |
-| Last Successful Update | Sensor | `sensor.enphase_site_<site_id>_last_successful_update` | Cloud last-success timestamp. |
-| Cloud Latency | Sensor | `sensor.enphase_site_<site_id>_cloud_latency` | Request latency diagnostics. |
-| Cloud Error Code | Sensor | `sensor.enphase_site_<site_id>_cloud_error_code` | Last cloud/network error code context. |
-| Cloud Backoff Ends | Sensor | `sensor.enphase_site_<site_id>_cloud_backoff_ends` | Backoff window end timestamp. |
-| Site Solar Production | Sensor | `sensor.enphase_site_<site_id>_site_solar_production` | Site energy flow sensor on Enphase Cloud device. |
-| Site Consumption | Sensor | `sensor.enphase_site_<site_id>_site_consumption` | Site energy flow sensor on Enphase Cloud device. |
-| Site Grid Import | Sensor | `sensor.enphase_site_<site_id>_site_grid_import` | Site energy flow sensor on Enphase Cloud device. |
-| Site Grid Export | Sensor | `sensor.enphase_site_<site_id>_site_grid_export` | Site energy flow sensor on Enphase Cloud device. |
-| Site Battery Charge | Sensor | `sensor.enphase_site_<site_id>_site_battery_charge` | Site energy flow sensor on Enphase Cloud device. |
-| Site Battery Discharge | Sensor | `sensor.enphase_site_<site_id>_site_battery_discharge` | Site energy flow sensor on Enphase Cloud device. |
-| Gateway Status | Sensor | `sensor.enphase_site_<site_id>_gateway_status` | Gateway connectivity status. |
-| Gateway Last Reported | Sensor | `sensor.enphase_site_<site_id>_gateway_last_reported` | Gateway telemetry timestamp. |
-| Production Meter | Sensor | `sensor.enphase_site_<site_id>_production_meter` | Gateway meter diagnostics. |
-| Consumption Meter | Sensor | `sensor.enphase_site_<site_id>_consumption_meter` | Gateway meter diagnostics. |
-| System Controller | Sensor | `sensor.enphase_site_<site_id>_system_controller` | System controller diagnostics summary. |
-| Storm Alert | Sensor | `sensor.enphase_site_<site_id>_storm_alert` | Site storm alert state on Gateway. |
-| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending battery profile state; shows `Updating...` while pending. |
-| Battery Mode | Sensor | `sensor.enphase_site_<site_id>_battery_mode` | Battery grid mode + control context. |
-| Battery Overall Charge | Sensor | `sensor.enphase_site_<site_id>_battery_overall_charge` | Aggregate battery SoC. |
-| Battery Overall Status | Sensor | `sensor.enphase_site_<site_id>_battery_overall_status` | Aggregate battery status summary. |
-| Battery Available Energy | Sensor | `sensor.enphase_site_<site_id>_battery_available_energy` | Available energy (kWh). |
-| Battery Available Power | Sensor | `sensor.enphase_site_<site_id>_battery_available_power` | Available power (kW). |
-| Battery Active Microinverters | Sensor | `sensor.enphase_site_<site_id>_battery_active_microinverters` | Battery-context active microinverter count. |
-| Battery Last Reported | Sensor | `sensor.enphase_site_<site_id>_battery_last_reported` | Site-level battery last report timestamp. |
-| Per-battery telemetry | Sensors | `sensor.<battery_serial>_charge_level` and related | Per-battery charge/status/health/cycle sensors. |
-| Backup History | Calendar | `calendar.enphase_site_<site_id>_backup_history` | Backup/outage event history. |
-| Grid Mode | Sensor | `sensor.enphase_site_<site_id>_grid_mode` | `on_grid` / `off_grid` / `unknown`; includes support/eligibility attrs. |
-| Grid Control Status | Sensor | `sensor.enphase_site_<site_id>_grid_control_status` | `ready` / `blocked` / `pending` with guard flags. |
-| Microinverter Connectivity Status | Sensor | `sensor.enphase_site_<site_id>_microinverter_connectivity_status` | Microinverter fleet connectivity summary. |
-| Active Microinverters | Sensor | `sensor.enphase_site_<site_id>_active_microinverters` | Active reporting microinverter count. |
-| Microinverter Last Reported | Sensor | `sensor.enphase_site_<site_id>_microinverter_last_reported` | Latest microinverter report timestamp. |
-| Per-inverter Lifetime Energy | Sensor | `sensor.<inverter_serial>_lifetime_energy` | Per-inverter lifetime production (`kWh`). |
-| `<Type> Inventory` | Sensor | `sensor.<type>_inventory` | Inventory diagnostics for applicable non-gateway/non-microinverter types. |
-
-### Controls
-
-| Control Name | Entity Type | Entity ID | Description |
-| --- | --- | --- | --- |
-| Charging | Switch | `switch.<charger_name>_charging` | Per-charger on/off that respects charge mode. |
-| Start Charging | Button | `button.<charger_name>_start_charging` | Start session using active mode behavior. |
-| Stop Charging | Button | `button.<charger_name>_stop_charging` | Stop active session. |
-| Charge Mode | Select | `select.<charger_name>_charge_mode` | Manual / Scheduled / Green charge mode. |
-| Charging Amps | Number | `number.<charger_name>_charging_amps` | Desired amps setpoint; does not directly start charging. |
-| Storm Guard | Switch | `switch.enphase_site_<site_id>_storm_guard` | Site-level Storm Guard toggle. |
-| Storm Guard EV Charge | Switch | `switch.<charger_name>_storm_guard_ev_charge` | Per-charger 100% preference during Storm Guard. |
-| Use Battery for EV Charging | Switch | `switch.<charger_name>_use_battery_for_ev_charging` | Green-mode battery supplementation toggle. |
-| Auth via App | Switch | `switch.<charger_name>_auth_via_app` | App-based auth toggle when supported. |
-| System Profile | Select | `select.enphase_site_<site_id>_system_profile` | Battery profile selector. |
-| Battery Reserve | Number | `number.enphase_site_<site_id>_battery_reserve` | Reserve percentage control. |
-| Charge Battery From Grid | Switch | `switch.enphase_site_<site_id>_charge_battery_from_grid` | Charge-from-grid control. |
-| Charge From Grid Schedule | Switch | `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Schedule on/off control. |
-| Charge From Grid Start Time | Time | `time.enphase_site_<site_id>_charge_from_grid_start_time` | Schedule start time. |
-| Charge From Grid End Time | Time | `time.enphase_site_<site_id>_charge_from_grid_end_time` | Schedule end time. |
-| Battery Shutdown Level | Number | `number.enphase_site_<site_id>_battery_shutdown_level` | Very-low SoC threshold. |
-| Use Battery After Peak Hours | Switch | `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Cost-savings behavior toggle. |
-| Cancel Pending Profile Change | Button | `button.enphase_site_<site_id>_cancel_pending_profile_change` | Cancel pending profile request. |
-| Request Grid Toggle OTP | Button | `button.enphase_site_<site_id>_request_grid_toggle_otp` | Trigger OTP delivery for grid-mode change. |
-| Storm Alert Opt Out | Button | `button.enphase_site_<site_id>_storm_alert_opt_out` | Bulk-opt out all currently active Storm Guard alerts. |
+- [Enphase Cloud Device](Device-Enphase-Cloud)
+- [IQ Gateway Device](Device-IQ-Gateway)
+- [IQ System Controller Device](Device-IQ-System-Controller)
+- [IQ Battery Device](Device-IQ-Battery)
+- [IQ EV Charger Device](Device-IQ-EV-Charger)
+- [IQ Microinverters Device](Device-IQ-Microinverters)
+- [Heat Pump Device](Device-Heat-Pump)
+- [Generator Device](Device-Generator)
 
 ### Services (actions)
 
@@ -124,6 +52,10 @@
 
 - Full guide: [Battery and Grid Controls](Battery-and-Grid-Controls)
 - Includes System Profile/Battery Reserve controls, charge-from-grid scheduling, backup history calendar, and OTP-gated grid mode actions.
+- Device entity/state references:
+  - [IQ Battery Device](Device-IQ-Battery)
+  - [IQ Gateway Device](Device-IQ-Gateway)
+  - [IQ System Controller Device](Device-IQ-System-Controller)
 
 ### Grid control (OTP workflow)
 
@@ -180,19 +112,13 @@ tap_action:
 
 ## Behaviours
 
-### Connector status meanings
+Device-level state definitions are maintained on the device pages:
 
-| Connector Status | Meaning |
-| --- | --- |
-| AVAILABLE | Charger is idle and ready. |
-| CHARGING | Energy is flowing to the EV. |
-| FINISHING | Session taper/finalization while vehicle remains connected. |
-| SUSPENDED | Firmware-reported pause while session is still active. |
-| SUSPENDED_EV | Vehicle-requested pause (session remains active). |
-| SUSPENDED_EVSE | Charger-side pause (load, scheduling, insufficient solar, etc.). |
-| FAULTED | Fault condition requiring user/installer action. |
+- [IQ EV Charger Device](Device-IQ-EV-Charger): connector status meanings, charge-mode states, charger auth, Storm Guard EV state.
+- [IQ Gateway Device](Device-IQ-Gateway): storm alert and system-profile status.
+- [IQ System Controller Device](Device-IQ-System-Controller): grid mode and grid-control status/blocked reasons.
 
-### Notes
+### Runtime notes
 
 - `Connector Status` includes reason and status-info attributes for automation branching.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
@@ -217,6 +143,9 @@ Site Consumption is available for total usage dashboards but is optional for Ene
 ![Site energy sensors enabled](images/site-energy-sensors.png)
 
 ## Storm Guard and storm alerts
+
+State/option details for related entities are documented on [IQ Gateway Device](Device-IQ-Gateway) and [IQ EV Charger Device](Device-IQ-EV-Charger).  
+This section focuses on behavior and availability.
 
 The integration exposes Storm Guard as one site switch, one per-charger switch, one IQ Gateway button, and storm sensors:
 
@@ -254,6 +183,7 @@ The integration exposes **Charger Authentication** plus **Auth via App** control
 
 - Charger Authentication indicates app/RFID requirements/support.
 - Auth via App toggles app-based auth directly in Home Assistant.
+- Full state meanings and options are on [IQ EV Charger Device](Device-IQ-EV-Charger).
 
 ![Auth via App switch](images/auth-via-app-switch.png)
 ![Charger Authentication sensor details](images/charger-authentication-sensor.png)
@@ -290,6 +220,34 @@ When enabled, Home Assistant schedule helpers are created for Enphase `CUSTOM` s
 
 - If schedules do not appear, confirm scheduler sync is enabled and wait for a cycle.
 - Only Enphase `CUSTOM` schedules are editable from Home Assistant.
+
+## Endpoint resilience and repair issues
+
+The integration is designed to degrade gracefully when a specific Enphase subservice is unavailable:
+
+- Unaffected entities/features continue working.
+- The affected subservice enters a backoff window.
+- Cached values are reused where available (for example session history and site energy).
+- A Home Assistant **Repair issue** is raised for visibility.
+- The integration homepage includes an **Enphase Service Status** badge that checks monitored Enphase endpoints hourly: [ha-enphase-ev-charger](https://github.com/barneyonline/ha-enphase-ev-charger).
+
+### Subservice behavior map
+
+| Subservice / endpoint group | Affected features | Degraded behavior | Repair issue raised |
+| --- | --- | --- | --- |
+| Core cloud polling (`status` + site APIs) | Most charger/site refreshes | Exponential backoff; last known entity values remain until next success. | `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `rate_limited` |
+| Scheduler endpoints (`evse_scheduler`) | Charge mode select + schedule sync/editing + schedule toggles | Scheduler features become unavailable during scheduler backoff. | `scheduler_unavailable` |
+| Session history (`historical_events_ms`) | Last Session enrichment/history details | Uses cached/previous history data and pauses further history fetches during backoff. | `session_history_unavailable` |
+| Lifetime energy (`lifetime_energy`) | Site energy flow sensors | Retains cached flow totals while site-energy service is unavailable. | `site_energy_unavailable` |
+| Charger auth settings (`ev_charger_config`) | Auth via App + Charger Authentication details | Auth entities temporarily unavailable until service recovers. | `auth_settings_unavailable` |
+| Auth/session validity | All cloud features requiring valid session | Automatic token refresh is attempted (if password storage is enabled); otherwise integration requests reauth. | `reauth_required` |
+| Battery profile writes | System profile update flow | If profile change remains pending too long, pending warning is raised. | `battery_profile_pending` |
+
+### Recovery behavior
+
+- Most availability issues clear automatically when affected services recover and successful polling resumes.
+- `rate_limited` indicates repeated 429 responses and polling slowdown; it may persist until conditions improve.
+- `reauth_required` clears after successful reauthentication (or via `enphase_ev.clear_reauth_issue`).
 
 ## Screenshots
 

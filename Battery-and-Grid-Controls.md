@@ -13,30 +13,18 @@ These entities appear only when the site reports compatible battery/system-contr
 - While a write is pending, `system_profile_status` shows `Updating...` and charger `storm_guard` shows `Updating`.
 - `system_profile_status` attributes include `pending_requires_exact_settings` for pending-state diagnostics.
 
-## Battery entities and controls
+## Entity map by device
 
-| Name | Type | Typical entity ID | Notes |
-| --- | --- | --- | --- |
-| System Profile | Select | `select.enphase_site_<site_id>_system_profile` | Select active battery profile (when profile options are exposed). |
-| Battery Reserve | Number | `number.enphase_site_<site_id>_battery_reserve` | Editable reserve percentage (profile-dependent limits). |
-| Cancel Pending Profile Change | Button | `button.enphase_site_<site_id>_cancel_pending_profile_change` | Cancels pending profile update request. |
-| Storm Alert Opt Out | Button | `button.enphase_site_<site_id>_storm_alert_opt_out` | IQ Gateway action that opts out all currently active storm alerts. |
-| Charge Battery From Grid | Switch | `switch.enphase_site_<site_id>_charge_battery_from_grid` | Enables/disables charge-from-grid behavior. |
-| Charge From Grid Schedule | Switch | `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Enables/disables charge-from-grid window. |
-| Charge From Grid Start Time | Time | `time.enphase_site_<site_id>_charge_from_grid_start_time` | Start time for charge-from-grid schedule. |
-| Charge From Grid End Time | Time | `time.enphase_site_<site_id>_charge_from_grid_end_time` | End time for charge-from-grid schedule. |
-| Battery Shutdown Level | Number | `number.enphase_site_<site_id>_battery_shutdown_level` | Very-low SoC shutdown threshold. |
-| Use Battery After Peak Hours | Switch | `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Cost-savings profile option (when available). |
-| Battery Mode | Sensor | `sensor.enphase_site_<site_id>_battery_mode` | Current battery grid mode + related control attributes. |
-| System Profile Status | Sensor | `sensor.enphase_site_<site_id>_system_profile_status` | Effective/selected/pending profile state; shows `Updating...` while pending and exposes pending debug attributes. |
-| Battery Overall Charge | Sensor | `sensor.enphase_site_<site_id>_battery_overall_charge` | Aggregate battery SoC. |
-| Battery Overall Status | Sensor | `sensor.enphase_site_<site_id>_battery_overall_status` | Aggregate battery status summary. |
-| Battery Available Energy | Sensor | `sensor.enphase_site_<site_id>_battery_available_energy` | Site battery available energy (kWh). |
-| Battery Available Power | Sensor | `sensor.enphase_site_<site_id>_battery_available_power` | Site battery available power (kW). |
-| Battery Active Microinverters | Sensor | `sensor.enphase_site_<site_id>_battery_active_microinverters` | Active microinverter count from battery telemetry context. |
-| Battery Last Reported | Sensor | `sensor.enphase_site_<site_id>_battery_last_reported` | Last battery telemetry report timestamp. |
-| Per-battery telemetry | Sensors | `sensor.<battery_serial>_status` and related | Per-battery charge/status/health/cycle sensors. |
-| Backup History | Calendar | `calendar.enphase_site_<site_id>_backup_history` | Historical backup/outage intervals. |
+Detailed state/option definitions now live on device pages:
+
+- **IQ Battery**: [IQ Battery Device](Device-IQ-Battery)
+  - Reserve, charge-from-grid controls/schedule, shutdown level, battery mode/status/telemetry, backup-history calendar.
+- **IQ Gateway**: [IQ Gateway Device](Device-IQ-Gateway)
+  - System Profile select, Cancel Pending Profile Change, Storm Alert Opt Out, System Profile Status.
+- **IQ System Controller**: [IQ System Controller Device](Device-IQ-System-Controller)
+  - Grid Mode, Grid Control Status, Request Grid Toggle OTP button/service, `enphase_ev.set_grid_mode`.
+
+Use this page for workflow/setup examples and use the device pages for exact entity meanings.
 
 ![Battery controls on Battery device](images/battery-controls-device-overview.png)
 ![Backup History calendar events](images/battery-backup-history-calendar.png)
@@ -50,13 +38,7 @@ Grid control uses a strict two-step flow:
 
 ### Entities and services
 
-| Name | Type | Typical entity/service ID | Notes |
-| --- | --- | --- | --- |
-| Grid Mode | Sensor | `sensor.enphase_site_<site_id>_grid_mode` | Reports `on_grid`, `off_grid`, or `unknown`; includes support/eligibility attributes. |
-| Grid Control Status | Sensor | `sensor.enphase_site_<site_id>_grid_control_status` | Reports `ready`, `blocked`, or `pending` with guard flags. |
-| Request Grid Toggle OTP | Button | `button.enphase_site_<site_id>_request_grid_toggle_otp` | Requests OTP delivery (email/SMS). |
-| Request Grid Toggle OTP | Service | `enphase_ev.request_grid_toggle_otp` | Service alternative to button. |
-| Set Grid Mode | Service | `enphase_ev.set_grid_mode` | Requires `mode` (`on_grid`/`off_grid`) and 4-digit OTP. |
+For full entity state definitions and guard meanings, see [IQ System Controller Device](Device-IQ-System-Controller).
 
 ### Setup
 
