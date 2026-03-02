@@ -301,6 +301,7 @@ Example shape:
 Notes:
 - `device-uid` is optional and narrows the response to a preferred heat-pump member when available.
 - `401`/`403`/`404` are treated as endpoint unavailable (optional path).
+- `422` date-validation responses are treated as optional-path failures; when a filtered request fails, the integration retries unfiltered before giving up.
 
 ### 2.10 Devices Inventory (Gateway + HEMS members)
 ```
@@ -317,6 +318,7 @@ Relevant HEMS shape:
       "devices": [
         {
           "gateway": [{ "device-type": "IQ_ENERGY_ROUTER", "...": "..." }],
+          "dry-contact": [{ "channel_type": "dry_contact_1", "...": "..." }],
           "heat-pump": [{ "device-type": "HEAT_PUMP", "...": "..." }]
         }
       ]
@@ -326,6 +328,7 @@ Relevant HEMS shape:
 ```
 Notes:
 - IQ Energy Router diagnostics are derived from `gateway` members with `device-type = IQ_ENERGY_ROUTER`.
+- Dry-contact diagnostics are derived from dry-contact grouped members and surfaced as IQ Gateway diagnostics (including per-contact metadata attributes).
 - Heat Pump device/diagnostic entities are derived from `heat-pump`/`heat_pump`/`heatpump` grouped members.
 - Members marked retired (`isRetired=true` or retired status text) are skipped.
 

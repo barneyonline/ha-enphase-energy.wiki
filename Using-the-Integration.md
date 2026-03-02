@@ -97,6 +97,8 @@ Additional lifetime-energy sensors can appear when supported by your site payloa
 - `Site Heat Pump Consumption`
 - `Site Water Heater Consumption`
 
+Optional Heat Pump and Water Heater lifetime entities are only created when those channels are present in the current lifetime-energy/HEMS payloads; unsupported channels are skipped and stale entities are removed.
+
 ![Site energy sensors enabled](images/site-energy-sensors.png)
 
 ## Storm Guard and storm alerts

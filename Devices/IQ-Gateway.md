@@ -27,10 +27,12 @@ The **IQ Gateway** device hosts gateway diagnostics plus several battery/storm r
 | `sensor.enphase_site_<site_id>_production_meter` | Sensor | Production-meter diagnostic status. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend text may pass through. | Status text from the production meter member in gateway inventory. |
 | `sensor.enphase_site_<site_id>_consumption_meter` | Sensor | Consumption-meter diagnostic status. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend text may pass through. | Status text from the consumption meter member in gateway inventory. |
 | `sensor.enphase_site_<site_id>_system_controller` | Sensor | System-controller diagnostics summary sourced from gateway inventory. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend text may pass through. | Status text for detected system-controller member. |
+| `sensor.enphase_site_<site_id>_dry_contacts` | Sensor (optional) | Aggregated dry-contact diagnostics sourced from gateway inventory. | Combined status text (for example `Closed | Open`) or `unknown`/`unavailable` when no contact members are available. | Includes per-contact metadata in attributes (`contacts`, `member_count`, and optional visible/enabled/in-use counts when present in payloads). |
 | `sensor.enphase_site_<site_id>_gateway_iq_energy_router_<member_key>` | Sensor (optional) | IQ Energy Router member diagnostics. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend text may pass through. | One sensor per active IQ Energy Router member exposed in HEMS gateway inventory. |
 
 ## Notes
 
 - Some grid-control entities can move to the **IQ System Controller** device when that device is available.
 - `System Profile` availability depends on battery capability, account role, and profile options exposed by Enphase.
+- Dry-contact metadata can also appear in IQ Gateway diagnostic attributes when provided by backend inventory payloads.
 - Retired IQ Energy Router inventory members are skipped and do not create diagnostic entities.
