@@ -1,7 +1,7 @@
 # Device Inventory and Microinverters
 
 This page focuses on inventory diagnostics and microinverter behavior.
-For category setup, device-model mapping, and migration impact, see [Device Model and Migration](../Device-Model-and-Migration).
+For category setup, device-model mapping, and migration impact, see [Device Model and Migration](Device-Model-and-Migration).
 
 ## Inventory diagnostics
 
@@ -25,7 +25,7 @@ Key attributes:
 When `Microinverters` is enabled, a shared **Microinverters** device is created and populated from inventory.
 For complete entity details (including states and meanings), use [IQ Microinverters Device](IQ-Microinverters).
 
-![Microinverters device with sensors](../images/microinverters-device-sensors.png)
+![Microinverters device with sensors](images/microinverters-device-sensors.png)
 
 ## Notes
 
@@ -35,6 +35,6 @@ For complete entity details (including states and meanings), use [IQ Microinvert
 
 ## Related pages
 
-- [Device Model and Migration](../Device-Model-and-Migration)
-- [Devices](../Devices)
-- [Using the Integration](../Using-the-Integration)
+- [Device Model and Migration](Device-Model-and-Migration)
+- [Devices](Devices)
+- [Using the Integration](Using-the-Integration)

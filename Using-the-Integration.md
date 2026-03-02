@@ -5,7 +5,7 @@
 - [Entities and services reference](Using-the-Integration#entities-and-services)
 - [Battery and grid controls](Battery-and-Grid-Controls)
 - [Device model and migration](Device-Model-and-Migration)
-- [Inventory and microinverters](Devices/Inventory-and-Microinverters)
+- [Inventory and microinverters](Inventory-and-Microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
 - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
 - [Green charging and authentication](Using-the-Integration#green-charging-and-authentication)
@@ -17,14 +17,14 @@
 
 Entity details are organized by device. For controls, sensors, diagnostics, and state meanings, use:
 
-- [Enphase Cloud Device](Devices/Enphase-Cloud)
-- [IQ Gateway Device](Devices/IQ-Gateway)
-- [IQ System Controller Device](Devices/IQ-System-Controller)
-- [IQ Battery Device](Devices/IQ-Battery)
-- [IQ EV Charger Device](Devices/IQ-EV-Charger)
-- [IQ Microinverters Device](Devices/IQ-Microinverters)
-- [Heat Pump Device](Devices/Heat-Pump)
-- [Generator Device](Devices/Generator)
+- [Enphase Cloud Device](Enphase-Cloud)
+- [IQ Gateway Device](IQ-Gateway)
+- [IQ System Controller Device](IQ-System-Controller)
+- [IQ Battery Device](IQ-Battery)
+- [IQ EV Charger Device](IQ-EV-Charger)
+- [IQ Microinverters Device](IQ-Microinverters)
+- [Heat Pump Device](Heat-Pump)
+- [Generator Device](Generator)
 
 ### Services (actions)
 
@@ -59,15 +59,15 @@ Use [Battery and Grid Controls](Battery-and-Grid-Controls) as the canonical guid
 
 ## Inventory and microinverters
 
-Use [Device Inventory and Microinverters](Devices/Inventory-and-Microinverters) for type-inventory diagnostics and microinverter behavior.
+Use [Device Inventory and Microinverters](Inventory-and-Microinverters) for type-inventory diagnostics and microinverter behavior.
 
 ## Behaviours
 
 Device-level state definitions are maintained on device pages:
 
-- [IQ EV Charger Device](Devices/IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
-- [IQ Gateway Device](Devices/IQ-Gateway): storm alert and system-profile status
-- [IQ System Controller Device](Devices/IQ-System-Controller): grid mode and blocked-reason attributes
+- [IQ EV Charger Device](IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
+- [IQ Gateway Device](IQ-Gateway): storm alert and system-profile status
+- [IQ System Controller Device](IQ-System-Controller): grid mode and blocked-reason attributes
 
 ### Runtime notes
 
@@ -101,7 +101,7 @@ Additional lifetime-energy sensors can appear when supported by your site payloa
 
 ## Storm Guard and storm alerts
 
-State and option details are documented on [IQ Gateway Device](Devices/IQ-Gateway) and [IQ EV Charger Device](Devices/IQ-EV-Charger).
+State and option details are documented on [IQ Gateway Device](IQ-Gateway) and [IQ EV Charger Device](IQ-EV-Charger).
 This section focuses on behavior and availability.
 
 The integration exposes Storm Guard as one site switch, one per-charger switch, one IQ Gateway button, and storm sensors:
@@ -140,7 +140,7 @@ The integration exposes **Charger Authentication** plus **Auth via App** control
 
 - Charger Authentication indicates app/RFID requirements/support.
 - Auth via App toggles app-based auth directly in Home Assistant.
-- Full state meanings and options are on [IQ EV Charger Device](Devices/IQ-EV-Charger).
+- Full state meanings and options are on [IQ EV Charger Device](IQ-EV-Charger).
 
 ![Auth via App switch](images/auth-via-app-switch.png)
 ![Charger Authentication sensor details](images/charger-authentication-sensor.png)

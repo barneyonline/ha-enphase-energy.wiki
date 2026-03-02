@@ -57,4 +57,4 @@ Legacy site-anchored entities are migrated to type devices.
 - [Getting Started](Getting-Started)
 - [Using the Integration](Using-the-Integration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
-- [Device Inventory and Microinverters](Devices/Inventory-and-Microinverters)
+- [Device Inventory and Microinverters](Inventory-and-Microinverters)

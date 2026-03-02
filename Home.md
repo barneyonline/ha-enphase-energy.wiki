@@ -15,7 +15,7 @@
 - [Using the Integration](Using-the-Integration)
 - [Devices](Devices)
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
-- [Device Inventory and Microinverters](Devices/Inventory-and-Microinverters)
+- [Device Inventory and Microinverters](Inventory-and-Microinverters)
 - [Automation Examples](Automation-Examples)
 
 ## Troubleshoot

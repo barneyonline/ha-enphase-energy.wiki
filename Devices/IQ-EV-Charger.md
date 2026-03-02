@@ -64,4 +64,4 @@ Other backend pass-through values can appear on some firmware versions.
 
 - Scheduler entities appear only when scheduler support is enabled and Enphase slots are present.
 - Start/stop controls can return quickly while cloud state catches up; the integration runs fast refresh after toggles.
-- If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised (for example `scheduler_unavailable`, `session_history_unavailable`, `auth_settings_unavailable`); see [Degraded Enphase subservices](../Troubleshooting-and-Support#degraded-enphase-subservices).
+- If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised (for example `scheduler_unavailable`, `session_history_unavailable`, `auth_settings_unavailable`); see [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
