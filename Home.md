@@ -2,8 +2,8 @@
 
 ## Release links
 
-- [Latest release](https://github.com/barneyonline/ha-enphase-ev-charger/releases)
-- [Changelog](https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md)
+- [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
+- [Changelog](https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md)
 
 ## Install
 

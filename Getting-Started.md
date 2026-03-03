@@ -122,8 +122,8 @@ Notes:
 
 ### Release notes
 
-- GitHub Releases: <https://github.com/barneyonline/ha-enphase-ev-charger/releases>
-- Changelog: <https://github.com/barneyonline/ha-enphase-ev-charger/blob/main/CHANGELOG.md>
+- GitHub Releases: <https://github.com/barneyonline/ha-enphase-energy/releases>
+- Changelog: <https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md>
 
 ### Upgrading
 

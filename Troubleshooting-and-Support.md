@@ -118,8 +118,8 @@ Downloaded JSON redacts sensitive credentials/headers.
 
 ### Where to report issues
 
-- GitHub issues: <https://github.com/barneyonline/ha-enphase-ev-charger/issues>
-- GitHub discussions: <https://github.com/barneyonline/ha-enphase-ev-charger/discussions>
+- GitHub issues: <https://github.com/barneyonline/ha-enphase-energy/issues>
+- GitHub discussions: <https://github.com/barneyonline/ha-enphase-energy/discussions>
 
 ### Before opening an issue
 
