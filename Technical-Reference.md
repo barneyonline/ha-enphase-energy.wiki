@@ -4,12 +4,12 @@ This section is split by audience and stability.
 
 ## API and implementation reference
 
-Use [Technical API Reference](Technical-API-Reference) for cloud endpoint behavior used by the integration:
+Use [Technical API Reference](Technical-API-Reference) for the stable cloud API surface currently used or tracked by the integration:
 
 - Authentication and request headers
-- EV control endpoints
-- Scheduler endpoints
-- Session history and energy flows
+- Site discovery plus device and inventory endpoints
+- EV control, scheduler, and session-history endpoints
+- Site energy, grid-control, battery, microinverter, and HEMS APIs
 - Error handling and status code mappings
 
 ## Exploratory and local-access research
