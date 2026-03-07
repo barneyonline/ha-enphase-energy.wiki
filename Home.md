@@ -22,6 +22,7 @@
 
 - [Troubleshooting and Support](Troubleshooting-and-Support)
 - [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
+- [Service Status History](Service-Status-History)
 - [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
 
 ## Technical and development

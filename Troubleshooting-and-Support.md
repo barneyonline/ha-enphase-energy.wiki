@@ -34,6 +34,8 @@ When scheduler/session-history/site-energy/auth-settings are degraded, the integ
 - Reports degraded states in System Health
 - Raises a Home Assistant Repair issue for the affected subservice
 
+See [Service Status History](Service-Status-History) for the last 30 days of hourly synthetic checks and incident timelines.
+
 #### Repair issues you may see
 
 | Repair issue | Trigger | Impact |
