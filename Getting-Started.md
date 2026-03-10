@@ -12,7 +12,7 @@
 
 ### Home Assistant
 
-- Minimum supported Home Assistant version: 2024.5.3.
+- Minimum supported Home Assistant version: 2024.12.0.
 - Integration type: cloud polling.
 
 ### Account and connectivity
@@ -22,10 +22,10 @@
 
 ### Supported device categories
 
-- Gateway diagnostics and meter entities.
+- Gateway diagnostics, meter entities, and IQ Energy Router diagnostics when exposed by inventory/HEMS data.
 - Battery entities and controls when battery hardware/capabilities exist.
 - EV charger entities and controls.
-- Heat-pump status, diagnostics, and usage sensors when heat-pump members are available.
+- Heat-pump status, diagnostics, and usage sensors when dedicated HEMS inventory or fallback inventory exposes heat-pump members.
 - Microinverter entities when enabled.
 
 ### Known limitations
@@ -130,7 +130,8 @@ Notes:
 1. Update the integration in HACS.
 2. Restart Home Assistant.
 3. Follow the [Device Model and Migration](Device-Model-and-Migration#upgrade-checklist) checklist to confirm automation targets and category selections.
-4. Review release notes for additional breaking changes.
+4. If upgrading to `v2.2.0` or later, confirm Home Assistant is already on `2024.12.0` or newer.
+5. Review release notes for additional breaking changes.
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
 

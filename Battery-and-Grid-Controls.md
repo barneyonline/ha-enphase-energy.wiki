@@ -10,6 +10,7 @@ These entities appear only when the site reports compatible battery/system-contr
 - Storm/system-profile state sensors are attached to **IQ Gateway**.
 - Grid-control entities attach to **System Controller** (fallback: **Gateway**).
 - Controls stay hidden when Enphase reports the capability as unavailable.
+- Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present, which improves support on some EMEA sites.
 - While a write is pending, `system_profile_status` shows `Updating...` and charger `storm_guard` shows `Updating`.
 - `system_profile_status` attributes include `pending_requires_exact_settings` for pending-state diagnostics.
 

@@ -1,6 +1,6 @@
 # Heat Pump Device
 
-The **Heat Pump** device appears when heat-pump members are present in inventory.
+The **Heat Pump** device appears when dedicated HEMS inventory or fallback inventory exposes active heat-pump members.
 
 ## Controls
 
@@ -25,5 +25,6 @@ No controls are exposed on this device.
 ## Notes
 
 - `sensor.enphase_site_<site_id>_site_heat_pump_consumption` is attached to the **Heat Pump** device when heat-pump inventory exists and a supported heat-pump lifetime channel is present.
+- Heat-pump discovery now prefers the dedicated HEMS device inventory when that payload is available.
 - HEMS power `422` date-validation responses are handled as optional-path failures; filtered requests can retry without `device-uid`.
 - Heat-pump sensors appear only when heat-pump inventory members are available.

@@ -7,6 +7,7 @@
 - Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
 - `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
 - Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site.
+- Missing Heat Pump or IQ Energy Router entities: Confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices.
 - Missing microinverter entities: Reconfigure/options and enable the `Microinverters` category.
 - Automation/service targets stopped working: Re-select targets if they still point to legacy site-anchored devices (see [Device Model and Migration](Device-Model-and-Migration)).
 

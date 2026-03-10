@@ -44,6 +44,7 @@ Legacy site-anchored entities are migrated to type devices.
 - Existing automations and scripts that target old devices/entities may need target re-selection.
 - Device parent links may adjust as inventory refreshes.
 - Mixed-hardware sites can add or remove entities dynamically as inventory changes.
+- Heat Pump and IQ Energy Router entities can now appear from dedicated HEMS inventory even when older inventory payloads did not expose them.
 
 ## Upgrade checklist
 
