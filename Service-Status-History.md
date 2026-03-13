@@ -17,7 +17,7 @@ gantt
     dateFormat  YYYY-MM-DDTHH:mm:ss
     axisFormat  %b %d
     section Degraded
-    Degraded 1 (2026-03-12 16:50 UTC) :active, degraded-1, 2026-03-12T16:50:43, 60m
+    Degraded 1 (2026-03-12 1650 UTC) :active, degraded-1, 2026-03-12T16:50:43, 60m
 ```
 
 ## Incident Summary
@@ -31,4 +31,3 @@ gantt
 - [Current status.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/status.json)
 - [30-day history.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/history.json)
 - [30-day incidents.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/incidents.json)
-
