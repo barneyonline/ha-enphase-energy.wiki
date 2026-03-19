@@ -91,6 +91,16 @@ In Settings -> Dashboards -> Energy, map:
 
 Site Consumption is available for total usage dashboards but is optional for Energy.
 
+For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
+
+- `Current Consumption Power`
+- `Current Grid Import Power`
+- `Current Grid Export Power`
+- `Current Battery Power`
+
+These live power sensors are informational and are not used for Energy Dashboard totals.  
+The derived grid/battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore, which avoids showing lifetime totals as instantaneous watts.
+
 Additional lifetime-energy sensors can appear when supported by your site payloads:
 
 - `Site EVSE Charging`

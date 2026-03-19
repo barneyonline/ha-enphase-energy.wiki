@@ -114,6 +114,7 @@ Settings -> System -> Repairs -> System Health includes cloud reachability, back
 ### Diagnostics
 
 Downloaded JSON redacts sensitive credentials/headers.
+Cloud/system-health diagnostics also include endpoint-level payload failure details such as the failing source/endpoint and whether stale cached data is currently being used.
 
 ![Site diagnostic sensors](images/site-diagnostic-sensors.png)
 
