@@ -68,6 +68,7 @@ Device-level state definitions are maintained on device pages:
 - [IQ EV Charger Device](IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
 - [IQ Gateway Device](IQ-Gateway): storm alert and system-profile status
 - [IQ System Controller Device](IQ-System-Controller): grid mode and blocked-reason attributes
+- [Heat Pump Device](Heat-Pump): runtime state, connectivity status, SG-Ready mode/activity, and HEMS-backed power telemetry
 
 ### Runtime notes
 
@@ -76,6 +77,7 @@ Device-level state definitions are maintained on device pages:
 - Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
 - Start/Stop actions require the EV to be plugged in.
 - Start failures trigger fast refresh so dashboard/switch state reverts quickly.
+- `Heat Pump Runtime Status` reflects runtime activity (`Idle`/`Running`), while `Heat Pump Connectivity Status` covers inventory health/reporting (`Normal`, `Warning`, `Not Reporting`, etc.).
 
 ## Energy dashboard
 
@@ -93,13 +95,14 @@ Site Consumption is available for total usage dashboards but is optional for Ene
 
 For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
 
-- `Current Consumption Power`
-- `Current Grid Import Power`
-- `Current Grid Export Power`
+- `Current Production Power`
+- `Current Grid Power`
 - `Current Battery Power`
 
+`Current Grid Power` is signed: positive means grid import and negative means grid export. `Current Battery Power` is also signed: positive means battery discharge and negative means battery charge.
+
 These live power sensors are informational and are not used for Energy Dashboard totals.  
-The derived grid/battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore, which avoids showing lifetime totals as instantaneous watts.
+The derived grid/battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore, which avoids showing lifetime totals as instantaneous watts or impossible startup spikes. `Current Production Power` also keeps the last good live sample if the upstream live-power payload is temporarily malformed.
 
 Additional lifetime-energy sensors can appear when supported by your site payloads:
 

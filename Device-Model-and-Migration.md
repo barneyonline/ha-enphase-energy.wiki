@@ -46,12 +46,21 @@ Legacy site-anchored entities are migrated to type devices.
 - Mixed-hardware sites can add or remove entities dynamically as inventory changes.
 - Heat Pump and IQ Energy Router entities can now appear from dedicated HEMS inventory even when older inventory payloads did not expose them.
 
+## Recent entity-surface changes
+
+- The cloud live-power entity was renamed from `sensor.enphase_site_<site_id>_current_power_consumption` to `sensor.enphase_site_<site_id>_current_production_power` (`Current Production Power`) to match the observed `get_latest_power` endpoint semantics.
+- The old split `sensor.enphase_site_<site_id>_grid_import_power` and `sensor.enphase_site_<site_id>_grid_export_power` entities were replaced by one signed `sensor.enphase_site_<site_id>_grid_power` entity (`Current Grid Power`). Import is positive and export is negative.
+- `sensor.enphase_site_<site_id>_heat_pump_status` now reports runtime activity (`Idle`/`Running`) instead of the old overall health summary.
+- The legacy `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` entity was removed in `v2.4.0`. Heat-pump runtime diagnostics now live on `sensor.enphase_site_<site_id>_heat_pump_connectivity_status`, `sensor.enphase_site_<site_id>_heat_pump_sg_ready_mode`, `binary_sensor.enphase_site_<site_id>_heat_pump_sg_ready_active`, and `sensor.enphase_site_<site_id>_heat_pump_last_reported`.
+- Review dashboards, template sensors, statistics cards, and automations if they referenced the removed split grid-power or legacy heat-pump SG-Ready entities.
+
 ## Upgrade checklist
 
 1. Update the integration and restart Home Assistant.
 2. Open automations/scripts that target Enphase devices.
 3. Re-select targets if they still point to legacy site-anchored devices.
-4. Validate category toggles in integration options.
+4. Update any cards, templates, or automations that still reference the removed split grid-power or legacy heat-pump SG-Ready entities.
+5. Validate category toggles in integration options.
 
 ## Related pages
 
