@@ -52,14 +52,16 @@ Legacy site-anchored entities are migrated to type devices.
 - The old split `sensor.enphase_site_<site_id>_grid_import_power` and `sensor.enphase_site_<site_id>_grid_export_power` entities were replaced by one signed `sensor.enphase_site_<site_id>_grid_power` entity (`Current Grid Power`). Import is positive and export is negative.
 - `sensor.enphase_site_<site_id>_heat_pump_status` now reports runtime activity (`Idle`/`Running`) instead of the old overall health summary.
 - The legacy `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` entity was removed in `v2.4.0`. Heat-pump runtime diagnostics now live on `sensor.enphase_site_<site_id>_heat_pump_connectivity_status`, `sensor.enphase_site_<site_id>_heat_pump_sg_ready_mode`, `binary_sensor.enphase_site_<site_id>_heat_pump_sg_ready_active`, and `sensor.enphase_site_<site_id>_heat_pump_last_reported`.
-- Review dashboards, template sensors, statistics cards, and automations if they referenced the removed split grid-power or legacy heat-pump SG-Ready entities.
+- `sensor.<battery_serial>_status` now reports IQ Battery runtime state (`Charging`, `Discharging`, `Idle`, `Unknown`) instead of the older diagnostic health label.
+- `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
+- Review dashboards, template sensors, statistics cards, and automations if they referenced the removed split grid-power or legacy heat-pump SG-Ready entities, the removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 
 ## Upgrade checklist
 
 1. Update the integration and restart Home Assistant.
 2. Open automations/scripts that target Enphase devices.
 3. Re-select targets if they still point to legacy site-anchored devices.
-4. Update any cards, templates, or automations that still reference the removed split grid-power or legacy heat-pump SG-Ready entities.
+4. Update any cards, templates, or automations that still reference removed split grid-power, legacy heat-pump SG-Ready, removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 5. Validate category toggles in integration options.
 
 ## Related pages

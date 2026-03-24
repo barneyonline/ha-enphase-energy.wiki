@@ -133,8 +133,9 @@ Notes:
 4. If upgrading from `v2.3.4` or earlier, replace any old split grid-power usage with `Current Grid Power`.
 5. If upgrading from older cloud live-power docs/cards, use `Current Production Power` instead of `Current Power Consumption`.
 6. If upgrading to `v2.4.0` or later, review heat-pump cards and automations: runtime activity now lives on `Heat Pump Runtime Status`, and the legacy `Heat Pump SG-Ready Gateway` entity was removed.
-7. If upgrading to `v2.2.0` or later, confirm Home Assistant is already on `2024.12.0` or newer.
-8. Review release notes for additional breaking changes.
+7. If upgrading to `v2.5.0` or later, review battery cards and automations: per-battery `Status` now reports runtime state, and the legacy battery inventory / battery active-microinverters sensors were removed.
+8. If upgrading to `v2.2.0` or later, confirm Home Assistant is already on `2024.12.0` or newer.
+9. Review release notes for additional breaking changes.
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
 

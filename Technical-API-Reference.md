@@ -3,7 +3,7 @@
 This page mirrors the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last synced with `docs/api/api_spec.md`: March 22, 2026.
+Last synced with `docs/api/api_spec.md`: March 24, 2026.
 
 _This reference consolidates observed Enlighten mobile/web APIs across EV charging, site energy, gateway, battery, and microinverter features._
 
@@ -46,11 +46,11 @@ Example response (anonymized):
 
 ### 1.2 Endpoint Families (Quick Layout)
 
-- **Auth and discovery:** `1.1`, `6.1`-`6.5`
+- **Auth and discovery:** `1.1`, `6.1`-`6.6`
 - **Site/system inventory and telemetry:** `2.9`-`2.21`
 - **EV charger telemetry and metadata:** `2.1`-`2.8`
 - **EV charger controls and scheduling:** `3.1`-`3.3`, `4.1`-`4.5`
-- **BatteryConfig controls:** `5.1`-`5.6`
+- **BatteryConfig controls:** `5.1`-`5.11`
 - **Cross-cutting references:** `7`, `8`, `9`
 
 ### 1.3 Table of Contents
@@ -72,6 +72,8 @@ Example response (anonymized):
 | Domain | Method | Endpoint | Auth | Used by integration |
 | --- | --- | --- | --- | --- |
 | Site discovery | `GET` | `/app-api/search_sites.json` | login session cookies | Yes |
+| JWT token bootstrap | `GET` | `/app-api/jwt_token.json` | authenticated Enlighten session cookies | No |
+| JWT token fallback | `GET` | `/service/auth_ms_enho/api/v1/session/token` | session cookies + `_enlighten_4_session` echoed as `e-auth-token` | No |
 | EV runtime status | `GET` | `/service/evse_controller/<site_id>/ev_chargers/status` | `e-auth-token` + cookies | Yes |
 | EV metadata summary | `GET` | `/service/evse_controller/api/v2/<site_id>/ev_chargers/summary` | `e-auth-token` + cookies | Yes |
 | EV last-reported timestamps | `GET` | `/service/evse_controller/api/v2/<site_id>/ev_chargers/last_reported_at` | `e-auth-token` + cookies | No (documented from web UI) |
@@ -109,9 +111,13 @@ Example response (anonymized):
 | Stop charging | `PUT` | `/service/evse_controller/<site_id>/ev_chargers/<sn>/stop_charging` | `e-auth-token` + cookies | Yes |
 | Charge mode preference | `GET/PUT` | `/service/evse_scheduler/api/v1/iqevc/charging-mode/<site_id>/<sn>/preference` | bearer token + session headers | Yes |
 | BatteryConfig site settings | `GET` | `/service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` | `e-auth-token` + cookies + `Username` | Yes |
+| BatteryConfig MQTT authorizer bootstrap | `GET` | `/service/batteryConfig/api/v1/mqttSignedUrl/<site_id>` | `e-auth-token` + cookies + `Username` | No |
 | BatteryConfig third-party settings | `GET` | `/service/batteryConfig/api/v1/<site_id>/thirdPartyControlSettings` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
 | BatteryConfig schedules | `GET` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
+| BatteryConfig schedule create | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | `e-auth-token` + cookies + `Username` + XSRF | No |
 | BatteryConfig schedule validation | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/isValid` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
+| BatteryConfig schedule update | `PUT` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>` | `e-auth-token` + cookies + `Username` + XSRF | No (documented from web UI) |
+| BatteryConfig schedule legacy delete alias | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>/delete` | `e-auth-token` + cookies + `Username` + XSRF | No |
 | BatteryConfig disclaimer accept | `POST` | `/service/batteryConfig/api/v1/batterySettings/acceptDisclaimer/<site_id>` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
 | Login | `POST` | `/login/login.json` | credentials + CSRF/session cookies | Yes |
 
@@ -2259,6 +2265,19 @@ Observed structure:
 - `excluded=true` marks batteries excluded from active fleet calculations; included/excluded counters are exposed at the top level.
 - Percentage fields (`current_charge`, `battery_soh`) are string percentages in observed payloads.
 - Status appears as normalized code (`status`, for example `normal`) plus a display label (`statusText`, for example `Normal`).
+- `led_status` is the raw battery LED/runtime status code. The integration currently interprets `12` as charging, `13` as discharging, `14` as idle, and `17` as idle; any other value is treated as unknown runtime state.
+
+Observed battery LED legend:
+- Rapidly Flashing Yellow: Starting up / establishing communications
+- Red Double Flash: Error. Refer to `Troubleshooting`
+- Solid Yellow: Not operating due to high temperature
+- Solid Blue or Green: Idle. Colour transitions between blue and green as battery charge changes. Check Live State for charge status.
+- Soft Pulse Blue: Discharging
+- Soft Pulse Green: Charging
+- Soft Pulse Yellow: Sleep mode
+- Red Triple Flashes: DC switch OFF
+- Red One-Second Flash: Rapid Shutdown mode
+- Off: Not operating. Refer `Troubleshooting`
 
 ### 2.F HEMS (IQ Energy Router / Heat Pump Monitoring)
 
@@ -3177,6 +3196,55 @@ Observed structure:
 - The captured `days` field used numeric weekday values, but the exact weekday-to-number mapping was not explicit in the trace.
 - `scheduleStatus` and per-entry `isEnabled` are separate flags; preserve both rather than collapsing them.
 
+### 5.8.1 Create Battery Schedule
+```
+POST /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules
+Headers: X-XSRF-Token: <token>
+Body: {
+  "timezone": "Region/City",
+  "startTime": "20:00",
+  "endTime": "05:00",
+  "scheduleType": "CFG",
+  "days": [1, 2, 3, 4, 5, 6, 7],
+  "limit": 100,
+  "isEnabled": true
+}
+```
+Creates a new battery schedule entry. The same endpoint is used for CFG, DTG, and RBD schedule creation and schedule restore flows.
+
+Observed behavior:
+- `scheduleType` is sent uppercase (`CFG`, `DTG`, `RBD`).
+- `limit` is included for charge-oriented schedules and omitted for pure RBD recreate flows.
+- `isEnabled` is optional on create; some clients rely on the backend default when omitted.
+- `startTime` and `endTime` are `HH:MM` strings, while `days` uses the same numeric weekday array returned by `GET /schedules`.
+
+### 5.8.2 Delete / Soft-Delete Variants
+Two delete patterns were observed:
+
+```
+PUT /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>
+Headers: X-XSRF-Token: <token>
+Body: {
+  "scheduleType": "CFG",
+  "startTime": "20:00",
+  "endTime": "05:00",
+  "days": [1, 2, 3, 4, 5, 6, 7],
+  "timezone": "Region/City",
+  "isEnabled": true,
+  "isDeleted": true
+}
+```
+
+```
+POST /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>/delete
+Headers: X-XSRF-Token: <token>
+Body: {}
+```
+
+Observed behavior:
+- Soft-delete is supported through the canonical `PUT /schedules/<schedule_id>` resource, sometimes with the full schedule echoed back and sometimes with only `{ "isDeleted": true }`.
+- A `/delete` alias also exists. This path is useful as a compatibility note, but it was not present in the newer browser traces captured for this repository.
+
 ### 5.9 Battery Schedule Validation
 ```
 POST /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/isValid
@@ -3195,7 +3263,55 @@ Observed behavior:
 - The validation call appeared immediately before enabling charge-from-grid scheduling.
 - Only the lowercase request value `scheduleType: "cfg"` was observed, even though the stored schedule object used uppercase `scheduleType: "CFG"`.
 
-### 5.10 ITC Disclaimer Acknowledgement
+### 5.10 Update Battery Schedule (In-Place PUT)
+```
+PUT /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>
+Body: {
+  "timezone": "Europe/Lisbon",
+  "startTime": "02:00",
+  "endTime": "08:00",
+  "limit": 61,
+  "scheduleType": "CFG",
+  "days": [1, 2, 3, 4, 5, 6, 7]
+}
+```
+Updates an existing battery schedule in place. This is the endpoint used by the Enlighten battery profile UI when the user modifies a CFG schedule.
+
+**Headers** (same as other batteryConfig calls):
+- `e-auth-token`: JWT session token
+- `Username`: Enphase user ID
+- `XSRF-TOKEN` / `BP-XSRF-Token`: Anti-CSRF tokens from cookies
+- `x-xsrf-token`: XSRF token echoed in request header
+
+Example response (anonymized):
+```json
+{
+  "createdBy": "<user_id>",
+  "updatedBy": "<user_id>",
+  "createdAt": "1773435236162",
+  "updatedAt": "1774227351728",
+  "scheduleId": "<uuid>",
+  "timezone": "Europe/Lisbon",
+  "startTime": "02:00",
+  "endTime": "08:00",
+  "limit": 61,
+  "scheduleType": "CFG",
+  "scheduleStatus": "pending",
+  "days": [1, 2, 3, 4, 5, 6, 7],
+  "isDeleted": false,
+  "isEnabled": true
+}
+```
+
+Observed behavior:
+- The response includes a `scheduleStatus` field that transitions from `"pending"` to `"active"` once the Envoy acknowledges the change.
+- While a schedule is pending, subsequent PUT requests are accepted by the cloud but may block at the integration level to prevent conflicting updates.
+- `startTime` and `endTime` use `HH:MM` format (24-hour, no seconds).
+- `limit` is the maximum SoC percentage (5-100).
+- `days` is a 1-indexed day-of-week array (1=Monday through 7=Sunday).
+- This replaces the delete+create pattern previously used for schedule modifications.
+
+### 5.11 ITC Disclaimer Acknowledgement
 ```
 POST /service/batteryConfig/api/v1/batterySettings/acceptDisclaimer/<site_id>
 Body: { "disclaimer-type": "itc" }
@@ -3355,6 +3471,7 @@ Some sites issue a JWT-like access token via `https://entrez.enphaseenergy.com/a
 | `available_power` / `max_power` | Site battery instantaneous/maximum power in kW |
 | `storages[].serial_number` | Battery serial identifier |
 | `storages[].excluded` | Battery inclusion flag |
+| `storages[].led_status` | Raw battery LED/runtime status code |
 | `storages[].status` / `storages[].statusText` | Battery status code + display label |
 | `storages[].last_report` | Epoch seconds for latest battery telemetry |
 | `storages[].battery_soh` | Battery state-of-health percentage string |

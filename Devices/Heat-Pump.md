@@ -26,11 +26,15 @@ No controls are exposed on this device.
 
 ## Notes
 
+- HEMS-backed discovery now performs an earlier support preflight from the system dashboard summary endpoint, so sites without HEMS support skip optional runtime/power fetches more predictably.
+- HEMS support-preflight, inventory, and heat-pump power caches are intentionally short so stale or empty HEMS data is retried sooner instead of lingering for several minutes.
 - Runtime-backed entities (`heat_pump_status`, `heat_pump_sg_ready_mode`, `heat_pump_sg_ready_active`, `heat_pump_last_reported`) appear only when the HEMS heat-pump runtime-state endpoint is available for a discovered heat-pump `device_uid`.
 - `sensor.enphase_site_<site_id>_heat_pump_connectivity_status` and `sensor.enphase_site_<site_id>_heat_pump_energy_meter` remain inventory/health diagnostics and can still appear even when runtime-state data is unavailable.
 - `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` was removed in `v2.4.0` and replaced by the runtime-backed SG-Ready entities above.
+- `sensor.enphase_site_<site_id>_site_heat_pump_consumption` is attached to the **Heat Pump** device when heat-pump inventory exists and a supported heat-pump lifetime channel is present.
 - Heat-pump discovery prefers the dedicated HEMS device inventory when that payload is available.
-- Heat-pump runtime telemetry and consumption reporting now follow the dedicated HEMS runtime and energy-consumption endpoints instead of inferring operating state from inventory health.
+- Heat-pump runtime telemetry and consumption reporting follow the dedicated HEMS runtime and energy-consumption endpoints instead of inferring operating state from inventory health.
 - Heat-pump runtime telemetry remains available on more sites because the integration can infer common HEMS bucket intervals when `interval_minutes` is missing or loosely typed.
+- HEMS heat-pump power and event fallback handling tolerates alternate payload shapes and optional HTML error pages more gracefully, so transient backend differences are less likely to clear runtime diagnostics.
 - HEMS power `422` date-validation responses are handled as optional-path failures; filtered requests can retry without `device-uid`.
 - Heat-pump sensors appear only when heat-pump inventory members are available.

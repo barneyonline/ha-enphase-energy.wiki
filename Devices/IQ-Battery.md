@@ -30,7 +30,6 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 | `sensor.enphase_site_<site_id>_battery_overall_status` | Sensor | Aggregate battery health/status severity. | `normal`, `warning`, `error`, `unknown` | Worst normalized status across included batteries. |
 | `sensor.enphase_site_<site_id>_battery_available_energy` | Sensor | Site battery available energy. | Numeric `kWh` or `unknown`/`unavailable`. | Reported available battery energy. |
 | `sensor.enphase_site_<site_id>_battery_available_power` | Sensor | Site battery available power. | Numeric `kW` or `unknown`/`unavailable`. | Reported available battery power. |
-| `sensor.enphase_site_<site_id>_battery_active_microinverters` | Sensor | Active microinverter count from battery context. | Integer `>=0` or `unknown`/`unavailable`. | Active microinverters in battery telemetry summary. |
 | `sensor.enphase_site_<site_id>_battery_last_reported` | Sensor (timestamp) | Latest battery telemetry timestamp. | Timestamp or `unknown`/`unavailable`. | Most recent report among battery members. |
 | `sensor.<battery_serial>_charge_level` | Sensor | Per-battery SoC. | Numeric percent (`0..100`) or `unknown`/`unavailable`. | Charge level for an individual battery storage member. |
 
@@ -38,13 +37,15 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 
 | Entity | Type | What it is | States/options | Meaning |
 | --- | --- | --- | --- | --- |
-| `sensor.<battery_serial>_status` | Sensor | Per-battery status text. | Backend status text; common normalized severities include `normal`, `warning`, `error`, `unknown`. | Battery-specific status from Enphase payload. |
+| `sensor.enphase_site_<site_id>_battery_cfg_schedule_status` | Sensor | Charge-from-grid schedule sync status. | `None`, `Pending`, `Active` | Mirrors whether the cloud CFG schedule is absent, waiting for Envoy sync, or active. |
+| `sensor.<battery_serial>_status` | Sensor | Per-battery IQ Battery LED/runtime state. | `Charging`, `Discharging`, `Idle`, `Unknown` | User-facing runtime state derived from the raw battery `led_status` code; the raw numeric code is exposed in the sensor `state` attribute. |
 | `sensor.<battery_serial>_health` | Sensor | Per-battery health. | Numeric percent (when reported). | Parsed battery health/state-of-health value. |
 | `sensor.<battery_serial>_cycle_count` | Sensor | Per-battery cycle count. | Integer or `unknown`/`unavailable`. | Reported battery cycle count. |
 | `sensor.<battery_serial>_last_reported` | Sensor (timestamp) | Per-battery last report time. | Timestamp or `unknown`/`unavailable`. | Last telemetry time for each battery member. |
-| `sensor.battery_inventory` | Sensor | Battery type inventory summary. | Integer count (`0..n`). | Number of active battery members; attributes include member list and status/model summaries. |
 
 ## Notes
 
 - `System Profile` select and `Cancel Pending Profile Change` button are attached to the **IQ Gateway** device (see [IQ Gateway Device](IQ-Gateway)).
 - Reserve and shutdown ranges are dynamic and come from site capability payloads.
+- `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
+- `sensor.<battery_serial>_charge_level` no longer exposes the raw `led_status` attribute; use `sensor.<battery_serial>_status` for the mapped runtime state and its raw numeric code.

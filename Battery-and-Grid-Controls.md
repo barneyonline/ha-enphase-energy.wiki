@@ -11,6 +11,9 @@ These entities appear only when the site reports compatible battery/system-contr
 - Grid-control entities attach to **System Controller** (fallback: **Gateway**).
 - Controls stay hidden when Enphase reports the capability as unavailable.
 - Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present, which improves support on some EMEA sites.
+- `Battery CFG Schedule Status` reports whether the charge-from-grid schedule is absent (`None`), waiting on Envoy sync (`Pending`), or active (`Active`).
+- While `Battery CFG Schedule Status` is `Pending`, direct CFG schedule time/limit writes are blocked to avoid conflicting updates while Enphase is still syncing the previous change.
+- The `Update CFG Schedule` service updates start time, end time, and/or limit in one atomic request, avoiding multiple pending-sync cycles.
 - While a write is pending, `system_profile_status` shows `Updating...` and charger `storm_guard` shows `Updating`.
 - `system_profile_status` attributes include `pending_requires_exact_settings` for pending-state diagnostics.
 
@@ -19,7 +22,7 @@ These entities appear only when the site reports compatible battery/system-contr
 Detailed state/option definitions now live on device pages:
 
 - **IQ Battery**: [IQ Battery Device](IQ-Battery)
-  - Reserve, charge-from-grid controls/schedule, shutdown level, battery mode/status/telemetry, backup-history calendar.
+  - Reserve, charge-from-grid controls/schedule, CFG schedule status, shutdown level, battery mode/status/telemetry, backup-history calendar.
 - **IQ Gateway**: [IQ Gateway Device](IQ-Gateway)
   - System Profile select, Cancel Pending Profile Change, Storm Alert Opt Out, System Profile Status.
 - **IQ System Controller**: [IQ System Controller Device](IQ-System-Controller)
@@ -29,6 +32,28 @@ Use this page for workflow/setup examples and use the device pages for exact ent
 
 ![Battery controls on Battery device](images/battery-controls-device-overview.png)
 ![Backup History calendar events](images/battery-backup-history-calendar.png)
+
+## Charge-from-grid schedule updates
+
+Use `enphase_ev.update_cfg_schedule` when you want to change the charge-from-grid window and charge limit together in one write.
+
+Example service call:
+
+```yaml
+service: enphase_ev.update_cfg_schedule
+target:
+  device_id: <your_battery_device_id>
+data:
+  start_time: "02:00:00"
+  end_time: "08:00:00"
+  limit: 90
+```
+
+Notes:
+
+- You can provide any combination of `start_time`, `end_time`, and `limit`; omitted values are preserved from the current schedule.
+- This service is preferred over changing the time and limit entities separately when you want one atomic cloud update.
+- If the current CFG schedule is still `Pending`, wait for it to return to `Active` before sending another schedule update.
 
 ## Grid control (OTP workflow)
 

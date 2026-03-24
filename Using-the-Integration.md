@@ -37,6 +37,7 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 | `enphase_ev.start_live_stream` | Request faster cloud updates briefly. | `site_id` (optional). |
 | `enphase_ev.stop_live_stream` | Stop cloud stream request. | `site_id` (optional). |
 | `enphase_ev.sync_schedules` | Refresh Enphase schedules and helper state. | `device_id` (optional). |
+| `enphase_ev.update_cfg_schedule` | Update charge-from-grid schedule start time, end time, and/or charge limit in one atomic write. | `start_time`, `end_time`, `limit` optional; at least one required. `site_id` optional. |
 | `enphase_ev.request_grid_toggle_otp` | Request one-time code delivery for grid changes. | `site_id` (optional). |
 | `enphase_ev.set_grid_mode` | Change site grid mode using OTP validation flow. | `mode` + `otp` required, `site_id` optional. |
 
@@ -54,6 +55,7 @@ Use [Battery and Grid Controls](Battery-and-Grid-Controls) as the canonical guid
 
 - System Profile and Battery Reserve controls
 - Charge-from-grid scheduling
+- `Battery CFG Schedule Status` and atomic CFG schedule updates
 - Backup history calendar
 - OTP-gated grid mode actions
 
