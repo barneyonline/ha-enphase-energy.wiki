@@ -33,7 +33,8 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 ## Notes
 
 - Some grid-control entities can move to the **IQ System Controller** device when that device is available.
-- `System Profile` availability depends on battery capability, account role, and profile options exposed by Enphase.
+- `System Profile` availability depends on battery capability, profile options, and confirmed owner or installer write access exposed by Enphase.
+- Site-level Storm Guard control also stays hidden for read-only accounts even if inventory indicates battery support.
 - Dry-contact metadata can also appear in IQ Gateway diagnostic attributes when provided by backend inventory payloads.
 - Retired IQ Energy Router inventory members are skipped and do not create diagnostic entities.
 - Legacy standalone dry-contact entries are normalized back onto the **IQ Gateway** device during migration/refresh.

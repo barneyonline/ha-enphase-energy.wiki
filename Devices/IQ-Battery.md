@@ -3,13 +3,15 @@
 The **IQ Battery** device is created when battery category/capability is present.  
 This page covers controls, sensors, diagnostics, and the backup-history calendar attached to the battery device.
 
+Battery write controls only appear when the account has confirmed owner or installer write access.
+
 ## Controls
 
 | Entity | Type | What it is | States/options | Meaning |
 | --- | --- | --- | --- | --- |
 | `number.enphase_site_<site_id>_battery_reserve` | Number | Battery reserve percentage target. | Integer percent; dynamic min..100 (`1%` step). | Reserve floor used by active profile (not available for `Full Backup` where reserve is fixed to 100%). |
 | `switch.enphase_site_<site_id>_charge_battery_from_grid` | Switch | Enable/disable charge-from-grid behavior. | `on`, `off` | `on`: battery can charge from grid (if mode allows). `off`: grid charging disabled. |
-| `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Switch | Enable/disable charge-from-grid time window. | `on`, `off` | `on`: schedule window is active. `off`: schedule window ignored. |
+| `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Switch | Enable/disable charge-from-grid time window. | `on`, `off` | `on`: schedule window is active. `off`: schedule window ignored. Exposed only on sites where Enphase reports a writable force-schedule toggle. |
 | `time.enphase_site_<site_id>_charge_from_grid_start_time` | Time | Start time for charge-from-grid schedule. | `HH:MM` local time. | Start boundary for scheduled grid charging. |
 | `time.enphase_site_<site_id>_charge_from_grid_end_time` | Time | End time for charge-from-grid schedule. | `HH:MM` local time. | End boundary for scheduled grid charging. |
 | `number.enphase_site_<site_id>_battery_shutdown_level` | Number | Very-low SoC shutdown threshold. | Integer percent; dynamic min..max (`1%` step). | Shutdown protection threshold reported by Enphase site settings. |
@@ -47,5 +49,8 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 
 - `System Profile` select and `Cancel Pending Profile Change` button are attached to the **IQ Gateway** device (see [IQ Gateway Device](IQ-Gateway)).
 - Reserve and shutdown ranges are dynamic and come from site capability payloads.
+- Battery profile, reserve, storm, shutdown, and charge-from-grid controls stay hidden for read-only accounts. The integration now requires confirmed owner or installer write access before exposing battery write helpers.
+- Existing charge-from-grid start/end/limit helpers can remain editable even when Enphase omits parts of the schedule capability metadata, as long as the site already has a usable CFG schedule to edit.
+- `switch.enphase_site_<site_id>_charge_from_grid_schedule` is narrower than the time/limit helpers: it only appears when Enphase exposes the force-schedule toggle itself.
 - `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
 - `sensor.<battery_serial>_charge_level` no longer exposes the raw `led_status` attribute; use `sensor.<battery_serial>_status` for the mapped runtime state and its raw numeric code.

@@ -70,16 +70,18 @@ Device-level state definitions are maintained on device pages:
 - [IQ EV Charger Device](IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
 - [IQ Gateway Device](IQ-Gateway): storm alert and system-profile status
 - [IQ System Controller Device](IQ-System-Controller): grid mode and blocked-reason attributes
-- [Heat Pump Device](Heat-Pump): runtime state, connectivity status, SG-Ready mode/activity, and HEMS-backed power telemetry
+- [Heat Pump Device](Heat-Pump): runtime state, connectivity status, SG-Ready mode/activity, HEMS-backed power telemetry, and daily-energy entities
 
 ### Runtime notes
 
 - `Connector Status` includes reason and status-info attributes for automation branching.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
 - Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
+- Charger diagnostics now preserve more config and gateway metadata, including default charge level, phase-switch config, and gateway connectivity details when Enphase provides them.
 - Start/Stop actions require the EV to be plugged in.
 - Start failures trigger fast refresh so dashboard/switch state reverts quickly.
 - `Heat Pump Runtime Status` reflects runtime activity (`Idle`/`Running`), while `Heat Pump Connectivity Status` covers inventory health/reporting (`Normal`, `Warning`, `Not Reporting`, etc.).
+- `Heat Pump Daily Energy` reflects the current site-local day from the HEMS daily-consumption endpoint. Optional daily grid/solar/battery breakdown sensors are disabled by default.
 
 ## Energy dashboard
 

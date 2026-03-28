@@ -9,8 +9,9 @@ These entities appear only when the site reports compatible battery/system-contr
 - Battery control entities attach to the **Battery** device.
 - Storm/system-profile state sensors are attached to **IQ Gateway**.
 - Grid-control entities attach to **System Controller** (fallback: **Gateway**).
-- Controls stay hidden when Enphase reports the capability as unavailable.
+- Write controls stay hidden when Enphase reports the capability as unavailable or the account does not have confirmed owner/installer write access.
 - Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present, which improves support on some EMEA sites.
+- The `Charge From Grid Schedule` switch only appears when Enphase exposes the writable force-schedule toggle. Time and limit helpers can still remain editable for an existing schedule on sites where Enphase omits some of that toggle metadata.
 - `Battery CFG Schedule Status` reports whether the charge-from-grid schedule is absent (`None`), waiting on Envoy sync (`Pending`), or active (`Active`).
 - While `Battery CFG Schedule Status` is `Pending`, direct CFG schedule time/limit writes are blocked to avoid conflicting updates while Enphase is still syncing the previous change.
 - The `Update CFG Schedule` service updates start time, end time, and/or limit in one atomic request, avoiding multiple pending-sync cycles.
@@ -53,6 +54,7 @@ Notes:
 
 - You can provide any combination of `start_time`, `end_time`, and `limit`; omitted values are preserved from the current schedule.
 - This service is preferred over changing the time and limit entities separately when you want one atomic cloud update.
+- The service is also the path used by the individual time/limit helpers on sites where Enphase exposes an existing CFG schedule but does not expose a separate writable force-schedule toggle.
 - If the current CFG schedule is still `Pending`, wait for it to return to `Active` before sending another schedule update.
 
 ## Grid control (OTP workflow)

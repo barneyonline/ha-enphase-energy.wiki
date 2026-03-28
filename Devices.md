@@ -20,7 +20,7 @@ Each supported device now has its own page with full entity details (controls, s
 - Device/entity availability depends on selected categories and site hardware/capabilities.
 - Some system-controller and battery-profile entities can fall back to the **IQ Gateway** device when a dedicated **IQ System Controller** device is not available.
 - **IQ Gateway** can also expose IQ Energy Router diagnostics sourced from dedicated HEMS inventory.
-- **Heat Pump** can now appear from dedicated HEMS inventory even when legacy inventory omits heat-pump members.
+- **Heat Pump** can now appear from dedicated HEMS inventory even when legacy inventory omits heat-pump members, and can expose daily-energy plus SG-Ready gateway diagnostics when those HEMS endpoints are available.
 
 ## Related pages
 

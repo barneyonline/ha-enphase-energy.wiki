@@ -13,7 +13,7 @@ One **IQ EV Charger** device is created per charger serial when EV chargers are 
 | `number.<charger_name>_charging_amps` | Number | Requested charging current setpoint. | Integer amps; dynamic `min_amp..max_amp` (`1A` step). | Desired amps setpoint used on start (or session restart when already charging). |
 | `switch.<charger_name>_storm_guard_ev_charge` | Switch | Storm Guard EV full-charge preference. | `on`, `off` | `on`: allow Storm Guard EV charging preference. `off`: disable preference. |
 | `switch.<charger_name>_use_battery_for_ev_charging` | Switch | Green-mode battery supplementation toggle. | `on`, `off` | `on`: allow battery use in Green mode (when supported). |
-| `switch.<charger_name>_auth_via_app` | Switch | App authentication requirement toggle. | `on`, `off` | `on`: app auth required before charging. `off`: app auth not required. |
+| `switch.<charger_name>_auth_via_app` | Switch | App authentication requirement toggle. | `on`, `off` | `on`: app auth required before charging. `off`: app auth not required. Appears when the charger reports app-auth support and the auth-settings service is reachable. |
 | `schedule.<schedule_name>` | Schedule helper | Editable HA helper for Enphase `CUSTOM` schedule slots (when scheduler support enabled). | Weekly schedule blocks (days/time windows). | Helper edits sync back to Enphase schedule slots. |
 | `<schedule_name>` switch entity | Switch | Enable/disable specific Enphase schedule slot. | `on`, `off` | `on`: schedule slot enabled in Enphase. `off`: slot disabled. |
 
@@ -55,8 +55,8 @@ Other backend pass-through values can appear on some firmware versions.
 | Entity | Type | What it is | States/options | Meaning |
 | --- | --- | --- | --- | --- |
 | `binary_sensor.<charger_name>_connectivity` | Binary Sensor | Charger connectivity state. | `on`, `off` | `on`: connected/reachable. `off`: not connected. |
-| `sensor.<charger_name>_electrical_phase` | Sensor | Charger electrical phase mode. | `Single Phase`, `Three Phase`, or backend pass-through value. | Phase mode with DLB state attributes. |
-| `sensor.<charger_name>_last_reported` | Sensor (timestamp) | Last charger telemetry report timestamp. | Timestamp or `unknown`/`unavailable`. | Last seen report time from summary/status payloads. |
+| `sensor.<charger_name>_electrical_phase` | Sensor | Charger electrical phase mode. | `Single Phase`, `Three Phase`, or backend pass-through value. | Phase mode with DLB state attributes plus preserved phase-switch configuration when the charger config endpoint reports it. |
+| `sensor.<charger_name>_last_reported` | Sensor (timestamp) | Last charger telemetry report timestamp. | Timestamp or `unknown`/`unavailable`. | Last seen report time from summary/status payloads, with extra attributes for charger config and preserved gateway connectivity metadata when available. |
 | `sensor.<charger_name>_charger_status` | Sensor | Normalized charger status text. | Any non-empty normalized status string; for example `Normal`, `Faulted`, `Suspended`, `Offline`. | Charger status text normalized from raw status fields. |
 | `sensor.ev_chargers_inventory` | Sensor | EV charger inventory summary. | Integer count (`0..n`). | Active EV charger count; attributes include member list, status/model summaries, and metadata. |
 
@@ -65,4 +65,6 @@ Other backend pass-through values can appear on some firmware versions.
 - Scheduler entities appear only when scheduler support is enabled and Enphase slots are present.
 - Start/stop controls can return quickly while cloud state catches up; the integration runs fast refresh after toggles.
 - Charger energy refreshes request Enphase daily-energy data for the active site-local day explicitly, which restores updates on sites that reject daily timeseries requests without `start_date`.
+- Charger diagnostic attributes now retain more charger-config metadata, including phase-switch configuration, default charge level, and preserved gateway connectivity details, when Enphase exposes them.
+- Charger auth/config handling is more resilient to partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites instead of dropping out during transient backend differences.
 - If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised (for example `scheduler_unavailable`, `session_history_unavailable`, `auth_settings_unavailable`); see [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
