@@ -9,6 +9,7 @@
 
 - [Getting Started](Getting-Started)
 - [Device Model and Migration](Device-Model-and-Migration)
+- [Envoy History Migration](Envoy-History-Migration)
 
 ## Operate
 
@@ -17,6 +18,7 @@
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
 - [Device Inventory and Microinverters](Inventory-and-Microinverters)
 - [Automation Examples](Automation-Examples)
+- [Envoy History Migration](Envoy-History-Migration)
 
 ## Troubleshoot
 

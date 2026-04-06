@@ -5,6 +5,7 @@
 - [Home](Home)
 - [Getting Started](Getting-Started)
 - [Using the Integration](Using-the-Integration)
+- [Envoy History Migration](Envoy-History-Migration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
 - [Service Status History](Service-Status-History)
 
@@ -20,5 +21,6 @@ Detailed device pages are linked from [Devices](Devices).
 ## Technical
 
 - [Device Model and Migration](Device-Model-and-Migration)
+- [Envoy History Migration](Envoy-History-Migration)
 - [Technical Reference](Technical-Reference)
 - [Development and References](Development-and-References)

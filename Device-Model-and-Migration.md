@@ -69,5 +69,6 @@ Legacy site-anchored entities are migrated to type devices.
 
 - [Getting Started](Getting-Started)
 - [Using the Integration](Using-the-Integration)
+- [Envoy History Migration](Envoy-History-Migration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
 - [Device Inventory and Microinverters](Inventory-and-Microinverters)

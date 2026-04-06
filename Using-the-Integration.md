@@ -5,6 +5,7 @@
 - [Entities and services reference](Using-the-Integration#entities-and-services)
 - [Battery and grid controls](Battery-and-Grid-Controls)
 - [Device model and migration](Device-Model-and-Migration)
+- [Envoy history migration](Envoy-History-Migration)
 - [Inventory and microinverters](Inventory-and-Microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
 - [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
@@ -87,6 +88,8 @@ Device-level state definitions are maintained on device pages:
 
 Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default.
 Existing installations are migrated to this placement automatically.
+
+If you are moving from the core Enphase Envoy integration and want to preserve long-term statistics under the existing Energy dashboard `entity_id` values, use the optional [Envoy History Migration](Envoy-History-Migration) assistant from the integration Options flow before remapping dashboard entities.
 
 In Settings -> Dashboards -> Energy, map:
 
