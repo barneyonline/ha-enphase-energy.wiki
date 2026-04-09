@@ -22,6 +22,7 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 - [IQ Gateway Device](IQ-Gateway)
 - [IQ System Controller Device](IQ-System-Controller)
 - [IQ Battery Device](IQ-Battery)
+- [AC Battery Device](AC-Battery)
 - [IQ EV Charger Device](IQ-EV-Charger)
 - [IQ Microinverters Device](IQ-Microinverters)
 - [Heat Pump Device](Heat-Pump)
@@ -71,6 +72,7 @@ Device-level state definitions are maintained on device pages:
 - [IQ EV Charger Device](IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
 - [IQ Gateway Device](IQ-Gateway): storm alert and system-profile status
 - [IQ System Controller Device](IQ-System-Controller): grid mode and blocked-reason attributes
+- [AC Battery Device](AC-Battery): beta sleep-mode controls, target state-of-charge selector, telemetry sensors, and diagnostics
 - [Heat Pump Device](Heat-Pump): runtime state, connectivity status, SG-Ready mode/activity, HEMS-backed power telemetry, and daily-energy entities
 
 ### Runtime notes
@@ -83,6 +85,8 @@ Device-level state definitions are maintained on device pages:
 - Start failures trigger fast refresh so dashboard/switch state reverts quickly.
 - `Heat Pump Runtime Status` reflects runtime activity (`Idle`/`Running`), while `Heat Pump Connectivity Status` covers inventory health/reporting (`Normal`, `Warning`, `Not Reporting`, etc.).
 - `Heat Pump Daily Energy` reflects the current site-local day from the HEMS daily-consumption endpoint. Optional daily grid/solar/battery breakdown sensors are disabled by default.
+- `AC Battery` support is new in `v2.7.5` and currently **BETA**. The category appears only on sites where Enphase reports `BatteryConfig.hasAcb=true`.
+- AC Battery sleep-mode controls require confirmed owner or installer battery write access, the same as other battery write helpers.
 
 ## Energy dashboard
 

@@ -10,6 +10,7 @@ The integration no longer uses one legacy site-anchor device. It creates Home As
 - IQ Gateway
 - IQ System Controller (when exposed)
 - IQ Battery
+- AC Battery (BETA, when supported)
 - IQ EV Charger (one per charger serial)
 - IQ Microinverters (shared)
 - Heat Pump (when present)
@@ -23,11 +24,14 @@ Setup and reconfigure use category toggles:
 
 - `Gateway`
 - `Battery`
+- `AC Battery`
 - `EV Chargers`
 - `Heat Pump`
 - `Microinverters`
 
 These toggles control which device families and entities are created.
+
+`AC Battery` only appears as a selectable category when the site reports `BatteryConfig.hasAcb=true`.
 
 ## Reconfigure behavior
 
@@ -45,6 +49,7 @@ Legacy site-anchored entities are migrated to type devices.
 - Device parent links may adjust as inventory refreshes.
 - Mixed-hardware sites can add or remove entities dynamically as inventory changes.
 - Heat Pump and IQ Energy Router entities can now appear from dedicated HEMS inventory even when older inventory payloads did not expose them.
+- `v2.7.5` adds **BETA** support for **AC Battery** as a dedicated type device with its own entities and controls.
 
 ## Recent entity-surface changes
 
@@ -55,6 +60,7 @@ Legacy site-anchored entities are migrated to type devices.
 - The legacy `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` entity was removed in `v2.4.0`, but `v2.6.1` reintroduced it as a dedicated inventory diagnostic for discovered `SG_READY_GATEWAY` members. Runtime SG-Ready diagnostics still live on `sensor.enphase_site_<site_id>_heat_pump_connectivity_status`, `sensor.enphase_site_<site_id>_heat_pump_sg_ready_mode`, `binary_sensor.enphase_site_<site_id>_heat_pump_sg_ready_active`, and `sensor.enphase_site_<site_id>_heat_pump_last_reported`.
 - `sensor.<battery_serial>_status` now reports IQ Battery runtime state (`Charging`, `Discharging`, `Idle`, `Unknown`) instead of the older diagnostic health label.
 - `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
+- `v2.7.5` adds the new **AC Battery** device surface, including `AC Battery Sleep Mode`, `AC Battery Target State of Charge`, aggregate status/power/last-reported sensors, and per-battery telemetry entities.
 - Review dashboards, template sensors, statistics cards, and automations if they referenced the removed split grid-power entities, older heat-pump SG-Ready assumptions, the removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 
 ## Upgrade checklist
@@ -64,6 +70,7 @@ Legacy site-anchored entities are migrated to type devices.
 3. Re-select targets if they still point to legacy site-anchored devices.
 4. Update any cards, templates, or automations that still reference removed split grid-power entities, older heat-pump SG-Ready assumptions, removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 5. Validate category toggles in integration options.
+6. If upgrading to `v2.7.5` or later and your site supports AC Battery, enable the new **AC Battery** category and review the new device/entities.
 
 ## Related pages
 

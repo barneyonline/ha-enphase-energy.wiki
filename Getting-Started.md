@@ -5,7 +5,7 @@
 1. Install via HACS: open Integrations, search for **Enphase Energy**, and download it.
 2. Restart Home Assistant.
 3. Add the integration and sign in with your Enlighten credentials.
-4. Select your site, choose device categories (Gateway, Battery, EV Chargers, Heat Pump, Microinverters), then finish setup.
+4. Select your site, choose device categories (Gateway, Battery, AC Battery when supported, EV Chargers, Heat Pump, Microinverters), then finish setup.
 5. Review [Options](Getting-Started#options) for polling, category toggles, scheduler sync, and diagnostics behavior.
 
 ## Requirements and compatibility
@@ -24,6 +24,7 @@
 
 - Gateway diagnostics, meter entities, and IQ Energy Router diagnostics when exposed by inventory/HEMS data.
 - Battery entities and controls when battery hardware/capabilities exist.
+- AC Battery sensors and sleep-mode controls when the site reports AC Battery support.
 - EV charger entities and controls.
 - Heat-pump runtime, connectivity, SG-Ready, power, and usage sensors when dedicated HEMS inventory/runtime data exposes heat-pump members.
 - Microinverter entities when enabled.
@@ -76,6 +77,7 @@ The integration now uses **category-based** selection instead of per-charger che
 
 - **Gateway**: cloud, gateway, meter, and related diagnostics entities.
 - **Battery**: battery telemetry and battery/grid control entities (when supported).
+- **AC Battery**: beta AC Battery telemetry plus sleep-mode controls when the site reports `BatteryConfig.hasAcb=true`.
 - **EV Chargers**: charger entities and charger controls.
 - **Heat Pump**: heat-pump status, diagnostics, and usage sensors (when present in inventory).
 - **Microinverters**: microinverter diagnostics and per-inverter lifetime energy sensors.
@@ -83,6 +85,7 @@ The integration now uses **category-based** selection instead of per-charger che
 Notes:
 
 - If you disable **EV Chargers**, the setup behaves like site-only mode.
+- **AC Battery** only appears as a selectable category when the site reports support.
 - `Scan interval (s)` is chosen during this step and shared by enabled categories.
 - For the full device-model and migration behavior, see [Device Model and Migration](Device-Model-and-Migration).
 
@@ -90,7 +93,7 @@ Notes:
 
 ## Options
 
-- Device category toggles: Enable or disable Gateway/Battery/EV Chargers/Heat Pump/Microinverters after setup.
+- Device category toggles: Enable or disable Gateway/Battery/AC Battery/EV Chargers/Heat Pump/Microinverters after setup.
 - Fast/slow polling: Configure fast (charging/streaming) and slow (idle) intervals.
 - Session history interval: Minutes between cloud session-history fetches.
 - API timeout: Request timeout in seconds.
@@ -135,7 +138,8 @@ Notes:
 6. If upgrading to `v2.4.0` or later, review heat-pump cards and automations: runtime activity now lives on `Heat Pump Runtime Status`, and the legacy `Heat Pump SG-Ready Gateway` entity was removed.
 7. If upgrading to `v2.5.0` or later, review battery cards and automations: per-battery `Status` now reports runtime state, and the legacy battery inventory / battery active-microinverters sensors were removed.
 8. If upgrading to `v2.2.0` or later, confirm Home Assistant is already on `2024.12.0` or newer.
-9. Review release notes for additional breaking changes.
+9. If upgrading to `v2.7.5` or later, enable the new **AC Battery** category when it appears for supported sites and review the new AC Battery device/entities.
+10. Review release notes for additional breaking changes.
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
 

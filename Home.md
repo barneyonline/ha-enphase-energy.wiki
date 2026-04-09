@@ -5,6 +5,13 @@
 - [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
 - [Changelog](https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md)
 
+## Latest release highlight
+
+Latest confirmed release: **v2.7.5** on **2026-04-09**.
+
+- Adds **BETA** support for **AC Battery** as a dedicated device type/category when the site reports `BatteryConfig.hasAcb=true`.
+- Adds AC Battery discovery, telemetry sensors, sleep-mode controls, refreshed diagnostics, and documented cloud endpoints.
+
 ## Install
 
 - [Getting Started](Getting-Started)
