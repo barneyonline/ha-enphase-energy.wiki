@@ -7,10 +7,11 @@
 
 ## Latest release highlight
 
-Latest confirmed release: **v2.7.5** on **2026-04-09**.
+Latest confirmed release: **v2.8.0** on **2026-04-17**.
 
-- Adds **BETA** support for **AC Battery** as a dedicated device type/category when the site reports `BatteryConfig.hasAcb=true`.
-- Adds AC Battery discovery, telemetry sensors, sleep-mode controls, refreshed diagnostics, and documented cloud endpoints.
+- Adds battery scheduler parity on supported battery sites, including a dedicated **Battery Scheduler** option, on-device editor entities, CRUD services, and schedule inventory summary sensors.
+- Separates **EV Charger Scheduler** and **Battery Scheduler** options so charger schedules and battery schedules can be enabled independently.
+- Improves BatteryConfig write compatibility and temporary auth-block handling on affected sites.
 
 ## Install
 

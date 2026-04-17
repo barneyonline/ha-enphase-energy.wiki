@@ -19,13 +19,15 @@ The assistant:
 
 1. Lets you pick an Envoy source entry when more than one is present.
 2. Suggests likely source-to-Enphase mappings for compatible cumulative energy totals.
-3. Validates that the selected sensors are compatible energy totals and that the Enphase Energy value is not lower than the Envoy value.
+3. Validates that the selected sensors are compatible energy totals and warns for confirmation if the Enphase Energy value is lower than the Envoy value.
 4. Temporarily unloads the selected Envoy integration entry while the migration runs if one or more selected mappings use Envoy entities.
 5. Renames the selected source entities to archived legacy `entity_id` values.
 6. Renames the Enphase Energy entities to the original source `entity_id` values.
 7. Reloads Enphase Energy and restores the Envoy integration so non-migrated Envoy entities remain available.
 
 Archived source sensors are disabled by default when the selected mappings use Envoy entities so they do not conflict with the migrated Enphase Energy sensors. For external-only migrations, archived source sensors are left enabled by default. The migration remains explicit and optional. Blank mapping fields are skipped.
+
+Lower Enphase totals no longer hard-block the migration by themselves. The assistant now shows a detailed warning and asks for confirmation so you can proceed when the lower total is expected.
 
 ## When to use it
 

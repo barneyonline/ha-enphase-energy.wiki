@@ -2,11 +2,11 @@
 
 ## Troubleshooting
 
-- 401 Unauthorized: Open integration options and run **Start reauthentication**.
+- 401 Unauthorized: Open integration options and run **Start reauthentication**. If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying.
 - No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Heat Pump/Microinverters) in setup/options and confirm hardware exists for selected categories.
 - Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
 - `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
-- Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site.
+- Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Battery Scheduler** is enabled and the account has confirmed owner/installer battery write access.
 - Missing Heat Pump or IQ Energy Router entities: Confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices.
 - Heat Pump / IQ Energy Router still missing on one site only: the integration now checks HEMS support earlier from the Enphase system-dashboard summary endpoint. If that site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
 - Missing microinverter entities: Reconfigure/options and enable the `Microinverters` category.
@@ -51,10 +51,11 @@ See [Service Status History](Service-Status-History) for the last 30 days of hou
 | `cloud_service_unavailable` | Repeated 5xx cloud responses | Polling backs off; integration retries automatically. |
 | `rate_limited` | Repeated 429 responses | Polling is slowed temporarily to reduce API pressure. |
 | `reauth_required` | Session/credentials no longer valid | Reauthentication required to restore full cloud access. |
+| `auth_blocked` | Enphase temporarily blocks authentication after repeated rejected refresh attempts or login-wall responses. | Wait until the repair card's `blocked_until` time before retrying reauthentication. |
 | `battery_profile_pending` | Battery profile write remains pending > 15 minutes | Warns that battery profile update may be stalled in Enphase cloud. |
 
 Most availability-related issues clear automatically after successful recovery polling.  
-`reauth_required` clears after successful reauthentication (or via `enphase_ev.clear_reauth_issue`).
+`reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
 
 ![Session history unavailable repair](images/session-history-unavailable-repair.png)
 ![Repair flow success](images/repair-success.png)
@@ -80,7 +81,7 @@ Use `Request Grid Toggle OTP` only when `Grid Control Status` is `ready`.
 
 ### Why do I see a 401 Unauthorized error?
 
-Start reauthentication from integration options.
+Start reauthentication from integration options. If the repair issue says authentication is temporarily blocked, wait until the reported unblock time instead of retrying immediately.
 
 ### Why do I have no entities after setup?
 

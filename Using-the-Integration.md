@@ -35,11 +35,16 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 | `enphase_ev.start_charging` | Start charging on selected charger entity/device targets. | Advanced: `charging_level` (optional), `connector_id` (optional). |
 | `enphase_ev.stop_charging` | Stop charging on selected charger entity/device targets. | None |
 | `enphase_ev.trigger_message` | Trigger OCPP message on selected chargers. | `requested_message` (required), `site_id` (optional). |
-| `enphase_ev.clear_reauth_issue` | Clear reauthentication repair issue for selected entities/devices. | `site_id` (optional). |
+| `enphase_ev.clear_reauth_issue` | Clear site auth-related repair issues after recovery (`reauth_required` and `auth_blocked`). | `site_id` (optional). |
 | `enphase_ev.start_live_stream` | Request faster cloud updates briefly. | `site_id` (optional). |
 | `enphase_ev.stop_live_stream` | Stop cloud stream request. | `site_id` (optional). |
 | `enphase_ev.sync_schedules` | Refresh Enphase schedules and helper state. | `device_id` (optional). |
 | `enphase_ev.update_cfg_schedule` | Update charge-from-grid schedule start time, end time, and/or charge limit in one atomic write. | `start_time`, `end_time`, `limit` optional; at least one required. `site_id` optional. |
+| `enphase_ev.force_refresh` | Refresh battery schedule data from the Enphase cloud immediately. | `site_id` or `config_entry_id` optional. |
+| `enphase_ev.add_schedule` | Create a battery schedule for `cfg`, `dtg`, or `rbd`. | `schedule_type`, `start_time`, `end_time`, `limit`, `days` required; `site_id` or `config_entry_id` optional. |
+| `enphase_ev.update_schedule` | Update an existing battery schedule by schedule ID. | `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, `confirm` required; `site_id` or `config_entry_id` optional. |
+| `enphase_ev.delete_schedule` | Delete one or more battery schedules. | `confirm` required plus `schedule_id` or `schedule_ids`; `site_id` or `config_entry_id` optional. |
+| `enphase_ev.validate_schedule` | Check whether battery schedule editing is available for a battery schedule family. | `schedule_type` required; `site_id` or `config_entry_id` optional. |
 | `enphase_ev.request_grid_toggle_otp` | Request one-time code delivery for grid changes. | `site_id` (optional). |
 | `enphase_ev.set_grid_mode` | Change site grid mode using OTP validation flow. | `mode` + `otp` required, `site_id` optional. |
 
@@ -56,8 +61,8 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 Use [Battery and Grid Controls](Battery-and-Grid-Controls) as the canonical guide for:
 
 - System Profile and Battery Reserve controls
-- Charge-from-grid scheduling
-- `Battery CFG Schedule Status` and atomic CFG schedule updates
+- Charge-from-grid scheduling plus battery schedule editor/supporting services
+- `Battery CFG Schedule Status`, battery schedule summary sensors, and atomic CFG schedule updates
 - Backup history calendar
 - OTP-gated grid mode actions
 
@@ -84,7 +89,7 @@ Device-level state definitions are maintained on device pages:
 - Start/Stop actions require the EV to be plugged in.
 - Start failures trigger fast refresh so dashboard/switch state reverts quickly.
 - `Heat Pump Runtime Status` reflects runtime activity (`Idle`/`Running`), while `Heat Pump Connectivity Status` covers inventory health/reporting (`Normal`, `Warning`, `Not Reporting`, etc.).
-- `Heat Pump Daily Energy` reflects the current site-local day from the HEMS daily-consumption endpoint. Optional daily grid/solar/battery breakdown sensors are disabled by default.
+- `Heat Pump Daily Energy` reflects the current site-local day from `/pv/systems/<site>/today`. Optional daily grid/solar/battery breakdown sensors remain disabled-by-default diagnostics sourced from the HEMS daily-consumption endpoint.
 - `AC Battery` support is new in `v2.7.5` and currently **BETA**. The category appears only on sites where Enphase reports `BatteryConfig.hasAcb=true`.
 - AC Battery sleep-mode controls require confirmed owner or installer battery write access, the same as other battery write helpers.
 
@@ -173,15 +178,15 @@ The integration exposes **Charger Authentication** plus **Auth via App** control
 
 ## Scheduler support
 
-Scheduler sync is optional.
+Scheduler support is optional and now splits into separate EV charger and battery surfaces.
 
-### Enable scheduler support
+### EV Charger Scheduler
 
 1. Open integration options for **Enphase Energy**.
-2. Enable Scheduler Support.
+2. Enable **EV Charger Scheduler**.
 3. Save and wait for sync.
 
-When enabled, Home Assistant schedule helpers are created for Enphase `CUSTOM` schedules.
+When enabled, Home Assistant schedule helpers are created for Enphase `CUSTOM` charger schedules.
 
 ### View and edit schedules
 
@@ -201,8 +206,30 @@ When enabled, Home Assistant schedule helpers are created for Enphase `CUSTOM` s
 
 ### Troubleshooting
 
-- If schedules do not appear, confirm scheduler sync is enabled and wait for a cycle.
-- Only Enphase `CUSTOM` schedules are editable from Home Assistant.
+- If charger schedules do not appear, confirm **EV Charger Scheduler** is enabled and wait for a cycle.
+- Only Enphase `CUSTOM` charger schedules are editable from Home Assistant.
+
+### Battery Scheduler
+
+1. Open integration options for **Enphase Energy**.
+2. Enable **Battery Scheduler**.
+3. Save and wait for the next refresh.
+
+When enabled on supported battery sites, the **IQ Battery** device gains:
+
+- `Battery Schedule Summary` plus per-family `Battery CFG Schedules`, `Battery DTG Schedules`, and `Battery RBD Schedules` diagnostic sensors.
+- A shared editor surface using `Battery Schedule`, `Battery Schedule Type`, `Battery Schedule Start Time`, `Battery Schedule End Time`, `Battery Schedule Limit`, weekday switches, and `Battery Schedule Save` / `Battery Schedule Delete`.
+- `Battery Schedule Refresh` for a targeted cloud refresh without waiting for the normal poll cycle.
+
+For automations, use `enphase_ev.force_refresh`, `add_schedule`, `update_schedule`, `delete_schedule`, and `validate_schedule`. Weekdays use Monday=`1` through Sunday=`7`.
+
+Battery schedule support is documented in more detail on [Battery and Grid Controls](Battery-and-Grid-Controls).
+
+### Battery scheduler troubleshooting
+
+- If battery schedule entities do not appear, confirm **Battery Scheduler** is enabled, the site exposes compatible battery schedule APIs, and the account has confirmed owner/installer battery write access.
+- `update_cfg_schedule` remains the simpler CFG-only helper when you want to update the existing charge-from-grid window without selecting a schedule ID.
+- Battery schedule CRUD supports the Enphase battery schedule families `cfg`, `dtg`, and `rbd`.
 
 ## Degraded services and repair issues
 

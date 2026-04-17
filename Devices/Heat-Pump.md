@@ -12,7 +12,7 @@ No controls are exposed on this device.
 | --- | --- | --- | --- | --- |
 | `sensor.enphase_site_<site_id>_heat_pump_status` | Sensor | Runtime state from the HEMS heat-pump runtime endpoint. | Common values: `Idle`, `Running`; raw backend text may appear. | User-facing runtime activity for the selected heat-pump `device_uid`. This is no longer the overall health summary. |
 | `sensor.enphase_site_<site_id>_heat_pump_power` | Sensor | Current heat-pump power from HEMS timeseries. | Numeric watts (`W`) or `unknown`/`unavailable`. | Latest sampled heat-pump power. The integration tries heat-pump member `device_uid` values first, then falls back to unfiltered HEMS series when needed; if interval metadata is omitted or returned as a float, the integration infers a usable interval from the series timing. |
-| `sensor.enphase_site_<site_id>_heat_pump_daily_energy` | Sensor | Current local-day heat-pump energy from the HEMS daily-consumption endpoint. | Numeric `kWh` value for the active site-local day. | Daily heat-pump consumption derived from the selected heat-pump member and exposed as a normal energy sensor on the Heat Pump device. |
+| `sensor.enphase_site_<site_id>_heat_pump_daily_energy` | Sensor | Current local-day heat-pump energy from `/pv/systems/<site>/today`. | Numeric `kWh` value for the active site-local day. | Primary daily heat-pump consumption sensor for the current site-local day. |
 | `sensor.enphase_site_<site_id>_site_heat_pump_consumption` | Sensor | Heat-pump lifetime consumption energy (optional channel). | Numeric `kWh` total-increasing value. | Cumulative heat-pump energy from lifetime-energy buckets with optional HEMS lifetime fallback; created only when a heat-pump energy channel is available. |
 
 ## Diagnostic sensors
@@ -34,13 +34,13 @@ No controls are exposed on this device.
 - HEMS-backed discovery now performs an earlier support preflight from the system dashboard summary endpoint, so sites without HEMS support skip optional runtime/power fetches more predictably.
 - HEMS support-preflight, inventory, and heat-pump power caches are intentionally short so stale or empty HEMS data is retried sooner instead of lingering for several minutes.
 - Runtime-backed entities (`heat_pump_status`, `heat_pump_sg_ready_mode`, `heat_pump_sg_ready_active`, `heat_pump_last_reported`) appear only when the HEMS heat-pump runtime-state endpoint is available for a discovered heat-pump `device_uid`.
-- `sensor.enphase_site_<site_id>_heat_pump_daily_energy` appears when the HEMS daily-consumption endpoint returns a usable active-day bucket for the selected heat-pump member.
-- The daily breakdown diagnostics (`heat_pump_daily_grid_energy`, `heat_pump_daily_solar_energy`, `heat_pump_daily_battery_energy`) are disabled by default and expose the source split from the same daily-consumption payload.
+- `sensor.enphase_site_<site_id>_heat_pump_daily_energy` now follows the main Enphase `/pv/systems/<site>/today` daily total instead of the HEMS split payload.
+- The daily breakdown diagnostics (`heat_pump_daily_grid_energy`, `heat_pump_daily_solar_energy`, `heat_pump_daily_battery_energy`) are disabled by default and still expose the source split from the HEMS daily-consumption payload.
 - `sensor.enphase_site_<site_id>_heat_pump_connectivity_status` and `sensor.enphase_site_<site_id>_heat_pump_energy_meter` remain inventory/health diagnostics and can still appear even when runtime-state data is unavailable.
 - `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` returned in `v2.6.1` as a dedicated inventory diagnostic when `SG_READY_GATEWAY` members are present. It complements, rather than replaces, the runtime-backed SG-Ready entities.
 - `sensor.enphase_site_<site_id>_site_heat_pump_consumption` is attached to the **Heat Pump** device when heat-pump inventory exists and a supported heat-pump lifetime channel is present.
 - Heat-pump discovery prefers the dedicated HEMS device inventory when that payload is available.
-- Heat-pump runtime telemetry and consumption reporting follow the dedicated HEMS runtime and energy-consumption endpoints instead of inferring operating state from inventory health.
+- Heat-pump runtime telemetry follows the dedicated HEMS runtime endpoints, while the primary daily-energy sensor follows `/pv/systems/<site>/today` and the optional breakdown diagnostics follow the HEMS daily-consumption payload.
 - Heat-pump runtime telemetry remains available on more sites because the integration can infer common HEMS bucket intervals when `interval_minutes` is missing or loosely typed.
 - HEMS heat-pump power and event fallback handling tolerates alternate payload shapes and optional HTML error pages more gracefully, so transient backend differences are less likely to clear runtime diagnostics.
 - Heat-pump runtime, power, and daily-energy entities now expose richer diagnostic attributes such as `device_uid`, member details, endpoint timestamps, and payload source hints to make troubleshooting easier.

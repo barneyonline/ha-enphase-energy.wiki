@@ -56,11 +56,12 @@ Legacy site-anchored entities are migrated to type devices.
 - The cloud live-power entity was renamed from `sensor.enphase_site_<site_id>_current_power_consumption` to `sensor.enphase_site_<site_id>_current_production_power` (`Current Production Power`) to match the observed `get_latest_power` endpoint semantics.
 - The old split `sensor.enphase_site_<site_id>_grid_import_power` and `sensor.enphase_site_<site_id>_grid_export_power` entities were replaced by one signed `sensor.enphase_site_<site_id>_grid_power` entity (`Current Grid Power`). Import is positive and export is negative.
 - `sensor.enphase_site_<site_id>_heat_pump_status` now reports runtime activity (`Idle`/`Running`) instead of the old overall health summary.
-- `sensor.enphase_site_<site_id>_heat_pump_daily_energy` was added in `v2.6.1`, with optional disabled-by-default diagnostic breakdown sensors for grid, solar, and battery daily energy.
+- `sensor.enphase_site_<site_id>_heat_pump_daily_energy` was added in `v2.6.1`. It now follows `/pv/systems/<site>/today`, while the optional disabled-by-default grid/solar/battery breakdown sensors remain diagnostic HEMS daily-consumption entities.
 - The legacy `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` entity was removed in `v2.4.0`, but `v2.6.1` reintroduced it as a dedicated inventory diagnostic for discovered `SG_READY_GATEWAY` members. Runtime SG-Ready diagnostics still live on `sensor.enphase_site_<site_id>_heat_pump_connectivity_status`, `sensor.enphase_site_<site_id>_heat_pump_sg_ready_mode`, `binary_sensor.enphase_site_<site_id>_heat_pump_sg_ready_active`, and `sensor.enphase_site_<site_id>_heat_pump_last_reported`.
 - `sensor.<battery_serial>_status` now reports IQ Battery runtime state (`Charging`, `Discharging`, `Idle`, `Unknown`) instead of the older diagnostic health label.
 - `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
 - `v2.7.5` adds the new **AC Battery** device surface, including `AC Battery Sleep Mode`, `AC Battery Target State of Charge`, aggregate status/power/last-reported sensors, and per-battery telemetry entities.
+- `v2.8.0` adds optional battery schedule inventory sensors and a shared battery schedule editor on the **IQ Battery** device when **Battery Scheduler** is enabled in integration options.
 - Review dashboards, template sensors, statistics cards, and automations if they referenced the removed split grid-power entities, older heat-pump SG-Ready assumptions, the removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 
 ## Upgrade checklist
