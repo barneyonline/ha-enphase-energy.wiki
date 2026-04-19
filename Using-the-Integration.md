@@ -38,7 +38,7 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 | `enphase_ev.clear_reauth_issue` | Clear site auth-related repair issues after recovery (`reauth_required` and `auth_blocked`). | `site_id` (optional). |
 | `enphase_ev.start_live_stream` | Request faster cloud updates briefly. | `site_id` (optional). |
 | `enphase_ev.stop_live_stream` | Stop cloud stream request. | `site_id` (optional). |
-| `enphase_ev.sync_schedules` | Refresh Enphase schedules and helper state. | `device_id` (optional). |
+| `enphase_ev.sync_schedules` | Refresh Enphase schedules and scheduler editor state. | `device_id` (optional). |
 | `enphase_ev.update_cfg_schedule` | Update charge-from-grid schedule start time, end time, and/or charge limit in one atomic write. | `start_time`, `end_time`, `limit` optional; at least one required. `site_id` optional. |
 | `enphase_ev.force_refresh` | Refresh battery schedule data from the Enphase cloud immediately. | `site_id` or `config_entry_id` optional. |
 | `enphase_ev.add_schedule` | Create a battery schedule for `cfg`, `dtg`, or `rbd`. | `schedule_type`, `start_time`, `end_time`, `limit`, `days` required; `site_id` or `config_entry_id` optional. |
@@ -84,6 +84,7 @@ Device-level state definitions are maintained on device pages:
 
 - `Connector Status` includes reason and status-info attributes for automation branching.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
+- `Charge Mode` can surface `Green` or `Smart` as the third selectable mode depending on the site's current Enphase charging context.
 - Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
 - Charger diagnostics now preserve more config and gateway metadata, including default charge level, phase-switch config, and gateway connectivity details when Enphase provides them.
 - Start/Stop actions require the EV to be plugged in.
@@ -186,28 +187,37 @@ Scheduler support is optional and now splits into separate EV charger and batter
 2. Enable **EV Charger Scheduler**.
 3. Save and wait for sync.
 
-When enabled, Home Assistant schedule helpers are created for Enphase `CUSTOM` charger schedules.
+When enabled, each supported **IQ EV Charger** device gets an on-device schedule editor. The current surface is:
+
+- `select.<charger>_schedule`
+- `time.<charger>_schedule_start_time`
+- `time.<charger>_schedule_end_time`
+- `switch.<charger>_schedule_monday` through `switch.<charger>_schedule_sunday`
+- `button.<charger>_schedule_refresh`
+- `button.<charger>_schedule_save`
+- `button.<charger>_schedule_delete`
+
+The schedule selector lists existing Enphase `CUSTOM` slots using labels like `08:00-09:30 (24 A)`. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save.
+
+![EV charger schedule editor](images/evse-schedule-editor.png)
 
 ### View and edit schedules
 
-- Open schedule helpers to edit days/time blocks.
-- Changes sync back to Enphase.
+- Edit the selected slot's weekdays and start/end time directly on the charger device.
+- Use **Schedule Save** to write the current form back to Enphase.
+- Use **Schedule Delete** to remove the selected slot.
+- Use **Schedule Refresh** if Enphase or the mobile app changed schedules out of band.
 
-![Schedule editor](images/schedule-editor.png)
-![Schedule entity settings](images/schedule-entity-settings.png)
+Notes:
 
-### Enable or disable a schedule
-
-- Each schedule has a switch entity (`<Schedule Name>`).
-- Toggle the switch to enable/disable it in Enphase.
-
-![Schedule switch detail](images/schedule-switch-detail.png)
-![Schedule switches in controls card](images/controls-scheduler-switches.png)
+- Only Enphase `CUSTOM` slots are exposed in the editor. `OFF_PEAK` slots are skipped.
+- The current editor does not expose a separate schedule-limit entity. Existing slot amp limits are preserved, and create mode seeds the slot from the charger's current/default charging amps.
+- Charge mode selection can still fail with `Enable at least one schedule before selecting Scheduled charging` if all slots are disabled or missing upstream.
 
 ### Troubleshooting
 
 - If charger schedules do not appear, confirm **EV Charger Scheduler** is enabled and wait for a cycle.
-- Only Enphase `CUSTOM` charger schedules are editable from Home Assistant.
+- Open the charger device and look for `Schedule`, `Schedule Save`, and weekday entities; the integration no longer creates Home Assistant `schedule` helpers for charger schedules.
 
 ### Battery Scheduler
 
@@ -220,6 +230,7 @@ When enabled on supported battery sites, the **IQ Battery** device gains:
 - `Battery Schedule Summary` plus per-family `Battery CFG Schedules`, `Battery DTG Schedules`, and `Battery RBD Schedules` diagnostic sensors.
 - A shared editor surface using `Battery Schedule`, `Battery Schedule Type`, `Battery Schedule Start Time`, `Battery Schedule End Time`, `Battery Schedule Limit`, weekday switches, and `Battery Schedule Save` / `Battery Schedule Delete`.
 - `Battery Schedule Refresh` for a targeted cloud refresh without waiting for the normal poll cycle.
+- Existing CFG/DTG/RBD schedule switches remain available; their current start/end/limit values are exposed as attributes on the schedule-family switch entities rather than as standalone time/limit helpers.
 
 For automations, use `enphase_ev.force_refresh`, `add_schedule`, `update_schedule`, `delete_schedule`, and `validate_schedule`. Weekdays use Monday=`1` through Sunday=`7`.
 

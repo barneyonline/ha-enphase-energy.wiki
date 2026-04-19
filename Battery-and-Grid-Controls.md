@@ -12,19 +12,20 @@ These entities appear only when the site reports compatible battery/system-contr
 - Integration options expose **Enable Battery Scheduler** separately from **Enable EV Charger Scheduler**.
 - Write controls stay hidden when Enphase reports the capability as unavailable or the account does not have confirmed owner/installer write access.
 - Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present, which improves support on some EMEA sites.
-- The `Charge From Grid Schedule` switch only appears when Enphase exposes the writable force-schedule toggle. Time and limit helpers can still remain editable for an existing schedule on sites where Enphase omits some of that toggle metadata.
+- The `Charge From Grid Schedule` switch only appears when Enphase exposes the writable force-schedule toggle.
 - `Battery CFG Schedule Status` reports whether the charge-from-grid schedule is absent (`None`), waiting on Envoy sync (`Pending`), or active (`Active`).
-- While `Battery CFG Schedule Status` is `Pending`, direct CFG schedule time/limit writes are blocked to avoid conflicting updates while Enphase is still syncing the previous change.
+- While `Battery CFG Schedule Status` is `Pending`, CFG schedule updates are blocked to avoid conflicting writes while Enphase is still syncing the previous change.
 - The `Update CFG Schedule` service updates start time, end time, and/or limit in one atomic request, avoiding multiple pending-sync cycles.
 - While a write is pending, `system_profile_status` shows `Updating...` and charger `storm_guard` shows `Updating`.
 - `system_profile_status` attributes include `pending_requires_exact_settings` for pending-state diagnostics.
+- CFG/DTG/RBD schedule-family switches expose the current start time, end time, limit, and pending/status metadata as switch attributes. The older standalone battery schedule time/limit entities are no longer part of the active surface.
 
 ## Entity map by device
 
 Detailed state/option definitions now live on device pages:
 
 - **IQ Battery**: [IQ Battery Device](IQ-Battery)
-  - Reserve, charge-from-grid controls/schedule, CFG/DTG/RBD schedule helpers, battery schedule editor entities, battery schedule summary sensors, shutdown level, battery mode/status/telemetry, backup-history calendar.
+  - Reserve, charge-from-grid controls/schedule, CFG/DTG/RBD schedule switches with detailed attributes, battery schedule editor entities, battery schedule summary sensors, shutdown level, battery mode/status/telemetry, backup-history calendar.
 - **IQ Gateway**: [IQ Gateway Device](IQ-Gateway)
   - System Profile select, Cancel Pending Profile Change, Storm Alert Opt Out, System Profile Status.
 - **IQ System Controller**: [IQ System Controller Device](IQ-System-Controller)
@@ -52,6 +53,9 @@ When enabled on supported battery sites, the **IQ Battery** device exposes:
 - `Battery Schedule Refresh` for an immediate battery schedule refresh.
 
 The shared editor uses a single form with a `New schedule` option instead of separate create/edit entity sets.
+
+![Battery schedule editor](images/battery-schedule-editor.png)
+![Battery schedule summary sensors](images/battery-schedule-summary-sensors.png)
 
 For service-based automations:
 
@@ -89,9 +93,9 @@ data:
 Notes:
 
 - You can provide any combination of `start_time`, `end_time`, and `limit`; omitted values are preserved from the current schedule.
-- This service is preferred over changing the time and limit entities separately when you want one atomic cloud update.
+- This service is preferred over separate start/end/limit updates when you want one atomic cloud update.
 - This is the simplest path for an existing CFG schedule when you do not need the full battery schedule editor or schedule ID based CRUD services.
-- The service is also the path used by the individual time/limit helpers on sites where Enphase exposes an existing CFG schedule but does not expose a separate writable force-schedule toggle.
+- Use the shared battery schedule editor when you want to create a new CFG/DTG/RBD slot or edit a non-CFG battery schedule by schedule ID.
 - If the current CFG schedule is still `Pending`, wait for it to return to `Active` before sending another schedule update.
 
 ## Grid control (OTP workflow)

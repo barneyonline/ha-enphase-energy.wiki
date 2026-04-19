@@ -12,19 +12,26 @@ Battery write controls only appear when the account has confirmed owner or insta
 | `number.enphase_site_<site_id>_battery_reserve` | Number | Battery reserve percentage target. | Integer percent; dynamic min..100 (`1%` step). | Reserve floor used by active profile (not available for `Full Backup` where reserve is fixed to 100%). |
 | `switch.enphase_site_<site_id>_charge_battery_from_grid` | Switch | Enable/disable charge-from-grid behavior. | `on`, `off` | `on`: battery can charge from grid (if mode allows). `off`: grid charging disabled. |
 | `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Switch | Enable/disable charge-from-grid time window. | `on`, `off` | `on`: schedule window is active. `off`: schedule window ignored. Exposed only on sites where Enphase reports a writable force-schedule toggle. |
-| `time.enphase_site_<site_id>_charge_from_grid_start_time` | Time | Start time for charge-from-grid schedule. | `HH:MM` local time. | Start boundary for scheduled grid charging. |
-| `time.enphase_site_<site_id>_charge_from_grid_end_time` | Time | End time for charge-from-grid schedule. | `HH:MM` local time. | End boundary for scheduled grid charging. |
-| `number.enphase_site_<site_id>_battery_cfg_schedule_limit` | Number | Charge-from-grid schedule limit. | Integer percent (`5..100`). | Maximum charge target used by the active CFG schedule. |
 | `switch.enphase_site_<site_id>_discharge_to_grid_schedule` | Switch | Enable/disable discharge-to-grid schedule. | `on`, `off` | `on`: DTG schedule window is active when supported. |
-| `time.enphase_site_<site_id>_discharge_to_grid_start_time` | Time | Start time for discharge-to-grid schedule. | `HH:MM` local time. | Start boundary for scheduled discharge-to-grid. |
-| `time.enphase_site_<site_id>_discharge_to_grid_end_time` | Time | End time for discharge-to-grid schedule. | `HH:MM` local time. | End boundary for scheduled discharge-to-grid. |
-| `number.enphase_site_<site_id>_battery_dtg_schedule_limit` | Number | Discharge-to-grid schedule limit. | Integer percent (`5..100`). | Maximum limit used by the active DTG schedule. |
 | `switch.enphase_site_<site_id>_restrict_battery_discharge_schedule` | Switch | Enable/disable restrict-battery-discharge schedule. | `on`, `off` | `on`: RBD schedule window is active when supported. |
-| `time.enphase_site_<site_id>_restrict_battery_discharge_start_time` | Time | Start time for restrict-battery-discharge schedule. | `HH:MM` local time. | Start boundary for scheduled battery discharge restriction. |
-| `time.enphase_site_<site_id>_restrict_battery_discharge_end_time` | Time | End time for restrict-battery-discharge schedule. | `HH:MM` local time. | End boundary for scheduled battery discharge restriction. |
-| `number.enphase_site_<site_id>_battery_rbd_schedule_limit` | Number | Restrict-battery-discharge schedule limit. | Integer percent (`5..100`). | Maximum limit used by the active RBD schedule. |
 | `number.enphase_site_<site_id>_battery_shutdown_level` | Number | Very-low SoC shutdown threshold. | Integer percent; dynamic min..max (`1%` step). | Shutdown protection threshold reported by Enphase site settings. |
 | `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Switch | Savings sub-mode toggle when profile is Savings. | `on`, `off` | `on`: prioritize battery use after peak. `off`: disable this savings sub-mode. |
+
+## Battery scheduler editor controls
+
+These entities appear when **Battery Scheduler** is enabled and the site exposes compatible Enphase battery schedule APIs.
+
+| Entity | Type | What it is | States/options | Meaning |
+| --- | --- | --- | --- | --- |
+| `select.enphase_site_<site_id>_battery_schedule` | Select | Pick an existing battery schedule or switch the editor into create mode. | Existing schedule labels plus `New schedule`. | Selects which schedule record the editor form is currently changing. |
+| `select.enphase_site_<site_id>_battery_schedule_type` | Select | Choose the schedule family for create/edit mode. | `Charge From Grid Schedule`, `Discharge To Grid Schedule`, `Restrict Battery Discharge Schedule` | Sets the schedule family (`cfg`, `dtg`, `rbd`) for the editor form. |
+| `time.enphase_site_<site_id>_battery_schedule_start_time` | Time | Schedule start time in the shared editor. | `HH:MM` local time. | Start boundary for the selected or new schedule. |
+| `time.enphase_site_<site_id>_battery_schedule_end_time` | Time | Schedule end time in the shared editor. | `HH:MM` local time. | End boundary for the selected or new schedule. |
+| `number.enphase_site_<site_id>_battery_schedule_limit` | Number | Schedule charge/discharge limit in the shared editor. | Integer percent (`5..100`). | Limit stored on the selected or new battery schedule. |
+| `switch.enphase_site_<site_id>_battery_schedule_monday` through `switch.enphase_site_<site_id>_battery_schedule_sunday` | Switch | Weekday flags for the shared editor. | `on`, `off` | `on`: include that weekday in the selected/new schedule. |
+| `button.enphase_site_<site_id>_battery_schedule_refresh` | Button | Reload battery schedules from Enphase. | Stateless action (press only). | Refreshes the editor and schedule summary sensors from the cloud. |
+| `button.enphase_site_<site_id>_battery_schedule_save` | Button | Save the current shared editor form. | Stateless action (press only). | Creates or updates the selected schedule. |
+| `button.enphase_site_<site_id>_battery_schedule_delete` | Button | Delete the selected battery schedule. | Stateless action (press only). | Removes the currently selected schedule; unavailable in create mode. |
 
 ## Calendar entity
 
@@ -65,8 +72,8 @@ Battery write controls only appear when the account has confirmed owner or insta
 - Battery profile, reserve, storm, shutdown, and charge-from-grid controls stay hidden for read-only accounts. The integration now requires confirmed owner or installer write access before exposing battery write helpers.
 - When **Battery Scheduler** is enabled on a supported site, the battery device also exposes a shared schedule editor: `Battery Schedule`, `Battery Schedule Type`, `Battery Schedule Start Time`, `Battery Schedule End Time`, `Battery Schedule Limit`, weekday switches, `Battery Schedule Refresh`, `Battery Schedule Save`, and `Battery Schedule Delete`.
 - The shared battery schedule editor uses one form with a `New schedule` option instead of separate create/edit entity sets.
-- Existing charge-from-grid start/end/limit helpers can remain editable even when Enphase omits parts of the schedule capability metadata, as long as the site already has a usable CFG schedule to edit.
-- `switch.enphase_site_<site_id>_charge_from_grid_schedule` is narrower than the time/limit helpers: it only appears when Enphase exposes the force-schedule toggle itself.
+- The older standalone CFG/DTG/RBD battery time and limit entities are no longer part of the active battery surface. Current start/end/limit values are exposed as attributes on the related schedule-family switches, and edits go through the shared editor or `enphase_ev.update_cfg_schedule`.
+- `switch.enphase_site_<site_id>_charge_from_grid_schedule` is narrower than the shared editor: it only appears when Enphase exposes the force-schedule toggle itself.
 - Battery schedule editor entities and schedule inventory sensors only appear when **Battery Scheduler** is enabled in integration options.
 - `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
 - `sensor.<battery_serial>_charge_level` no longer exposes the raw `led_status` attribute; use `sensor.<battery_serial>_status` for the mapped runtime state and its raw numeric code.

@@ -62,6 +62,8 @@ Legacy site-anchored entities are migrated to type devices.
 - `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
 - `v2.7.5` adds the new **AC Battery** device surface, including `AC Battery Sleep Mode`, `AC Battery Target State of Charge`, aggregate status/power/last-reported sensors, and per-battery telemetry entities.
 - `v2.8.0` adds optional battery schedule inventory sensors and a shared battery schedule editor on the **IQ Battery** device when **Battery Scheduler** is enabled in integration options.
+- The EV charger scheduler surface now uses on-device editor entities (`Schedule`, weekday switches, start/end time, refresh/save/delete) instead of Home Assistant `schedule` helpers.
+- The older standalone IQ Battery CFG/DTG/RBD time and limit entities were folded into the shared battery schedule editor and switch attributes. Use the battery schedule editor or `enphase_ev.update_cfg_schedule` for edits.
 - Review dashboards, template sensors, statistics cards, and automations if they referenced the removed split grid-power entities, older heat-pump SG-Ready assumptions, the removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 
 ## Upgrade checklist
@@ -72,6 +74,8 @@ Legacy site-anchored entities are migrated to type devices.
 4. Update any cards, templates, or automations that still reference removed split grid-power entities, older heat-pump SG-Ready assumptions, removed battery inventory / active-microinverter entities, or the old per-battery `Status` meaning.
 5. Validate category toggles in integration options.
 6. If upgrading to `v2.7.5` or later and your site supports AC Battery, enable the new **AC Battery** category and review the new device/entities.
+7. If you previously used charger schedule helpers, move to the new on-device charger schedule editor entities on each IQ EV Charger.
+8. If you previously used standalone battery CFG/DTG/RBD time or limit entities, move those workflows to the shared battery schedule editor, schedule-family switch attributes, or `enphase_ev.update_cfg_schedule`.
 
 ## Related pages
 

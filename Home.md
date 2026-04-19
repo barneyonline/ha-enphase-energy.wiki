@@ -5,13 +5,15 @@
 - [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
 - [Changelog](https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md)
 
-## Latest release highlight
+## Current feature highlights
 
-Latest confirmed release: **v2.8.0** on **2026-04-17**.
+Latest tagged release in this checkout: **v2.8.4** on **2026-04-18**.
 
-- Adds battery scheduler parity on supported battery sites, including a dedicated **Battery Scheduler** option, on-device editor entities, CRUD services, and schedule inventory summary sensors.
-- Separates **EV Charger Scheduler** and **Battery Scheduler** options so charger schedules and battery schedules can be enabled independently.
-- Improves BatteryConfig write compatibility and temporary auth-block handling on affected sites.
+- Category-based onboarding for Gateway, Battery, AC Battery, EV Chargers, Heat Pump, and Microinverters.
+- Shared type devices for cloud, gateway, battery, system controller, chargers, microinverters, heat pump, generator, and AC Battery when supported.
+- Separate **EV Charger Scheduler** and **Battery Scheduler** options, each with on-device editor entities instead of the older mixed helper model.
+- Battery/grid write helpers including reserve, profile, Storm Guard, grid-mode OTP flow, and battery schedule CRUD services on supported sites.
+- Site energy, live power, heat-pump runtime/usage, microinverter telemetry, repair issues, diagnostics, and Envoy history migration.
 
 ## Install
 
