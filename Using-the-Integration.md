@@ -6,11 +6,10 @@
 - [Battery and grid controls](Battery-and-Grid-Controls)
 - [Device model and migration](Device-Model-and-Migration)
 - [Envoy history migration](Envoy-History-Migration)
-- [Inventory and microinverters](Inventory-and-Microinverters)
+- [Inventory and microinverters](IQ-Microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
-- [Storm Guard and storm alerts](Using-the-Integration#storm-guard-and-storm-alerts)
-- [Green charging and authentication](Using-the-Integration#green-charging-and-authentication)
-- [Scheduler support](Using-the-Integration#scheduler-support)
+- [EV charger usage](Using-the-Integration#ev-charger-usage)
+- [Battery scheduler](Using-the-Integration#battery-scheduler)
 - [Degraded services and repair issues](Troubleshooting-and-Support#degraded-enphase-subservices)
 - [Automation examples](Automation-Examples)
 
@@ -20,7 +19,6 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 
 - [Enphase Cloud Device](Enphase-Cloud)
 - [IQ Gateway Device](IQ-Gateway)
-- [IQ System Controller Device](IQ-System-Controller)
 - [IQ Battery Device](IQ-Battery)
 - [AC Battery Device](AC-Battery)
 - [IQ EV Charger Device](IQ-EV-Charger)
@@ -30,23 +28,21 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 
 ### Services (actions)
 
-| Action | Description | Fields |
-| --- | --- | --- |
-| `enphase_ev.start_charging` | Start charging on selected charger entity/device targets. | Advanced: `charging_level` (optional), `connector_id` (optional). |
-| `enphase_ev.stop_charging` | Stop charging on selected charger entity/device targets. | None |
-| `enphase_ev.trigger_message` | Trigger OCPP message on selected chargers. | `requested_message` (required), `site_id` (optional). |
-| `enphase_ev.clear_reauth_issue` | Clear site auth-related repair issues after recovery (`reauth_required` and `auth_blocked`). | `site_id` (optional). |
-| `enphase_ev.start_live_stream` | Request faster cloud updates briefly. | `site_id` (optional). |
-| `enphase_ev.stop_live_stream` | Stop cloud stream request. | `site_id` (optional). |
-| `enphase_ev.sync_schedules` | Refresh Enphase schedules and scheduler editor state. | `device_id` (optional). |
-| `enphase_ev.update_cfg_schedule` | Update charge-from-grid schedule start time, end time, and/or charge limit in one atomic write. | `start_time`, `end_time`, `limit` optional; at least one required. `site_id` optional. |
-| `enphase_ev.force_refresh` | Refresh battery schedule data from the Enphase cloud immediately. | `site_id` or `config_entry_id` optional. |
-| `enphase_ev.add_schedule` | Create a battery schedule for `cfg`, `dtg`, or `rbd`. | `schedule_type`, `start_time`, `end_time`, `limit`, `days` required; `site_id` or `config_entry_id` optional. |
-| `enphase_ev.update_schedule` | Update an existing battery schedule by schedule ID. | `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, `confirm` required; `site_id` or `config_entry_id` optional. |
-| `enphase_ev.delete_schedule` | Delete one or more battery schedules. | `confirm` required plus `schedule_id` or `schedule_ids`; `site_id` or `config_entry_id` optional. |
-| `enphase_ev.validate_schedule` | Check whether battery schedule editing is available for a battery schedule family. | `schedule_type` required; `site_id` or `config_entry_id` optional. |
-| `enphase_ev.request_grid_toggle_otp` | Request one-time code delivery for grid changes. | `site_id` (optional). |
-| `enphase_ev.set_grid_mode` | Change site grid mode using OTP validation flow. | `mode` + `otp` required, `site_id` optional. |
+- `enphase_ev.start_charging`: Starts charging on selected charger entity or device targets. Optional advanced fields: `charging_level`, `connector_id`.
+- `enphase_ev.stop_charging`: Stops charging on selected charger entity or device targets. No extra fields.
+- `enphase_ev.trigger_message`: Triggers an OCPP message on selected chargers. Requires `requested_message`; `site_id` is optional.
+- `enphase_ev.clear_reauth_issue`: Clears auth-related repair issues after recovery, including `reauth_required` and `auth_blocked`. Optional field: `site_id`.
+- `enphase_ev.start_live_stream`: Requests faster cloud updates for a short period. Optional field: `site_id`.
+- `enphase_ev.stop_live_stream`: Stops the requested cloud live-stream mode. Optional field: `site_id`.
+- `enphase_ev.sync_schedules`: Refreshes Enphase schedules and scheduler editor state. Optional field: `device_id`.
+- `enphase_ev.update_cfg_schedule`: Atomically updates charge-from-grid `start_time`, `end_time`, and/or `limit`. At least one is required; `site_id` is optional.
+- `enphase_ev.force_refresh`: Refreshes battery schedule data from Enphase immediately. Optional fields: `site_id`, `config_entry_id`.
+- `enphase_ev.add_schedule`: Creates a battery schedule for `cfg`, `dtg`, or `rbd`. Requires `schedule_type`, `start_time`, `end_time`, `limit`, and `days`; `site_id` or `config_entry_id` is optional.
+- `enphase_ev.update_schedule`: Updates an existing battery schedule by ID. Requires `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, and `confirm`; `site_id` or `config_entry_id` is optional.
+- `enphase_ev.delete_schedule`: Deletes one or more battery schedules. Requires `confirm` plus `schedule_id` or `schedule_ids`; `site_id` or `config_entry_id` is optional.
+- `enphase_ev.validate_schedule`: Checks whether battery schedule editing is available for a schedule family. Requires `schedule_type`; `site_id` or `config_entry_id` is optional.
+- `enphase_ev.request_grid_toggle_otp`: Requests one-time code delivery for grid changes. Optional field: `site_id`.
+- `enphase_ev.set_grid_mode`: Changes site grid mode using OTP validation. Requires `mode` and `otp`; `site_id` is optional.
 
 ### Notes
 
@@ -68,27 +64,19 @@ Use [Battery and Grid Controls](Battery-and-Grid-Controls) as the canonical guid
 
 ## Inventory and microinverters
 
-Use [Device Inventory and Microinverters](Inventory-and-Microinverters) for type-inventory diagnostics and microinverter behavior.
+Use [IQ Microinverters Device](IQ-Microinverters) for type-inventory diagnostics and microinverter behavior.
 
 ## Behaviours
 
 Device-level state definitions are maintained on device pages:
 
 - [IQ EV Charger Device](IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
-- [IQ Gateway Device](IQ-Gateway): storm alert and system-profile status
-- [IQ System Controller Device](IQ-System-Controller): grid mode and blocked-reason attributes
+- [IQ Gateway Device](IQ-Gateway): storm alert, system-profile status, grid mode, and blocked-reason attributes
 - [AC Battery Device](AC-Battery): beta sleep-mode controls, target state-of-charge selector, telemetry sensors, and diagnostics
 - [Heat Pump Device](Heat-Pump): runtime state, connectivity status, SG-Ready mode/activity, HEMS-backed power telemetry, and daily-energy entities
 
 ### Runtime notes
 
-- `Connector Status` includes reason and status-info attributes for automation branching.
-- Charging amps changes during an active session trigger a pause/restart so the new limit applies.
-- `Charge Mode` can surface `Green` or `Smart` as the third selectable mode depending on the site's current Enphase charging context.
-- Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
-- Charger diagnostics now preserve more config and gateway metadata, including default charge level, phase-switch config, and gateway connectivity details when Enphase provides them.
-- Start/Stop actions require the EV to be plugged in.
-- Start failures trigger fast refresh so dashboard/switch state reverts quickly.
 - `Heat Pump Runtime Status` reflects runtime activity (`Idle`/`Running`), while `Heat Pump Connectivity Status` covers inventory health/reporting (`Normal`, `Warning`, `Not Reporting`, etc.).
 - `Heat Pump Daily Energy` reflects the current site-local day from `/pv/systems/<site>/today`. Optional daily grid/solar/battery breakdown sensors remain disabled-by-default diagnostics sourced from the HEMS daily-consumption endpoint.
 - `AC Battery` support is new in `v2.7.5` and currently **BETA**. The category appears only on sites where Enphase reports `BatteryConfig.hasAcb=true`.
@@ -131,95 +119,20 @@ Optional Heat Pump and Water Heater lifetime entities are only created when thos
 
 ![Site energy sensors enabled](images/site-energy-sensors.png)
 
-## Storm Guard and storm alerts
+## EV charger usage
 
-State and option details are documented on [IQ Gateway Device](IQ-Gateway) and [IQ EV Charger Device](IQ-EV-Charger).
-This section focuses on behavior and availability.
+Use [IQ EV Charger Device](IQ-EV-Charger) as the canonical page for:
 
-The integration exposes Storm Guard as one site switch, one per-charger switch, one IQ Gateway button, and storm sensors:
+- Charge mode, charging amps, connector status, charging controls, and charger diagnostics
+- Storm Guard EV Charge, Use Battery for EV Charging, Auth via App, and charger authentication
+- EV charger scheduler editor entities and schedule behavior
+- Charger-specific troubleshooting notes and state meanings
 
-- **Storm Guard** (site switch)
-- **Storm Guard EV Charge** (charger switch)
-- **Storm Alert Opt Out** (site button)
-- **Storm Guard** (charger sensor mirror)
-- **Storm Alert** (site diagnostic sensor)
+Use [IQ Gateway Device](IQ-Gateway) for site-level Storm Guard, storm alerts, and profile status. Use [Battery and Grid Controls](Battery-and-Grid-Controls) for battery and grid workflows.
 
-Availability notes:
-
-- If BatteryConfig does not return Storm Guard capability/state, controls remain unavailable.
-- Storm Guard may not be available in all regions; when unavailable in your region, it appears as unavailable.
-- Storm Guard EV Charge is exposed per charger but backs a site-level setting.
-- While a Storm Guard write is pending, the charger Storm Guard sensor state shows `Updating`.
-- Storm Alert sensor `Active` reflects alerts that are not opted out/inactive.
-- Storm Alert Opt Out sends one request per active alert and no-ops when there are no active alerts.
-
-![Storm Guard site switch](images/storm-guard-site-switch.png)
-![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)
-![Storm Guard State sensor](images/storm-guard-state-sensor.png)
-![Storm Alert sensor](images/storm-alert-sensor.png)
-
-## Green charging and authentication
-
-### Use Battery for EV Charging
-
-A **Use Battery for EV Charging** switch appears for chargers that report support. When enabled and charge mode is **Green**, charging can supplement solar with battery power.
-
-![Use Battery for EV Charging switch](images/use-battery-for-ev-charging.png)
-
-### Charger authentication (App/RFID)
-
-The integration exposes **Charger Authentication** plus **Auth via App** controls.
-
-- Charger Authentication indicates app/RFID requirements/support.
-- Auth via App toggles app-based auth directly in Home Assistant.
-- Full state meanings and options are on [IQ EV Charger Device](IQ-EV-Charger).
-
-![Auth via App switch](images/auth-via-app-switch.png)
-![Charger Authentication sensor details](images/charger-authentication-sensor.png)
-
-## Scheduler support
+## Battery scheduler
 
 Scheduler support is optional and now splits into separate EV charger and battery surfaces.
-
-### EV Charger Scheduler
-
-1. Open integration options for **Enphase Energy**.
-2. Enable **EV Charger Scheduler**.
-3. Save and wait for sync.
-
-When enabled, each supported **IQ EV Charger** device gets an on-device schedule editor. The current surface is:
-
-- `select.<charger>_schedule`
-- `time.<charger>_schedule_start_time`
-- `time.<charger>_schedule_end_time`
-- `switch.<charger>_schedule_monday` through `switch.<charger>_schedule_sunday`
-- `button.<charger>_schedule_refresh`
-- `button.<charger>_schedule_save`
-- `button.<charger>_schedule_delete`
-
-The schedule selector lists existing Enphase `CUSTOM` slots using labels like `08:00-09:30 (24 A)`. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save.
-
-![EV charger schedule editor](images/evse-schedule-editor.png)
-
-### View and edit schedules
-
-- Edit the selected slot's weekdays and start/end time directly on the charger device.
-- Use **Schedule Save** to write the current form back to Enphase.
-- Use **Schedule Delete** to remove the selected slot.
-- Use **Schedule Refresh** if Enphase or the mobile app changed schedules out of band.
-
-Notes:
-
-- Only Enphase `CUSTOM` slots are exposed in the editor. `OFF_PEAK` slots are skipped.
-- The current editor does not expose a separate schedule-limit entity. Existing slot amp limits are preserved, and create mode seeds the slot from the charger's current/default charging amps.
-- Charge mode selection can still fail with `Enable at least one schedule before selecting Scheduled charging` if all slots are disabled or missing upstream.
-
-### Troubleshooting
-
-- If charger schedules do not appear, confirm **EV Charger Scheduler** is enabled and wait for a cycle.
-- Open the charger device and look for `Schedule`, `Schedule Save`, and weekday entities; the integration no longer creates Home Assistant `schedule` helpers for charger schedules.
-
-### Battery Scheduler
 
 1. Open integration options for **Enphase Energy**.
 2. Enable **Battery Scheduler**.

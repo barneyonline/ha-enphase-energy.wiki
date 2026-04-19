@@ -8,26 +8,22 @@ No controls are exposed on this device.
 
 ## Sensors
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `sensor.enphase_site_<site_id>_heat_pump_status` | Sensor | Runtime state from the HEMS heat-pump runtime endpoint. | Common values: `Idle`, `Running`; raw backend text may appear. | User-facing runtime activity for the selected heat-pump `device_uid`. This is no longer the overall health summary. |
-| `sensor.enphase_site_<site_id>_heat_pump_power` | Sensor | Current heat-pump power from HEMS timeseries. | Numeric watts (`W`) or `unknown`/`unavailable`. | Latest sampled heat-pump power. The integration tries heat-pump member `device_uid` values first, then falls back to unfiltered HEMS series when needed; if interval metadata is omitted or returned as a float, the integration infers a usable interval from the series timing. |
-| `sensor.enphase_site_<site_id>_heat_pump_daily_energy` | Sensor | Current local-day heat-pump energy from `/pv/systems/<site>/today`. | Numeric `kWh` value for the active site-local day. | Primary daily heat-pump consumption sensor for the current site-local day. |
-| `sensor.enphase_site_<site_id>_site_heat_pump_consumption` | Sensor | Heat-pump lifetime consumption energy (optional channel). | Numeric `kWh` total-increasing value. | Cumulative heat-pump energy from lifetime-energy buckets with optional HEMS lifetime fallback; created only when a heat-pump energy channel is available. |
+- `sensor.enphase_site_<site_id>_heat_pump_status`: `Sensor`. Runtime activity from the HEMS heat-pump runtime endpoint. Common values are `Idle` and `Running`, though raw backend text can appear.
+- `sensor.enphase_site_<site_id>_heat_pump_power`: `Sensor`. Current heat-pump power in watts from HEMS timeseries. The integration prefers member `device_uid` values and can infer a usable interval when the payload omits or loosely types `interval_minutes`.
+- `sensor.enphase_site_<site_id>_heat_pump_daily_energy`: `Sensor`. Current local-day heat-pump energy in `kWh` from `/pv/systems/<site>/today`.
+- `sensor.enphase_site_<site_id>_site_heat_pump_consumption`: `Sensor`. Optional cumulative lifetime heat-pump consumption in `kWh` from lifetime-energy buckets, with HEMS lifetime fallback when available.
 
 ## Diagnostic sensors
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `sensor.enphase_site_<site_id>_heat_pump_connectivity_status` | Sensor | Inventory/connectivity summary across discovered heat-pump members. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Health/reporting summary from HEMS inventory. This is distinct from the runtime activity sensor. |
-| `sensor.enphase_site_<site_id>_heat_pump_sg_ready_mode` | Sensor | Current SG-Ready mode from HEMS runtime state. | Common values: `Normal`, `Recommended`; raw backend labels such as `MODE_2` or `MODE_3` may appear. | Current SG-Ready operating mode for the runtime-backed heat-pump device UID. |
-| `binary_sensor.enphase_site_<site_id>_heat_pump_sg_ready_active` | Binary Sensor | Whether SG-Ready is actively asserted. | `on`, `off` | Derived from the runtime SG-Ready mode semantics. |
-| `sensor.enphase_site_<site_id>_heat_pump_energy_meter` | Sensor | Status summary for `ENERGY_METER` heat-pump members. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Device-type-specific diagnostic summary. |
-| `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` | Sensor | Status summary for `SG_READY_GATEWAY` heat-pump members. | Common values: `Normal`, `Warning`, `Error`, `Not Reporting`, `Unknown`; backend pass-through status text may appear. | Dedicated diagnostic summary for SG-Ready gateway members discovered in heat-pump inventory. |
-| `sensor.enphase_site_<site_id>_heat_pump_daily_grid_energy` | Sensor | Grid-supplied share of the current local-day heat-pump energy. | Numeric `kWh` value or `unknown`/`unavailable`. | Optional diagnostic breakdown from the daily-consumption endpoint. Disabled by default. |
-| `sensor.enphase_site_<site_id>_heat_pump_daily_solar_energy` | Sensor | Solar-supplied share of the current local-day heat-pump energy. | Numeric `kWh` value or `unknown`/`unavailable`. | Optional diagnostic breakdown from the daily-consumption endpoint. Disabled by default. |
-| `sensor.enphase_site_<site_id>_heat_pump_daily_battery_energy` | Sensor | Battery-supplied share of the current local-day heat-pump energy. | Numeric `kWh` value or `unknown`/`unavailable`. | Optional diagnostic breakdown from the daily-consumption endpoint. Disabled by default. |
-| `sensor.enphase_site_<site_id>_heat_pump_last_reported` | Sensor (timestamp) | Latest runtime telemetry timestamp. | Timestamp or `unknown`/`unavailable`. | Most recent report from the runtime-state endpoint for the selected heat-pump UID. |
+- `sensor.enphase_site_<site_id>_heat_pump_connectivity_status`: `Sensor`. Inventory and reporting health summary across discovered heat-pump members. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`.
+- `sensor.enphase_site_<site_id>_heat_pump_sg_ready_mode`: `Sensor`. Current SG-Ready mode from HEMS runtime state. Common values include `Normal` and `Recommended`, with raw backend labels such as `MODE_2` or `MODE_3` possible.
+- `binary_sensor.enphase_site_<site_id>_heat_pump_sg_ready_active`: `Binary sensor`. Whether SG-Ready is actively asserted for the runtime-backed heat pump.
+- `sensor.enphase_site_<site_id>_heat_pump_energy_meter`: `Sensor`. Device-type-specific status summary for `ENERGY_METER` heat-pump members.
+- `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway`: `Sensor`. Dedicated diagnostic summary for `SG_READY_GATEWAY` members discovered in heat-pump inventory.
+- `sensor.enphase_site_<site_id>_heat_pump_daily_grid_energy`: `Sensor`. Optional grid-supplied share of the current local-day heat-pump energy. Disabled by default.
+- `sensor.enphase_site_<site_id>_heat_pump_daily_solar_energy`: `Sensor`. Optional solar-supplied share of the current local-day heat-pump energy. Disabled by default.
+- `sensor.enphase_site_<site_id>_heat_pump_daily_battery_energy`: `Sensor`. Optional battery-supplied share of the current local-day heat-pump energy. Disabled by default.
+- `sensor.enphase_site_<site_id>_heat_pump_last_reported`: `Timestamp sensor`. Latest runtime telemetry timestamp for the selected heat-pump `device_uid`.
 
 ## Notes
 

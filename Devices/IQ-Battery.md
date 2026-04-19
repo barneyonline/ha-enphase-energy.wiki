@@ -7,63 +7,53 @@ Battery write controls only appear when the account has confirmed owner or insta
 
 ## Controls
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `number.enphase_site_<site_id>_battery_reserve` | Number | Battery reserve percentage target. | Integer percent; dynamic min..100 (`1%` step). | Reserve floor used by active profile (not available for `Full Backup` where reserve is fixed to 100%). |
-| `switch.enphase_site_<site_id>_charge_battery_from_grid` | Switch | Enable/disable charge-from-grid behavior. | `on`, `off` | `on`: battery can charge from grid (if mode allows). `off`: grid charging disabled. |
-| `switch.enphase_site_<site_id>_charge_from_grid_schedule` | Switch | Enable/disable charge-from-grid time window. | `on`, `off` | `on`: schedule window is active. `off`: schedule window ignored. Exposed only on sites where Enphase reports a writable force-schedule toggle. |
-| `switch.enphase_site_<site_id>_discharge_to_grid_schedule` | Switch | Enable/disable discharge-to-grid schedule. | `on`, `off` | `on`: DTG schedule window is active when supported. |
-| `switch.enphase_site_<site_id>_restrict_battery_discharge_schedule` | Switch | Enable/disable restrict-battery-discharge schedule. | `on`, `off` | `on`: RBD schedule window is active when supported. |
-| `number.enphase_site_<site_id>_battery_shutdown_level` | Number | Very-low SoC shutdown threshold. | Integer percent; dynamic min..max (`1%` step). | Shutdown protection threshold reported by Enphase site settings. |
-| `switch.enphase_site_<site_id>_use_battery_after_peak_hours` | Switch | Savings sub-mode toggle when profile is Savings. | `on`, `off` | `on`: prioritize battery use after peak. `off`: disable this savings sub-mode. |
+- `number.enphase_site_<site_id>_battery_reserve`: `Number`. Battery reserve target in percent. Uses dynamic site capability limits and is fixed at `100%` when `Full Backup` is active.
+- `switch.enphase_site_<site_id>_charge_battery_from_grid`: `Switch`. Enables or disables grid charging when the active mode allows it.
+- `switch.enphase_site_<site_id>_charge_from_grid_schedule`: `Switch`. Turns the charge-from-grid schedule window on or off when Enphase exposes a writable force-schedule toggle.
+- `switch.enphase_site_<site_id>_discharge_to_grid_schedule`: `Switch`. Enables or disables the discharge-to-grid schedule window when supported.
+- `switch.enphase_site_<site_id>_restrict_battery_discharge_schedule`: `Switch`. Enables or disables the restrict-battery-discharge schedule window when supported.
+- `number.enphase_site_<site_id>_battery_shutdown_level`: `Number`. Very-low state-of-charge shutdown threshold reported by Enphase site settings.
+- `switch.enphase_site_<site_id>_use_battery_after_peak_hours`: `Switch`. Savings sub-mode helper that prioritizes battery use after peak hours when the current profile supports it.
 
 ## Battery scheduler editor controls
 
 These entities appear when **Battery Scheduler** is enabled and the site exposes compatible Enphase battery schedule APIs.
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `select.enphase_site_<site_id>_battery_schedule` | Select | Pick an existing battery schedule or switch the editor into create mode. | Existing schedule labels plus `New schedule`. | Selects which schedule record the editor form is currently changing. |
-| `select.enphase_site_<site_id>_battery_schedule_type` | Select | Choose the schedule family for create/edit mode. | `Charge From Grid Schedule`, `Discharge To Grid Schedule`, `Restrict Battery Discharge Schedule` | Sets the schedule family (`cfg`, `dtg`, `rbd`) for the editor form. |
-| `time.enphase_site_<site_id>_battery_schedule_start_time` | Time | Schedule start time in the shared editor. | `HH:MM` local time. | Start boundary for the selected or new schedule. |
-| `time.enphase_site_<site_id>_battery_schedule_end_time` | Time | Schedule end time in the shared editor. | `HH:MM` local time. | End boundary for the selected or new schedule. |
-| `number.enphase_site_<site_id>_battery_schedule_limit` | Number | Schedule charge/discharge limit in the shared editor. | Integer percent (`5..100`). | Limit stored on the selected or new battery schedule. |
-| `switch.enphase_site_<site_id>_battery_schedule_monday` through `switch.enphase_site_<site_id>_battery_schedule_sunday` | Switch | Weekday flags for the shared editor. | `on`, `off` | `on`: include that weekday in the selected/new schedule. |
-| `button.enphase_site_<site_id>_battery_schedule_refresh` | Button | Reload battery schedules from Enphase. | Stateless action (press only). | Refreshes the editor and schedule summary sensors from the cloud. |
-| `button.enphase_site_<site_id>_battery_schedule_save` | Button | Save the current shared editor form. | Stateless action (press only). | Creates or updates the selected schedule. |
-| `button.enphase_site_<site_id>_battery_schedule_delete` | Button | Delete the selected battery schedule. | Stateless action (press only). | Removes the currently selected schedule; unavailable in create mode. |
+- `select.enphase_site_<site_id>_battery_schedule`: `Select`. Picks an existing battery schedule or switches the editor into `New schedule` mode.
+- `select.enphase_site_<site_id>_battery_schedule_type`: `Select`. Chooses the schedule family for the shared editor: charge from grid (`cfg`), discharge to grid (`dtg`), or restrict battery discharge (`rbd`).
+- `time.enphase_site_<site_id>_battery_schedule_start_time`: `Time`. Start boundary for the selected or new schedule in local `HH:MM` time.
+- `time.enphase_site_<site_id>_battery_schedule_end_time`: `Time`. End boundary for the selected or new schedule in local `HH:MM` time.
+- `number.enphase_site_<site_id>_battery_schedule_limit`: `Number`. Charge or discharge limit stored on the selected or new schedule. Uses integer percent values from `5..100`.
+- `switch.enphase_site_<site_id>_battery_schedule_monday` through `switch.enphase_site_<site_id>_battery_schedule_sunday`: `Switch`. Weekday flags for the shared editor. Turn a day on to include it in the schedule.
+- `button.enphase_site_<site_id>_battery_schedule_refresh`: `Button`. Reloads battery schedules and refreshes schedule summary sensors from Enphase.
+- `button.enphase_site_<site_id>_battery_schedule_save`: `Button`. Creates or updates the currently selected battery schedule.
+- `button.enphase_site_<site_id>_battery_schedule_delete`: `Button`. Removes the selected schedule and is unavailable in create mode.
 
 ## Calendar entity
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `calendar.enphase_site_<site_id>_backup_history` | Calendar | Historical backup/outage intervals. | Calendar events with timezone-aware start/end. | Exposes backup periods from Enphase backup-history data. |
+- `calendar.enphase_site_<site_id>_backup_history`: `Calendar`. Historical backup and outage intervals exposed as timezone-aware events from Enphase backup-history data.
 
 ## Sensors
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `sensor.enphase_site_<site_id>_battery_mode` | Sensor | Battery grid-mode display string. | Common labels: `Import and Export`, `Import Only`, `Export Only`; backend-specific pass-through labels possible. | Human-readable battery grid mode derived from Enphase mode value. |
-| `sensor.enphase_site_<site_id>_battery_overall_charge` | Sensor | Aggregate battery charge level. | Numeric percent (`0..100`) or `unknown`/`unavailable`. | Site-level aggregate SoC. |
-| `sensor.enphase_site_<site_id>_battery_overall_status` | Sensor | Aggregate battery health/status severity. | `normal`, `warning`, `error`, `unknown` | Worst normalized status across included batteries. |
-| `sensor.enphase_site_<site_id>_battery_available_energy` | Sensor | Site battery available energy. | Numeric `kWh` or `unknown`/`unavailable`. | Reported available battery energy. |
-| `sensor.enphase_site_<site_id>_battery_available_power` | Sensor | Site battery available power. | Numeric `kW` or `unknown`/`unavailable`. | Reported available battery power. |
-| `sensor.enphase_site_<site_id>_battery_last_reported` | Sensor (timestamp) | Latest battery telemetry timestamp. | Timestamp or `unknown`/`unavailable`. | Most recent report among battery members. |
-| `sensor.<battery_serial>_charge_level` | Sensor | Per-battery SoC. | Numeric percent (`0..100`) or `unknown`/`unavailable`. | Charge level for an individual battery storage member. |
+- `sensor.enphase_site_<site_id>_battery_mode`: `Sensor`. Human-readable battery grid mode, usually `Import and Export`, `Import Only`, or `Export Only`, with backend-specific labels passed through when needed.
+- `sensor.enphase_site_<site_id>_battery_overall_charge`: `Sensor`. Aggregate site battery state of charge in percent.
+- `sensor.enphase_site_<site_id>_battery_overall_status`: `Sensor`. Worst normalized health or severity state across included batteries: `normal`, `warning`, `error`, or `unknown`.
+- `sensor.enphase_site_<site_id>_battery_available_energy`: `Sensor`. Reported site battery available energy in `kWh`.
+- `sensor.enphase_site_<site_id>_battery_available_power`: `Sensor`. Reported site battery available power in `kW`.
+- `sensor.enphase_site_<site_id>_battery_last_reported`: `Timestamp sensor`. Most recent telemetry report time across battery members.
+- `sensor.<battery_serial>_charge_level`: `Sensor`. Per-battery state of charge for an individual storage member.
 
 ## Diagnostic sensors
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `sensor.enphase_site_<site_id>_battery_cfg_schedule_status` | Sensor | Charge-from-grid schedule sync status. | `None`, `Pending`, `Active` | Mirrors whether the cloud CFG schedule is absent, waiting for Envoy sync, or active. |
-| `sensor.enphase_site_<site_id>_battery_schedule_summary` | Sensor | Combined battery schedule inventory summary. | String count value with attributes. | Exposes all discovered battery schedules plus schedule IDs and normalized schedule objects in attributes. |
-| `sensor.enphase_site_<site_id>_battery_cfg_schedules` | Sensor | CFG schedule inventory summary. | String count value with attributes. | CFG schedules discovered from the Enphase battery schedule payload. |
-| `sensor.enphase_site_<site_id>_battery_dtg_schedules` | Sensor | DTG schedule inventory summary. | String count value with attributes. | DTG schedules discovered from the Enphase battery schedule payload. |
-| `sensor.enphase_site_<site_id>_battery_rbd_schedules` | Sensor | RBD schedule inventory summary. | String count value with attributes. | RBD schedules discovered from the Enphase battery schedule payload. |
-| `sensor.<battery_serial>_status` | Sensor | Per-battery IQ Battery LED/runtime state. | `Charging`, `Discharging`, `Idle`, `Unknown` | User-facing runtime state derived from the raw battery `led_status` code; the raw numeric code is exposed in the sensor `state` attribute. |
-| `sensor.<battery_serial>_health` | Sensor | Per-battery health. | Numeric percent (when reported). | Parsed battery health/state-of-health value. |
-| `sensor.<battery_serial>_cycle_count` | Sensor | Per-battery cycle count. | Integer or `unknown`/`unavailable`. | Reported battery cycle count. |
-| `sensor.<battery_serial>_last_reported` | Sensor (timestamp) | Per-battery last report time. | Timestamp or `unknown`/`unavailable`. | Last telemetry time for each battery member. |
+- `sensor.enphase_site_<site_id>_battery_cfg_schedule_status`: `Sensor`. Charge-from-grid schedule sync state: `None`, `Pending`, or `Active`.
+- `sensor.enphase_site_<site_id>_battery_schedule_summary`: `Sensor`. Combined battery schedule inventory summary with schedule IDs and normalized schedule objects in attributes.
+- `sensor.enphase_site_<site_id>_battery_cfg_schedules`: `Sensor`. Inventory summary for charge-from-grid schedules discovered from the Enphase battery schedule payload.
+- `sensor.enphase_site_<site_id>_battery_dtg_schedules`: `Sensor`. Inventory summary for discharge-to-grid schedules discovered from the Enphase battery schedule payload.
+- `sensor.enphase_site_<site_id>_battery_rbd_schedules`: `Sensor`. Inventory summary for restrict-battery-discharge schedules discovered from the Enphase battery schedule payload.
+- `sensor.<battery_serial>_status`: `Sensor`. Per-battery runtime state derived from the raw `led_status` code, typically `Charging`, `Discharging`, `Idle`, or `Unknown`.
+- `sensor.<battery_serial>_health`: `Sensor`. Per-battery health or state-of-health value when reported.
+- `sensor.<battery_serial>_cycle_count`: `Sensor`. Reported cycle count for the battery member.
+- `sensor.<battery_serial>_last_reported`: `Timestamp sensor`. Last telemetry report time for the battery member.
 
 ## Notes
 

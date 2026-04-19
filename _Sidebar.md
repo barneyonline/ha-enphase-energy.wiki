@@ -13,7 +13,7 @@
 
 - [Devices](Devices)
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
-- [Device Inventory and Microinverters](Inventory-and-Microinverters)
+- [IQ Microinverters Device](IQ-Microinverters)
 - [Automation Examples](Automation-Examples)
 
 Detailed device pages are linked from [Devices](Devices).

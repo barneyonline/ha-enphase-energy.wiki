@@ -4,23 +4,20 @@ Each supported device now has its own page with full entity details (controls, s
 
 ## Device pages
 
-| Device | Page |
-| --- | --- |
-| Enphase Cloud | [Enphase Cloud Device](Enphase-Cloud) |
-| IQ Gateway | [IQ Gateway Device](IQ-Gateway) |
-| IQ System Controller | [IQ System Controller Device](IQ-System-Controller) |
-| IQ Battery | [IQ Battery Device](IQ-Battery) |
-| AC Battery | [AC Battery Device](AC-Battery) |
-| IQ EV Charger | [IQ EV Charger Device](IQ-EV-Charger) |
-| IQ Microinverters | [IQ Microinverters Device](IQ-Microinverters) |
-| Heat Pump | [Heat Pump Device](Heat-Pump) |
-| Generator | [Generator Device](Generator) |
+- Enphase Cloud: [Enphase Cloud Device](Enphase-Cloud)
+- IQ Gateway: [IQ Gateway Device](IQ-Gateway)
+- IQ Battery: [IQ Battery Device](IQ-Battery)
+- AC Battery: [AC Battery Device](AC-Battery)
+- IQ EV Charger: [IQ EV Charger Device](IQ-EV-Charger)
+- IQ Microinverters: [IQ Microinverters Device](IQ-Microinverters)
+- Heat Pump: [Heat Pump Device](Heat-Pump)
+- Generator: [Generator Device](Generator)
 
 ## Notes
 
 - Device/entity availability depends on selected categories and site hardware/capabilities.
 - **AC Battery** is new in `v2.7.5` and is currently **BETA**. Its category only appears when the site reports `BatteryConfig.hasAcb=true`.
-- Some system-controller and battery-profile entities can fall back to the **IQ Gateway** device when a dedicated **IQ System Controller** device is not available.
+- System-controller and grid-control entities are documented on the **IQ Gateway** page.
 - **IQ Gateway** can also expose IQ Energy Router diagnostics sourced from dedicated HEMS inventory.
 - **Heat Pump** can now appear from dedicated HEMS inventory even when legacy inventory omits heat-pump members, and can expose daily-energy plus SG-Ready gateway diagnostics when those HEMS endpoints are available.
 
@@ -29,4 +26,4 @@ Each supported device now has its own page with full entity details (controls, s
 - [Using the Integration](Using-the-Integration)
 - [Device Model and Migration](Device-Model-and-Migration)
 - [Battery and Grid Controls](Battery-and-Grid-Controls)
-- [Device Inventory and Microinverters](Inventory-and-Microinverters)
+- [IQ Microinverters Device](IQ-Microinverters)

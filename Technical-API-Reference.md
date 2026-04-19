@@ -3,7 +3,7 @@
 This page mirrors the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last synced with `docs/api/api_spec.md`: March 24, 2026.
+Last synced with `docs/api/api_spec.md`: April 19, 2026.
 
 _This reference consolidates observed Enlighten mobile/web APIs across EV charging, site energy, gateway, battery, and microinverter features._
 
@@ -11,13 +11,18 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 
 ## 1. Overview
 - **Base URL:** `https://enlighten.enphaseenergy.com`
-- **Auth:** Most endpoints require the Enlighten `e-auth-token` header and the authenticated session `Cookie` header. Some services (notably scheduler and selected control APIs) also require `Authorization: Bearer <token>`.
-- **Privacy:** Example identifiers, timestamps, and credentials in this document are anonymized placeholders.
+- **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from Entrez and adds endpoint-specific headers on top. Many read endpoints work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig is now the main exception: it follows the homeowner web app request shape instead of the bearer/e-auth/cookie overlay used elsewhere.
+- **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
   - `<sn>` - charger serial number
   - `connectorId` - connector index; currently always `1`
 - **Discovery:** `GET /app-api/search_sites.json?searchText=&favourite=false` enumerates the account's accessible sites, returning IDs and display titles.
+- **Evidence labels used below:**
+  - `Implementation:` describes behavior verified in the current integration code.
+  - `Observed:` describes behavior seen in browser/mobile captures.
+  - `External client source:` describes behavior inferred from another public custom integration source; useful for comparison, but weaker than a first-party browser/mobile capture.
+  - `Inference:` describes reasoned interpretation that is plausible but not yet directly confirmed.
 
 ---
 
@@ -28,7 +33,7 @@ GET /app-api/search_sites.json?searchText=&favourite=false
 Returns the sites tied to the authenticated account. `id` is the numeric site identifier and `title` is the display name when present.
 `searchText` filters results by name/id, while `favourite=false` returns all sites instead of just starred entries.
 
-Example response (anonymized):
+Example response:
 ```json
 {
   "sites": [
@@ -58,6 +63,7 @@ Example response (anonymized):
 - `1. Overview`
 - `2. Core Site and Device Endpoints`
 - `2.F HEMS (IQ Energy Router / Heat Pump Monitoring)`
+- `2.G Mobile/Web Shared Constants`
 - `3. EV Charger Control Operations`
 - `4. EV Scheduler (Charge Mode) API`
 - `5. BatteryConfig APIs (System Profile and Battery Controls)`
@@ -71,9 +77,11 @@ Example response (anonymized):
 
 | Domain | Method | Endpoint | Auth | Used by integration |
 | --- | --- | --- | --- | --- |
-| Site discovery | `GET` | `/app-api/search_sites.json` | login session cookies | Yes |
-| JWT token bootstrap | `GET` | `/app-api/jwt_token.json` | authenticated Enlighten session cookies | No |
-| JWT token fallback | `GET` | `/service/auth_ms_enho/api/v1/session/token` | session cookies + `_enlighten_4_session` echoed as `e-auth-token` | No |
+| Site discovery | `GET` | `/app-api/search_sites.json` | authenticated session cookies; implementation also sends `X-CSRF-Token` and, when available, `Authorization: Bearer <token>` + `e-auth-token: <token>` | Yes |
+| Entrez token bootstrap | `POST` | `https://entrez.enphaseenergy.com/tokens` | authenticated session cookies + JSON body `{session_id,email}` | Yes |
+| JWT token bootstrap (legacy / documented capture) | `GET` | `/app-api/jwt_token.json` | authenticated Enlighten session cookies | No (current integration); Yes in external client source |
+| JWT token fallback (legacy / documented capture) | `GET` | `/service/auth_ms_enho/api/v1/session/token` | session cookies + `_enlighten_4_session` echoed as `e-auth-token` | No |
+| Mobile/web shared constants | `GET` | `https://enlighten-mobile-38d22.firebaseio.com/enho_constants.json` | none observed | No (documented from web UI) |
 | EV runtime status | `GET` | `/service/evse_controller/<site_id>/ev_chargers/status` | `e-auth-token` + cookies | Yes |
 | EV metadata summary | `GET` | `/service/evse_controller/api/v2/<site_id>/ev_chargers/summary` | `e-auth-token` + cookies | Yes |
 | EV last-reported timestamps | `GET` | `/service/evse_controller/api/v2/<site_id>/ev_chargers/last_reported_at` | `e-auth-token` + cookies | No (documented from web UI) |
@@ -82,44 +90,63 @@ Example response (anonymized):
 | EV daily timeseries | `GET` | `/service/timeseries/evse/timeseries/daily_energy?site_id=<site_id>&source=evse&requestId=<uuid>&start_date=<YYYY-MM-DD>[&username=<user_id>]` | bearer token + session headers | No (documented from runtime traces) |
 | EV lifetime timeseries | `GET` | `/service/timeseries/evse/timeseries/lifetime_energy?site_id=<site_id>&source=evse&requestId=<uuid>[&username=<user_id>]` | bearer token + session headers | No (documented from runtime traces) |
 | Site inventory | `GET` | `/app-api/<site_id>/devices.json` | `e-auth-token` + cookies | Yes |
+| Site bootstrap payload | `GET` | `/app-api/<site_id>/data.json?app=<id>&device_status=non_retired&is_mobile=<id>` | authenticated session cookies + `e-auth-token` | No (documented from mobile/web HAR) |
 | Filtered site-device inventory | `POST` | `/service/site-device/api/v2/devices/list` | `e-auth-token` + cookies | No (documented from web UI) |
 | Site live-stream flags | `GET` | `/app-api/<site_id>/show_livestream` | authenticated session cookies | No (documented from web UI) |
 | Site latest power | `GET` | `/app-api/<site_id>/get_latest_power` | `e-auth-token` + cookies | Yes |
-| System dashboard summary | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/summary` | session cookies (observed); `e-auth-token` unverified | No (documented from web UI) |
-| System dashboard master data | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/data/master-data` | session cookies (+ XSRF) | No (documented from web UI) |
-| Activation checklist | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/updated_activation_checklist` | `e-auth-token` + cookies | No (documented from web UI) |
-| System dashboard devices table | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/devices?range=<range>&filter_columns=<...>&serial_numbers=<...>&type=table&page=<page>&per_page=<n>` | `e-auth-token` + cookies | No (documented from web UI) |
-| System dashboard status | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/status` | `e-auth-token` + cookies | No (documented from web UI) |
-| System dashboard range testing | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/range_testing` | `e-auth-token` + cookies | No (documented from web UI) |
-| System dashboard device tree | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices-tree` | `e-auth-token` + cookies | No (documented from web UI) |
-| Standing alarms | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/alarms` | `e-auth-token` + cookies | No (documented from web UI) |
-| System dashboard device details | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices_details?type=<type>` | `e-auth-token` + cookies | No (documented from web UI) |
+| Site currency conversion settings | `GET` | `/app-api/<site_id>/get_currency_conversion.json` | authenticated session cookies + `e-auth-token` | No (documented from mobile/web HAR) |
+| Requested battery usage hint | `GET` | `/app-api/<site_id>/get_requested_battery_usage` | authenticated session cookies + `e-auth-token` | No (documented from mobile/web HAR) |
+| Site performance widget flags | `GET` | `/app-api/<site_id>/performance_widgets` | authenticated session cookies + `e-auth-token` | No (documented from mobile/web HAR) |
+| PowerMatch UI flags | `GET` | `/app-api/<site_id>/powermatch_details` | authenticated session cookies + `e-auth-token` | No (documented from mobile/web HAR) |
+| Site today snapshot | `GET` | `/pv/systems/<site_id>/today` | authenticated Enlighten session cookies | Yes |
+| Legacy site tariff flags | `GET` | `/app-api/<site_id>/tariff.json?country=<country>` | authenticated session cookies + `e-auth-token` | No (documented from mobile/web HAR) |
+| Site tariff configuration | `GET` | `/service/tariff/tariff-ms/systems/<site_id>/tariff?include-site-details=true` | bearer token + `e-auth-token` + cookies | No (documented from web UI) |
+| System dashboard summary | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/summary` | session cookies + optional `Authorization: Bearer <token>` (current implementation adds bearer when available) | No (documented from web UI) |
+| System dashboard master data | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/data/master-data` | dashboard-read headers: authenticated cookies, optional bearer, XSRF when present | No (documented from web UI) |
+| Activation checklist | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/updated_activation_checklist` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
+| System dashboard devices table | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/devices?range=<range>&filter_columns=<...>&serial_numbers=<...>&type=table&page=<page>&per_page=<n>` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
+| System dashboard status | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/status` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
+| System dashboard range testing | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/range_testing` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
+| System dashboard device tree | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices-tree` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
+| Standing alarms | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/alarms` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
+| System dashboard device details | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices_details?type=<type>` | dashboard-read headers: authenticated cookies, optional bearer | No (documented from web UI) |
 | Site lifetime energy | `GET` | `/pv/systems/<site_id>/lifetime_energy` | `e-auth-token` + cookies | Yes |
 | Homeowner events | `GET` | `/service/events-platform-service/v1.0/<site_id>/events/homeowner` | `e-auth-token` + cookies | Yes |
 | Battery backup history | `GET` | `/app-api/<site_id>/battery_backup_history.json` | `e-auth-token` + cookies | Yes |
 | Grid eligibility | `GET` | `/app-api/<site_id>/grid_control_check.json` | `e-auth-token` + cookies | Yes |
 | Microinverter inventory | `GET` | `/app-api/<site_id>/inverters.json` | `e-auth-token` + cookies | Yes |
+| Microinverter array layout | `GET` | `/systems/<site_id>/site_array_layout_x` | authenticated Enlighten session cookies | No (documented from web UI) |
+| Microinverter jellyfish bootstrap | `GET` | `/systems/<site_id>/jellyfish_initializer?range=<range>&view=<view>` | authenticated Enlighten session cookies | No (documented from web UI) |
 | Battery status | `GET` | `/pv/settings/<site_id>/battery_status.json` | `e-auth-token` + cookies | Yes |
-| HEMS device inventory | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices` | Enlighten session cookies | No (documented for roadmap) |
-| HEMS heat-pump runtime state | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/heatpump/<device_uid>/state?timezone=<iana_tz>` | Enlighten session cookies | No (documented from mobile app HAR) |
-| HEMS daily device energy consumption | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/energy-consumption?from=<iso8601>&to=<iso8601>&timezone=<iana_tz>&step=<period>` | Enlighten session cookies | No (documented from mobile app HAR) |
+| AC Battery devices page | `GET` | `/systems/<site_id>/devices?status=active` | `e-auth-token` + cookies; browser-style HTML headers | No (documented from Enlighten web UI / issue #464) |
+| AC Battery detail page | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>` | `e-auth-token` + cookies; browser-style HTML headers | No (documented from Enlighten web UI / issue #464) |
+| AC Battery telemetry fragment | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/show_stat_data` | `e-auth-token` + cookies; XHR/browser-style HTML headers | No (documented from Enlighten web UI / issue #464) |
+| AC Battery sleep | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/sleep?sleep_min_soc=<value>` | `e-auth-token` + cookies; browser-style HTML headers | No (documented from Enlighten web UI / issue #464) |
+| AC Battery wake | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/wake` | `e-auth-token` + cookies; browser-style HTML headers | No (documented from Enlighten web UI / issue #464) |
+| AC Battery events page | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/events` | `e-auth-token` + cookies; browser-style HTML headers | No (diagnostics-only; documented from Enlighten web UI / issue #464) |
+| HEMS device inventory | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices[?include-retired=true|refreshData=false]` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | No (documented for roadmap) |
+| HEMS heat-pump runtime state | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/heatpump/<device_uid>/state?timezone=<iana_tz>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | No (documented from mobile app HAR) |
+| HEMS daily device energy consumption | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/energy-consumption?from=<iso8601>&to=<iso8601>&timezone=<iana_tz>&step=<period>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | No (documented from mobile app HAR) |
+| HEMS supported device models | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/list-supported-models?deviceType=<device_type>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `e-auth-token`, `requestId`, `username` when available | No (documented from web UI) |
 | HEMS power timeseries | `GET` | `/systems/<site_id>/hems_power_timeseries[?device-uid=<device_uid>]` | `e-auth-token` + cookies | No (documented for roadmap) |
 | HEMS lifetime consumption | `GET` | `/systems/<site_id>/hems_consumption_lifetime` | `e-auth-token` + cookies | No (documented for roadmap) |
 | HEMS live stream toggle | `PUT` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/live-stream/status` | Enlighten session cookies | No (monitoring stream only) |
 | HEMS live vitals toggle | `PUT` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/live-stream/vitals` | Enlighten session cookies | No (monitoring stream only) |
 | Start charging | `POST` | `/service/evse_controller/<site_id>/ev_chargers/<sn>/start_charging` | `e-auth-token` + cookies | Yes |
 | Stop charging | `PUT` | `/service/evse_controller/<site_id>/ev_chargers/<sn>/stop_charging` | `e-auth-token` + cookies | Yes |
+| EV charger config read/write | `POST/PUT` | `/service/evse_controller/api/v1/<site_id>/ev_chargers/<sn>/ev_charger_config` | `Authorization: Bearer <token>` overlay on top of session cookies / base EV headers | No (documented from web UI) |
 | Charge mode preference | `GET/PUT` | `/service/evse_scheduler/api/v1/iqevc/charging-mode/<site_id>/<sn>/preference` | bearer token + session headers | Yes |
-| BatteryConfig site settings | `GET` | `/service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` | `e-auth-token` + cookies + `Username` | Yes |
-| BatteryConfig MQTT authorizer bootstrap | `GET` | `/service/batteryConfig/api/v1/mqttSignedUrl/<site_id>` | `e-auth-token` + cookies + `Username` | No |
-| BatteryConfig third-party settings | `GET` | `/service/batteryConfig/api/v1/<site_id>/thirdPartyControlSettings` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
-| BatteryConfig schedules | `GET` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
-| BatteryConfig schedule create | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | `e-auth-token` + cookies + `Username` + XSRF | No |
-| BatteryConfig schedule validation | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/isValid` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
-| BatteryConfig schedule update | `PUT` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>` | `e-auth-token` + cookies + `Username` + XSRF | No (documented from web UI) |
-| BatteryConfig schedule legacy delete alias | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>/delete` | `e-auth-token` + cookies + `Username` + XSRF | No |
-| BatteryConfig disclaimer accept | `POST` | `/service/batteryConfig/api/v1/batterySettings/acceptDisclaimer/<site_id>` | `e-auth-token` + cookies + `Username` | No (documented from web UI) |
-| Login | `POST` | `/login/login.json` | credentials + CSRF/session cookies | Yes |
+| BatteryConfig site settings | `GET` | `/service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` | official-web BatteryConfig shape: `Accept`, `Origin`, `Referer`, Safari-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | Yes |
+| BatteryConfig MQTT authorizer bootstrap | `GET` | `/service/batteryConfig/api/v1/mqttSignedUrl/<site_id>` | official-web BatteryConfig shape: `Accept`, `Origin`, `Referer`, Safari-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | No |
+| BatteryConfig third-party settings | `GET` | `/service/batteryConfig/api/v1/<site_id>/thirdPartyControlSettings` | official-web BatteryConfig shape: `Accept`, `Origin`, `Referer`, Safari-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | No (documented from web UI) |
+| BatteryConfig schedules | `GET` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | official-web BatteryConfig read shape: `Accept`, `Origin`, `Referer`, Safari-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | No (documented from web UI) |
+| BatteryConfig schedule create | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | BatteryConfig write shape plus `X-XSRF-Token`; live verification on the affected site showed create should send explicit `isEnabled`; on affected sites the verified working shape is the raw-cookie browser request (`Cookie`, `e-auth-token`, `Username`, `X-XSRF-Token`, `X-Requested-With`) sent from a stateless client session so aiohttp does not merge cookie-jar state; current client falls back across cookie-backed, primary, lean, and mixed-auth variants | No |
+| BatteryConfig schedule validation / XSRF bootstrap | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/isValid` | explicit validation uses the official-web BatteryConfig write shape without `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`, or `X-XSRF-Token`; success shape is `{"isValid": true}` while affected sites may return `403`; the internal XSRF-bootstrap helper now prefers `GET /siteSettings/<site_id>?userId=<user_id>` and reads `x-csrf-token`, then falls back to this route where it may include the currently held `X-XSRF-Token` while harvesting a fresh token from the response header, `Set-Cookie`, response cookies, or the session cookie jar; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | No (documented from web UI and live verification) |
+| BatteryConfig schedule update | `PUT` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>` | BatteryConfig write shape plus `X-XSRF-Token`; ordinary time/limit edits can omit `isEnabled`, while explicit schedule-entry toggle writes may include it; verified working update uses the raw-cookie browser request (`Cookie`, `e-auth-token`, `Username`, `X-XSRF-Token`, `X-Requested-With`) from a stateless client session; current client falls back across cookie-backed, primary, lean, and mixed-auth variants | No (documented from live verification) |
+| BatteryConfig schedule legacy delete alias | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>/delete` | same BatteryConfig write planner as schedule create/update; cookie-backed browser request is the verified working compatibility shape on affected sites | No |
+| BatteryConfig disclaimer accept | `POST` | `/service/batteryConfig/api/v1/batterySettings/acceptDisclaimer/<site_id>` | documented write pattern only; when used, current client will try the same cookie-backed, primary, lean, and mixed-auth BatteryConfig write variants | No (not currently used by runtime) |
+| PES in-app banner/status | `GET` | `/service/pes_management/systems/<site_id>/inapp?type=<type>` | authenticated session cookies | No (documented from mobile/web HAR) |
+| Login | `POST` | `/login/login.json` | credentials; session/XSRF cookies are established by the response rather than pre-required | Yes |
 
 ---
 
@@ -138,7 +165,7 @@ Returns charger state (plugged, charging, session energy, etc.).
 Recent cloud responses wrap the data in `meta`/`data` objects:
 ```json
 {
-  "meta": { "serverTimeStamp": 1761456789123 },
+  "meta": { "serverTimeStamp": 1774675080415 },
   "data": {
     "site": "1234567",
     "tz": "Region/City",
@@ -147,40 +174,50 @@ Recent cloud responses wrap the data in `meta`/`data` objects:
         "smartEV": { "hasToken": false, "hasEVDetails": false },
         "evManufacturerName": "Example OEM",
         "offGrid": "ON_GRID",
-        "sn": "EV9876543210",
-        "name": "IQ EV Charger",
-        "lst_rpt_at": "2025-10-25T01:12:05Z[UTC]",
-        "offlineAt": "2025-10-23T03:00:29.082Z[UTC]",
+        "sn": "EV000000000000",
+        "name": "IQ EV Charger_ABCD",
+        "lst_rpt_at": "2026-03-28T04:54:34.360Z[UTC]",
+        "offlineAt": "2026-03-22T05:39:50.897Z[UTC]",
         "connected": true,
         "auth_token": null,
-        "mode": 0,
-        "charging": true,
-        "pluggedIn": true,
+        "mode": 1,
+        "charging": false,
+        "pluggedIn": false,
         "faulted": false,
         "commissioned": 1,
         "isEVDetailsSet": true,
-        "sch_d": { "status": 0, "info": [] },
+        "sch_d": {
+          "status": 1,
+          "info": [
+            {
+              "type": "greencharging",
+              "startTime": 1770591600,
+              "endTime": 1771196400,
+              "limit": 0
+            }
+          ]
+        },
         "session_d": {
-          "plg_in_at": "2025-10-24T23:57:05.145Z[UTC]",
-          "strt_chrg": 1761456500000,
-          "plg_out_at": null,
-          "e_c": 3542.11,
-          "miles": 14.35,
-          "session_cost": null,
-          "auth_status": -1,
+          "plg_in_at": "2026-01-29T12:06:21.074Z[UTC]",
+          "strt_chrg": 1769688441763,
+          "plg_out_at": "2026-01-29T14:40:37.428Z[UTC]",
+          "e_c": 9867,
+          "miles": 20.38028,
+          "session_cost": 2.56,
+          "auth_status": 4,
           "auth_type": null,
           "auth_id": null,
-          "charge_level": 32
+          "charge_level": null
         },
         "connectors": [
           {
             "connectorId": 1,
-            "connectorStatusType": "CHARGING",
-            "connectorStatusInfo": "EVConnected",
+            "connectorStatusType": "AVAILABLE",
+            "connectorStatusInfo": "",
             "connectorStatusReason": "",
             "safeLimitState": 1,
             "dlbActive": false,
-            "pluggedIn": true
+            "pluggedIn": false
           }
         ]
       }
@@ -192,37 +229,114 @@ Recent cloud responses wrap the data in `meta`/`data` objects:
 Legacy responses may still return the flatter `evChargerData` shape.
 The `connectors[]` payload includes `dlbActive`, `safeLimitState`, and connector status fields.
 
+Observed field behavior:
+- `session_d` may still describe the most recent completed charge session even when `charging=false` and `pluggedIn=false`.
+- `sch_d.status=1` with `sch_d.info[].type="greencharging"` indicates an active green-charging policy window; `startTime` and `endTime` are Unix seconds.
+- `connectorStatusType="AVAILABLE"` can coexist with `connected=true`, meaning the charger is reachable but idle.
+- `smartEV.hasEVDetails` and top-level `isEVDetailsSet` are separate flags and can disagree in the same payload.
+
+Observed property values from the web capture:
+- `offGrid="ON_GRID"`, `mode=1`, `commissioned=1`
+- `connected=true`, `charging=false`, `pluggedIn=false`, `faulted=false`
+- `smartEV.hasToken=false`, `smartEV.hasEVDetails=false`, `isEVDetailsSet=true`
+- `sch_d.status=1`, `sch_d.info[].type="greencharging"`, `sch_d.info[].limit=0`
+- `session_d.auth_status=4`, `session_d.auth_type=null`, `session_d.auth_id=null`, `session_d.charge_level=null`
+- `connectors[].connectorId=1`, `connectors[].connectorStatusType="AVAILABLE"`, `connectors[].connectorStatusInfo=""`, `connectors[].connectorStatusReason=""`, `connectors[].safeLimitState=1`, `connectors[].dlbActive=false`
+
 ### 2.2 Extended Summary (Metadata)
 ```
 GET /service/evse_controller/api/v2/<site_id>/ev_chargers/summary?filter_retired=true
+GET /service/evse_controller/<site_id>/ev_chargers/summary
 GET /service/evse_controller/api/v2/<site_id>/ev_chargers/<sn>/summary
 ```
 Provides hardware/software versions, model names, operating voltage, IP addresses, and schedule information.
 The list endpoint returns a `data` array; the per-charger endpoint returns a single `data` object and includes `supportsUseBattery`
-to indicate whether the green-mode "Use Battery" toggle is supported.
+to indicate whether the green-mode "Use Battery" toggle is supported. The observed web capture used the non-`api/v2`
+site-summary alias and returned the same `meta`/`data`/`error` envelope shown below.
 
 ```json
 {
+  "meta": {
+    "serverTimeStamp": 1774677008657,
+    "rowCount": 1
+  },
   "data": [
     {
-      "serialNumber": "EV1234567890",
-      "displayName": "Sample Charger",
-      "modelName": "IQ-EVSE-SAMPLE",
+      "lastReportedAt": "2026-03-28T04:54:34.360Z[UTC]",
       "supportsUseBattery": true,
-      "maxCurrent": 32,
-      "chargeLevelDetails": { "min": "6", "max": "32", "granularity": "1" },
+      "chargeLevelDetails": {
+        "min": "6",
+        "max": "32",
+        "granularity": "1",
+        "defaultChargeLevel": "disabled"
+      },
+      "displayName": "IQ EV Charger_ABCD",
+      "timezone": "Region/City",
+      "warrantyDueDate": "2030-08-11T10:02:03.805264449Z[UTC]",
+      "isConnected": true,
+      "wifiConfig": "connectionStatus=0, wifiMode=, SSID=<redacted>, status=disconnected",
+      "hoControl": true,
+      "processorBoardVersion": "2.0.713.0",
+      "activeConnection": "ethernet",
+      "operatingVoltage": "230",
+      "defaultRoute": "interface=eth0, ip_address=192.0.2.1",
+      "wiringConfiguration": {
+        "L1": "L1",
+        "L2": "L2",
+        "L3": "L3",
+        "N": "N"
+      },
       "dlbEnabled": 1,
-      "networkConfig": "[...]",          // JSON or CSV-like string of interfaces
-      "lastReportedAt": "2025-01-15T12:34:56.000Z[UTC]",
-      "operatingVoltage": 240,
-      "firmwareVersion": "25.XX.Y.Z",
-      "processorBoardVersion": "A.B.C"
+      "systemVersion": "25.37.1.14",
+      "createdAt": "2025-08-11T10:02:03.805264449Z[UTC]",
+      "maxCurrent": 32,
+      "warrantyStartDate": "2025-08-11T10:02:03.805264449Z[UTC]",
+      "warrantyPeriod": 5,
+      "bootloaderVersion": "2024.04",
+      "gridType": 4,
+      "lifeTimeConsumption": 150657.53,
+      "hoControlScope": [],
+      "sku": "IQ-EVSE-EU-3032-XXXX-XXXX",
+      "firmwareVersion": "25.37.1.14",
+      "cellularConfig": "signalStrength=0, status=disconnected, network=, info=",
+      "applicationVersion": "25.37.1.5",
+      "reportingInterval": 300,
+      "serialNumber": "EV000000000000",
+      "commissioningStatus": 1,
+      "phaseMode": 3,
+      "gatewayConnectivityDetails": [
+        {
+          "gwSerialNum": "GW0000000000",
+          "gwConnStatus": 0,
+          "gwConnFailureReason": 0,
+          "lastConnTime": 1773917291326
+        }
+      ],
+      "rmaDetails": null,
+      "networkConfig": "[\n\"netmask=255.255.255.0,mac_addr=00:00:00:00:00:00,interface_name=eth0,connectionStatus=1,ipaddr=192.0.2.10,bootproto=dhcp,gateway=192.0.2.1\",\n\"netmask=,mac_addr=,interface_name=mlan0,connectionStatus=0,ipaddr=,bootproto=dhcp,gateway=\"\n]",
+      "breakerRating": 32,
+      "modelName": "IQ-EVSE-EU-3032",
+      "ratedCurrent": "32",
+      "isLocallyConnected": true,
+      "kernelVersion": "6.6.23-lts-next-gb2f1b3288874",
+      "siteId": 1234567,
+      "powerBoardVersion": "25.28.9.0",
+      "partNumber": "865-02030 09",
+      "isRetired": false,
+      "functionalValDetails": {
+        "lastUpdatedTimestamp": 1754917306774,
+        "state": 1
+      },
+      "skuScope": "GEN2_EU",
+      "status": "NORMAL",
+      "phaseCount": 3
     }
-  ]
+  ],
+  "error": {}
 }
 ```
 
-Example per-charger response (anonymized):
+Example per-charger response:
 ```json
 {
   "meta": {
@@ -297,13 +411,28 @@ Example per-charger response (anonymized):
 }
 ```
 
+Observed field behavior:
+- `meta.rowCount` is present on the list endpoint and reflects the number of chargers returned after filters such as `filter_retired=true`.
+- `networkConfig`, `wifiConfig`, `cellularConfig`, and `defaultRoute` are string-encoded diagnostics rather than nested JSON objects.
+- `gatewayConnectivityDetails[].lastConnTime` and `functionalValDetails.lastUpdatedTimestamp` are epoch milliseconds, while most other timestamps are ISO-8601 strings with `[UTC]`.
+- `lifeTimeConsumption` appears to be cumulative watt-hours.
+- `phaseMode`, `phaseCount`, `gridType`, and `wiringConfiguration` together describe electrical topology.
+
+Observed property values from the summary capture:
+- `supportsUseBattery=true`, `hoControl=true`, `dlbEnabled=1`, `isConnected=true`, `isLocallyConnected=true`, `isRetired=false`
+- `chargeLevelDetails.min="6"`, `chargeLevelDetails.max="32"`, `chargeLevelDetails.granularity="1"`, `chargeLevelDetails.defaultChargeLevel="disabled"`
+- `activeConnection="ethernet"`, `reportingInterval=300`, `status="NORMAL"`, `skuScope="GEN2_EU"`
+- `maxCurrent=32`, `breakerRating=32`, `ratedCurrent="32"`, `operatingVoltage="230"`
+- `commissioningStatus=1`, `phaseMode=3`, `phaseCount=3`, `gridType=4`, `functionalValDetails.state=1`
+- `gatewayConnectivityDetails[].gwConnStatus=0`, `gatewayConnectivityDetails[].gwConnFailureReason=0`, `rmaDetails=null`
+
 ### 2.2.1 Last Reported Timestamps
 ```
 GET /service/evse_controller/api/v2/<site_id>/ev_chargers/last_reported_at
 ```
 Returns a compact map of charger serial numbers to their latest report timestamp in epoch milliseconds.
 
-Example response (anonymized):
+Example response:
 ```json
 {
   "meta": {
@@ -323,7 +452,17 @@ GET /service/evse_management/fwDetails/<site_id>
 Returns site-scoped EV charger firmware rollout details as an array keyed by `serialNumber`.
 Unlike summary v2, the path variable is the site identifier, not the charger serial number.
 
-Example response (anonymized capture):
+Observed request fields:
+- Method: `GET`.
+- Path parameter `site_id`: numeric Enlighten site identifier in the URL path.
+- Query/body: none observed.
+- `Accept: */*`.
+- `Content-Type: application/json`.
+- `X-Requested-With: XMLHttpRequest`.
+- `Referer`: `/web/<site_id>/today/graph/hours?v=3.4.0?osv=1`.
+- Browser capture authenticated with the normal Enlighten session cookie jar; the observed `e-auth-token` header value was the literal string `null`.
+
+Example response:
 ```json
 [
   {
@@ -340,6 +479,11 @@ Example response (anonymized capture):
 ]
 ```
 
+Observed structure:
+- The response is a bare JSON array with no top-level `meta`, `data`, or `error` envelope.
+- Each array item represents one charger at the site and can be joined to runtime/summary payloads via `serialNumber`.
+- Timestamp fields use extended ISO-8601 strings with fractional seconds plus a bracketed zone suffix such as `Z[UTC]`.
+
 Observed fields:
 - `serialNumber`: charger serial number used to join the record to summary/runtime data.
 - `siteId`: numeric site identifier echoed by the service.
@@ -351,52 +495,95 @@ Observed fields:
 - `statusDetail`: optional additional upgrade-state detail; often `null`.
 - `isAutoOta`: whether automatic OTA behavior is enabled for the charger.
 
+Notes:
+- Observed: the captured browser request succeeded with session cookies even though `e-auth-token` was `null`.
+- Implementation: preserve the standard session headers for client behavior rather than treating the browser capture as proof that `e-auth-token` can be omitted generally.
+- The original trace contained live cookies, XSRF tokens, JWT-bearing cookie values with account identifiers, a real site ID, a real charger serial number, and a client-facing proxy address. Those values are intentionally replaced with placeholders here.
+
 ### 2.2.3 EV Feature Flags
 ```
 GET /service/evse_management/api/v1/config/feature-flags?site_id=<site_id>[&country=<country>]
 ```
 Returns site-wide and per-charger capability flags.
+Captured web requests include authenticated cookies, session tokens, user IDs, site IDs, and charger serials; redact those fields before sharing traces or committing samples.
 
-Example response (anonymized capture):
+Observed query parameters:
+- `site_id`: numeric site identifier.
+- `country`: optional ISO country code used by the web UI; observed value `DE`.
+
+Example response:
 ```json
 {
   "meta": {
-    "serverTimeStamp": "2026-03-08T09:40:02.917+00:00"
+    "serverTimeStamp": "2026-03-28T05:13:14.438+00:00"
   },
   "data": {
     "evse_charging_mode": true,
     "evse_launch_countries": true,
+    "EVSE-SERIAL-0001": {
+      "evse_charge_level_gen1": false,
+      "evse_ble_control": true,
+      "evse_enpki_support": true,
+      "evse_ctep_certification": false,
+      "dynamic_load_supported": true,
+      "evse_operating_voltage": false,
+      "phase_config_support": true,
+      "evse_charge_level_control": false,
+      "evse_authentication": true,
+      "new_connect_to_internet_flow": false,
+      "iqevse_itk_fw_upgrade_status": false,
+      "local_green_charging": false,
+      "evse_charging_modes_cancel_task": true,
+      "iqevse_rfid": true,
+      "na_gen2_add_devices": true,
+      "max_current_config_support": true,
+      "evse_network_settings": true,
+      "iqevse_meter_connection": false,
+      "evse_gateway_connectivity": true,
+      "evse_v2_livestream": false,
+      "plug_and_charge": false,
+      "evse_connect_to_internet_flow_cellular": false,
+      "evse_connector_lock": false,
+      "evse_wifi_recommendation": true,
+      "evse_ocpp_server_settings": true,
+      "rcd_breaker_confirmation": true
+    },
     "evse_charge_range_slider": false,
     "off_peak_schedule": true,
     "evse_phase_switching": true,
     "ev_charging": true,
+    "evse_beta_users": false,
+    "evse_prelogin_cta": false,
+    "default_off_peak_schedule": false,
+    "iqevse_smart_charging": false,
     "evse_tamper_detection": true,
-    "evse_storm_guard": false,
     "iqevse_usebatterynew": false,
-    "EVSE-SERIAL-0001": {
-      "evse_network_settings": true,
-      "evse_ble_control": true,
-      "evse_gateway_connectivity": true,
-      "dynamic_load_supported": true,
-      "evse_authentication": true,
-      "iqevse_rfid": true,
-      "evse_ocpp_server_settings": true,
-      "phase_config_support": true,
-      "max_current_config_support": true,
-      "plug_and_charge": false
-    }
+    "ev_charger_faqs": true,
+    "evse_storm_guard": false,
+    "evse_auto_local_connection": false,
+    "evse_activation_logs": true,
+    "evse_ev_integration": false
   },
   "error": {}
 }
 ```
 
 Observed structure:
-- Top-level booleans under `data` are site-wide capability gates.
-- Nested objects keyed by charger serial contain per-device flags.
+- Top-level booleans under `data` are site-wide capability gates that drive global EVSE UI availability.
+- Nested objects keyed by charger serial contain per-device capability flags. Replace the key with a placeholder such as `EVSE-SERIAL-0001` when documenting captures.
+- `meta.serverTimeStamp` is an ISO 8601 timestamp string in this endpoint, unlike some other EVSE endpoints that return epoch milliseconds.
 
-Observed flags worth preserving:
-- Site-level: `evse_charging_mode`, `evse_charge_range_slider`, `off_peak_schedule`, `evse_phase_switching`, `ev_charging`, `evse_tamper_detection`, `evse_storm_guard`, `iqevse_usebatterynew`.
-- Per-charger: `dynamic_load_supported`, `evse_authentication`, `iqevse_rfid`, `evse_ocpp_server_settings`, `phase_config_support`, `max_current_config_support`, `plug_and_charge`, `evse_network_settings`, `evse_gateway_connectivity`.
+Observed site-level flags:
+- `evse_charging_mode`, `evse_launch_countries`, `evse_charge_range_slider`, `off_peak_schedule`, `evse_phase_switching`, `ev_charging`
+- `evse_beta_users`, `evse_prelogin_cta`, `default_off_peak_schedule`, `iqevse_smart_charging`, `iqevse_usebatterynew`
+- `evse_tamper_detection`, `ev_charger_faqs`, `evse_storm_guard`, `evse_auto_local_connection`, `evse_activation_logs`, `evse_ev_integration`
+
+Observed per-charger flags:
+- Connectivity and setup: `evse_ble_control`, `evse_enpki_support`, `evse_network_settings`, `evse_gateway_connectivity`, `evse_connect_to_internet_flow_cellular`, `evse_wifi_recommendation`, `new_connect_to_internet_flow`
+- Electrical and load management: `dynamic_load_supported`, `phase_config_support`, `max_current_config_support`, `evse_operating_voltage`, `rcd_breaker_confirmation`
+- Charging controls: `evse_charge_level_gen1`, `evse_charge_level_control`, `evse_charging_modes_cancel_task`, `local_green_charging`, `plug_and_charge`
+- Identity and integrations: `evse_authentication`, `iqevse_rfid`, `evse_ocpp_server_settings`, `iqevse_meter_connection`, `evse_v2_livestream`, `evse_connector_lock`
+- Rollout and certification gates: `evse_ctep_certification`, `iqevse_itk_fw_upgrade_status`, `na_gen2_add_devices`
 
 ### 2.3 Start Live Stream
 ```
@@ -404,7 +591,7 @@ GET /service/evse_controller/<site_id>/ev_chargers/start_live_stream
 ```
 Initiates a short burst of rapid status updates.
 
-Example response (anonymized):
+Example response:
 ```json
 {
   "meta": {
@@ -442,12 +629,13 @@ Body: [
 ]
 Headers:
   Accept: application/json, text/javascript, */*; q=0.01
-  Authorization: Bearer <jwt>
   Cookie: ...; XSRF-TOKEN=<token>; ...
-  e-auth-token: <token>
+  e-auth-token: <token-or-null>
   X-Requested-With: XMLHttpRequest
 ```
 Fetches the current authentication requirements for charging sessions.
+The same endpoint also returns other charger configuration keys when requested in the body array.
+Observed from the Enlighten web UI as an `XMLHttpRequest` `POST`, with the requested config keys supplied in the JSON body rather than query parameters.
 
 Example response:
 ```json
@@ -456,13 +644,43 @@ Example response:
   "data": [
     {
       "key": "rfidSessionAuthentication",
-      "value": "disabled",
-      "reqValue": "disabled",
+      "value": null,
+      "reqValue": null,
       "status": 1
     },
     {
       "key": "sessionAuthentication",
       "value": null,
+      "reqValue": null,
+      "status": 1
+    }
+  ],
+  "error": {}
+}
+```
+
+Observed phase/default-charge read request:
+```json
+[
+  { "key": "DefaultChargeLevel" },
+  { "key": "phase_switch_config" }
+]
+```
+
+Observed response (anonymized):
+```json
+{
+  "meta": { "serverTimeStamp": 1760000000000, "rowCount": 2 },
+  "data": [
+    {
+      "key": "DefaultChargeLevel",
+      "value": null,
+      "reqValue": null,
+      "status": 1
+    },
+    {
+      "key": "phase_switch_config",
+      "value": "auto",
       "reqValue": null,
       "status": 1
     }
@@ -502,9 +720,13 @@ Disable request payload:
 
 Notes:
 - `sessionAuthentication` controls "Auth via App"; `rfidSessionAuthentication` controls RFID auth.
+- `phase_switch_config` appears to expose the charger's automatic phase-switching mode; the observed read value was `"auto"`.
+- `DefaultChargeLevel` was observed as `null`; the exact semantics remain unconfirmed and may indicate unset/disabled state.
 - When either setting is enabled, charging sessions require user authentication before starting.
 - Observed: read responses use `status=1`; update responses use `status=2`, with `value` reflecting the prior state and `reqValue` the desired state.
-- Observed: `sessionAuthentication` can return `null` when disabled or unset.
+- Observed: both `sessionAuthentication` and `rfidSessionAuthentication` can return `null` for both `value` and `reqValue`, which appears to represent a disabled or unset state.
+- Observed in one web capture: the request succeeded with session cookies plus XSRF cookies present, while `e-auth-token` was sent as `null` and no bearer token header was present. Treat the auth requirements here as UI-path dependent.
+- Privacy: real captures include site IDs, charger serial numbers, cookies, JWTs, names, and email addresses. Redact all such values when preserving examples.
 
 ### 2.6 Session History (Filter Criteria)
 ```
@@ -520,8 +742,9 @@ Headers:
 ```
 Returns the chargers available for session history lookups (IDs + display names).
 Notes:
-- `Authorization` uses the Auth MS JWT (from `/tokens` or the `enlighten_manager_token_production` cookie).
-- `e-auth-token` should match the JWT `session_id` claim; `username` should match the JWT `user_id` claim.
+- Implementation: the current client uses the stored access token first for session-history calls, then falls back to the manager-token cookie JWT.
+- Implementation: `e-auth-token` is derived from the JWT `session_id` claim rather than reusing the raw bearer token value.
+- Implementation: `username` is derived from the JWT `user_id` claim when present.
 - `requestid` is a UUID generated per request.
 
 ### 2.7 Session History
@@ -548,8 +771,9 @@ Headers:
 ```
 Returns a list of recent charging sessions for the requested charger. `startDate`/`endDate` are `DD-MM-YYYY` in the site's local timezone. The response indicates whether more pages are available via `hasMore`.
 Notes:
-- `Authorization` uses the Auth MS JWT (from `/tokens` or the `enlighten_manager_token_production` cookie).
-- `e-auth-token` should match the JWT `session_id` claim; `username` should match the JWT `user_id` claim.
+- Implementation: the current client uses the stored access token first for session-history calls, then falls back to the manager-token cookie JWT.
+- Implementation: `e-auth-token` is derived from the JWT `session_id` claim rather than reusing the raw bearer token value.
+- Implementation: `username` is derived from the JWT `user_id` claim when present.
 - `requestid` is a UUID generated per request.
 
 Example response:
@@ -612,8 +836,9 @@ Returns EV charger daily or lifetime energy keyed by charger serial.
 Notes:
 - The request parameter must be `site_id`. Requests using `siteId` were rejected by Enphase with `400 BAD_REQUEST` and the message `Required request parameter 'site_id' ... is not present`.
 - The daily endpoint also requires `start_date` in `YYYY-MM-DD`. Omitting it produced `400 BAD_REQUEST` with `Required request parameter 'start_date' ... is not present`.
-- `Authorization` uses the Auth MS JWT (from `/tokens` or the `enlighten_manager_token_production` cookie).
-- `e-auth-token` should match the JWT `session_id` claim; `username` should match the JWT `user_id` claim when present.
+- The current client uses a bearer token from the stored access token when available, otherwise from the `enlighten_manager_token_production` cookie.
+- The current client does not reuse the raw bearer token as `e-auth-token` here. Instead it decodes the JWT locally and sends the JWT `session_id` claim as `e-auth-token` when present.
+- `username` should match the JWT `user_id` claim when present.
 - `requestId` / `requestid` is a UUID generated per request.
 
 Example daily request:
@@ -625,6 +850,33 @@ Example lifetime request:
 ```
 GET /service/timeseries/evse/timeseries/lifetime_energy?site_id=1234567&source=evse&requestId=<uuid>&username=2999024
 ```
+
+Observed lifetime response:
+```json
+{
+  "iqevc": [11882.44, 17529.02, 0, 0, 0, "..."],
+  "system_id": 1234567,
+  "start_date": "2025-08-11",
+  "last_report_date": 1774674802,
+  "update_pending": false,
+  "charger_iqevc": {
+    "2025": {
+      "EV000000000000": 116300.14
+    },
+    "2026": {
+      "EV000000000000": 34357.39
+    }
+  }
+}
+```
+
+Observed response behavior:
+- The lifetime endpoint returns a flat JSON object rather than a `meta`/`data` envelope.
+- `iqevc` is a dense energy-bucket array for the site-level EVSE stream; zero-valued buckets are preserved and should not be dropped.
+- `charger_iqevc` is nested by calendar year and then charger UUID/serial, allowing yearly per-charger totals to coexist with the site-level series.
+- `start_date` is the earliest bucket date in the returned history and `last_report_date` is an epoch-seconds cursor for the most recent charger report.
+- `update_pending` was observed as `false`.
+- The observed web capture succeeded with the simpler URL variant `?site_id=<site_id>` and no `Authorization`, `requestId`, or `username` headers; `e-auth-token` was the literal string `null`. Treat that as a web-session variant, not proof that non-browser clients can omit the documented auth/session headers.
 
 ### 2.8 Lifetime Energy (time-series buckets)
 ```
@@ -667,6 +919,134 @@ Notes:
 - Arrays are long; empty arrays imply the site lacks that flow type (for example `heatpump`).
 - When present, `evse` values report charging energy attributed to the EVSE.
 
+### 2.8.1 Site Today Snapshot (Quarter-Hour Energy + Battery Context)
+```
+GET /pv/systems/<site_id>/today
+Headers:
+  Accept: */*
+  Cookie: <authenticated Enlighten session cookies>
+  X-Requested-With: XMLHttpRequest
+```
+Returns the current-day site-energy view used by Enlighten, including quarter-hour arrays, totals, battery context, and verbose diagnostic/logger payloads.
+
+Example response shape:
+```json
+{
+  "system_id": 1234567,
+  "siteStatus": "normal",
+  "pending": null,
+  "next_report": null,
+  "start_date": "2026-03-28",
+  "end_date": "2026-03-28",
+  "stats": [
+    {
+      "grid_changes": {},
+      "production": [0, 0, 0, "..."],
+      "consumption": [93, 93, 210, 372, "..."],
+      "import": [93, 93, 210, "..."],
+      "export": [0, 0, 0, "..."],
+      "charge": [0, 0, 0, "..."],
+      "discharge": [0, 0, 0, "..."],
+      "soc": [5, 5, 5, "..."],
+      "generator": [0, 0, 0, "..."],
+      "grid_import": [93, 93, 210, "..."],
+      "solar_home": [0, 0, 0, "..."],
+      "solar_battery": [0, 0, 0, "..."],
+      "solar_grid": [0, 0, 0, "..."],
+      "generator_home": [0, 0, 0, "..."],
+      "generator_battery": [0, 0, 0, "..."],
+      "generator_grid": [0, 0, 0, "..."],
+      "battery_home": [0, 0, 0, "..."],
+      "battery_grid": [0, 0, 0, "..."],
+      "grid_battery": [0, 0, 0, "..."],
+      "grid_home": [93, 93, 210, "..."],
+      "start_time": 1774652400,
+      "interval_length": 900,
+      "totals": {
+        "production": 0,
+        "consumption": 3957,
+        "import": 1911,
+        "export": 44,
+        "charge": 71,
+        "discharge": 2157,
+        "soc": 360,
+        "generator": 0,
+        "grid_import": 6728400,
+        "solar_home": 0,
+        "solar_battery": 0,
+        "solar_grid": 44,
+        "generator_home": 0,
+        "generator_battery": 0,
+        "generator_grid": 0,
+        "battery_home": 2139,
+        "battery_grid": 18,
+        "grid_battery": 71,
+        "grid_home": 1861
+      },
+      "evse": [0, 0, 0, "..."],
+      "heatpump": [1, 2, 1, "..."],
+      "water_heater": [0, 0, 0, "..."]
+    }
+  ],
+  "isExportRate": true,
+  "isImportRate": true,
+  "statusDetails": {
+    "reason": null,
+    "statusSeverity": "warning",
+    "errorCount": 0,
+    "totalCount": 24,
+    "substatusApplicable": false
+  },
+  "battery_details": {
+    "aggregate_soc": 5
+  },
+  "connectionDetails": [
+    {
+      "cellular": false,
+      "wifi": null,
+      "ethernet": true,
+      "interface_ip": {
+        "wifi": null,
+        "ethernet": "192.0.2.10"
+      }
+    }
+  ],
+  "batteryConfig": {
+    "battery_backup_percentage": 5,
+    "buyback_export_plan": "",
+    "charge_from_grid": false,
+    "env_storage_settings": {
+      "GW0000000000": {
+        "soc": 5,
+        "cfg": "NOT_ALLOWED",
+        "vls": 5,
+        "src": "ENL",
+        "configState": "COMPLETED"
+      }
+    },
+    "grid_mode_settings": {
+      "battery_grid_mode": 3
+    },
+    "usage": "self-consumption",
+    "very_low_soc": 5
+  },
+  "system": {
+    "connection_type": "ethernet",
+    "statusCode": "normal"
+  },
+  "loggers": ["<redacted>"],
+  "update_pending": false,
+  "last_report_date": 1774674802
+}
+```
+
+Observed structure:
+- `stats[0]` contains 96 quarter-hour buckets (`interval_length=900`) plus a `totals` object using the same metric names.
+- The payload co-locates energy-flow arrays, battery state, connection details, and internal logging strings in one response.
+- `heatpump` can be populated even when `production` and `evse` are all zero for the same day.
+- `siteStatus="normal"` coexisted with `statusDetails.statusSeverity="warning"` in the observed capture.
+- `batteryConfig` mirrors several BatteryConfig-service concepts (`usage`, backup percentage, grid-mode settings, storm state) but adds internal class/ID fields and gateway-serial keyed maps.
+
 ### 2.B Site-Level Energy, Inventory, and Events
 
 ### 2.9 Device Inventory (Site Hardware Cards)
@@ -680,7 +1060,7 @@ Headers:
 ```
 Returns grouped device inventory for the site (Gateway, batteries, system controller, relays, meters, EV charger, etc.).
 
-Example response shape (anonymized):
+Example response shape:
 ```json
 {
   "result": [
@@ -695,7 +1075,9 @@ Example response shape (anonymized):
           "status": "normal",
           "statusText": "Normal",
           "ip": "192.0.2.10",
+          "ap_mode": true,
           "envoy_sw_version": "D8.X.XXXX",
+          "supportsEntrez": true,
           "last_report": 1770000000,
           "show_connection_details": true,
           "warranty_end_date": "2030-09-18"
@@ -706,11 +1088,12 @@ Example response shape (anonymized):
       "type": "encharge",
       "devices": [
         {
-          "name": "IQ Battery 5P",
+          "name": "IQ Battery 5P FlexPhase",
           "serial_number": "BT0000000001",
-          "sku_id": "B05-T02-ROW00-1-2",
+          "sku_id": "IQBATTERY-5P-3P-INT",
           "channel_type": "IQ Battery",
           "status": "normal",
+          "statusText": "Normal",
           "last_report": 1770000010,
           "sw_version": "522-00002-01-vX.Y.Z_rel/31.44",
           "warranty_end_date": "2040-09-18"
@@ -721,11 +1104,12 @@ Example response shape (anonymized):
       "type": "enpower",
       "devices": [
         {
-          "name": "IQ System Controller 3",
+          "name": "IQ System Controller 3 INT",
           "serial_number": "SC0000000000",
           "sku_id": "SC100G-M000ROW",
           "channel_type": "IQ System Controller",
           "status": "normal",
+          "statusText": "Normal",
           "last_report": 1770000020,
           "sw_version": "522-00003-01-vX.Y.Z_rel/31.44",
           "warranty_end_date": "2035-09-18"
@@ -771,7 +1155,13 @@ Additional observed buckets (anonymized excerpt):
       "type": "hemsDevices",
       "devices": [
         {
-          "gateway": [{ "device-type": "IQ_ENERGY_ROUTER", "device-uid": "<site_id>_IQ_ENERGY_ROUTER_1" }],
+          "gateway": [
+            {
+              "device-type": "IQ_ENERGY_ROUTER",
+              "device-uid": "<site_id>_IQ_ENERGY_ROUTER_1",
+              "ip-address": "192.0.2.11"
+            }
+          ],
           "heat-pump": [{ "device-type": "HEAT_PUMP", "device-uid": "<site_id>_HEAT_PUMP_1" }],
           "evse": [],
           "water-heater": []
@@ -786,8 +1176,11 @@ Observed structure:
 - `result[]` is a mixed array containing typed buckets (`{type, devices}`) and metadata objects (for example `curr_date_site`).
 - Each bucket's `type` identifies the device family; `devices[]` may be empty.
 - Common device fields: `name`, `serial_number`, `sku_id`, `status`, `statusText`, `last_report`.
-- Optional fields vary by type (`ip`, `connected`, `envoy_sw_version`, `channel_type`, `sw_version`, `warranty_end_date`, `load_name`, `load_type`, etc.).
+- Observed `type` values include `envoy`, `storage`, `q_relay`, `meter`, `encharge`, `enpower`, `generator`, `wirelessRangeExtender`, `dryContactLoads`, `stringInverters`, `iqCollars`, and `hemsDevices`.
+- Optional fields vary by type (`ip`, `ap_mode`, `connected`, `supportsEntrez`, `envoy_sw_version`, `channel_type`, `sw_version`, `warranty_end_date`, `load_name`, `load_type`, etc.).
 - `channel_type` labels may be localized by site locale (for example French meter labels).
+- Meter examples observed both production and consumption labels via synthetic serial suffixes such as `EIM1` and `EIM2`.
+- `dryContactLoads` entries may expose user-assigned names such as garage/PV load labels.
 - Some sites include a nested `type: "hemsDevices"` bucket in `/devices.json`, reusing the hierarchical HEMS shape documented in `2.17`.
 
 ### 2.9.1 Filtered Site-Device Inventory
@@ -801,7 +1194,7 @@ Headers:
 ```
 Returns a filtered device list for the system dashboard and device-management views. The request body carries the site identifier plus device-family filters and requested extra fields.
 
-Example request body (anonymized capture):
+Example request body:
 ```json
 {
   "site_id": "1234567",
@@ -814,7 +1207,7 @@ Example request body (anonymized capture):
 }
 ```
 
-Example response (anonymized capture):
+Example response:
 ```json
 {
   "type": "device-details",
@@ -847,7 +1240,7 @@ GET /app-api/<site_id>/show_livestream
 ```
 Returns booleans indicating live site status and live vitals availability.
 
-Example response (anonymized capture):
+Example response:
 ```json
 {
   "live_status": true,
@@ -878,7 +1271,7 @@ GET /app-api/<site_id>/get_latest_power
 ```
 Returns the latest observed site power sample.
 
-Example response (anonymized capture):
+Example response:
 ```json
 {
   "latest_power": {
@@ -898,8 +1291,142 @@ Observed fields:
 
 Notes:
 - Requires the standard authenticated Enlighten session headers (`e-auth-token` plus cookies).
+- The current implementation may also attach `Authorization: Bearer <token>` to some dashboard-family GETs when a usable bearer is available, even though browser captures succeeded with cookies alone.
 - The payload is nested under `latest_power`; treat a missing or non-numeric `value` as no sample rather than coercing to `0`.
 - Observed timestamps are epoch seconds rather than milliseconds.
+- The observed capture returned `value=-30`, confirming the field can go negative. Preserve negative samples rather than clamping to `0`; they likely represent net import or reverse power flow.
+
+### 2.9.3.a Site Bootstrap Payload
+```
+GET /app-api/<site_id>/data.json?app=1&device_status=non_retired&is_mobile=0
+```
+Returns the site bootstrap payload used by the mobile/web app shell. It includes site paths, locale/timezone, and sanitized user/owner metadata.
+
+Example response excerpt (anonymized):
+```json
+{
+  "app": {
+    "selector": "app",
+    "userId": 4,
+    "user": {
+      "id": 4,
+      "first_name": "<redacted>",
+      "last_name": "<redacted>",
+      "email": "<redacted>",
+      "phone": "<redacted>",
+      "isHost": false,
+      "country": "PT",
+      "isInstaller": false,
+      "hasConsumptionDataAccess": true,
+      "isAdmin": false
+    },
+    "owner": {
+      "id": 4,
+      "first_name": "<redacted>",
+      "last_name": "<redacted>"
+    },
+    "ownerOrHostMaskedEmail": "m**************<redacted>",
+    "timezone": "Europe/Lisbon",
+    "locale": "en",
+    "weatherDisabled": false,
+    "tariff": null,
+    "basePath": "/pv/systems/<site_id>",
+    "systemPath": "/pv/systems/<site_id>",
+    "showNewView": true,
+    "update_pending": false
+  }
+}
+```
+
+Observed notes:
+- Query parameters observed in the HAR were `app=1`, `device_status=non_retired`, and `is_mobile=0`.
+- Real captures contain personal data, support URLs, authenticity tokens, and signed links; those must be redacted before sharing.
+- This appears to be an app bootstrap/config payload rather than a stable telemetry endpoint.
+
+### 2.9.3.b Site Currency Conversion Settings
+```
+GET /app-api/<site_id>/get_currency_conversion.json
+```
+Returns currency-conversion display settings for the site dashboard.
+
+Example response:
+```json
+{
+  "site_id": 5,
+  "currency_conversion": {
+    "show_currency_conversion": true,
+    "value_per_kwh": "0.25",
+    "currency_unit": "EUR",
+    "currency_symbol": "€"
+  }
+}
+```
+
+Observed notes:
+- `value_per_kwh` was observed as a string rather than a numeric JSON value.
+- `currency_symbol` is display-oriented text and should not be interpreted as a normalized ISO code.
+
+### 2.9.3.c Requested Battery Usage Hint
+```
+GET /app-api/<site_id>/get_requested_battery_usage
+```
+Returns a battery-usage hint consumed by the site UI.
+
+Example response:
+```json
+{
+  "requestedBatteryUsage": null
+}
+```
+
+Observed notes:
+- The only observed value so far is `null`.
+- Semantics remain unclear; preserve future non-null values verbatim until more captures exist.
+
+### 2.9.3.d Site Performance Widget Flags
+```
+GET /app-api/<site_id>/performance_widgets
+```
+Returns booleans controlling which site-performance widgets the UI should render.
+
+Example response:
+```json
+{
+  "show_energy_performance": true,
+  "show_environmental_impact": true,
+  "show_consumption_offset": true,
+  "show_currency_conversion": true,
+  "site_id": 5
+}
+```
+
+### 2.9.3.e PowerMatch UI Flags
+```
+GET /app-api/<site_id>/powermatch_details
+```
+Returns lightweight PowerMatch visibility/state flags.
+
+Example response:
+```json
+{
+  "enabled": true,
+  "show": true
+}
+```
+
+Observed notes:
+- The HAR does not establish backend semantics for `enabled` versus `show`; document them as UI flags only until more evidence exists.
+
+### 2.9.3.f Legacy Site Tariff Flags
+```
+GET /app-api/<site_id>/tariff.json?country=<country>
+```
+Returns tariff-related site configuration for the legacy app path.
+
+Observed notes:
+- The HAR observed `country=us`.
+- The response body was not captured, so only the endpoint shape and query parameter are documented here.
+- This appears to be separate from the newer tariff microservice endpoint documented in `2.9.8.a`.
 
 ### 2.9.4 System Dashboard Summary Flags
 ```
@@ -939,7 +1466,8 @@ Observed structure:
 - `currency_*`, `geo`, and `country_code` are region-dependent.
 
 Notes:
-- The captured browser request succeeded with authenticated session cookies and did not include an `e-auth-token` header. Whether non-browser clients can omit `e-auth-token` for this endpoint remains unverified.
+- Observed: the captured browser request succeeded with authenticated session cookies and did not include an `e-auth-token` header.
+- The current implementation groups this route with other dashboard reads and may add `Authorization: Bearer <token>` when a bearer can be derived from cookies or stored auth state.
 - The original trace contained live cookies, a site ID, account identifiers, and a client-facing IP address; those values are intentionally replaced with placeholders in this document.
 
 ### 2.9.4.a Activation Checklist
@@ -1333,6 +1861,7 @@ Observed structure:
 - `storage_setpoint`, `pv_setpoint`, and `reserved_soc` are integer tuning values. `storage_setpoint` has been observed as both positive and negative; semantics are still unclear.
 - `items[]` contains dashboard shortcut labels and fully qualified site URLs for other Enlighten surfaces.
 - Observed request auth was session-cookie based from the dashboard web app; no explicit `e-auth-token` header was present in the captured request.
+- The current implementation uses the same dashboard-read header builder for this family and may attach `Authorization: Bearer <token>` opportunistically.
 
 ### 2.9.5.a System Dashboard Range Testing
 ```
@@ -1751,6 +2280,138 @@ Observed structure:
 - `modems` expose provisioning state (`status`, `plan_end`, `part_number_with_sku`) instead of the gateway-style network payload.
 - These endpoints expose sensitive infrastructure details such as IP addresses, MAC-derived identifiers, and direct dashboard links; redact aggressively before sharing traces.
 
+### 2.9.8.a Site Tariff Configuration
+```
+GET /service/tariff/tariff-ms/systems/<site_id>/tariff?include-site-details=true
+Headers:
+  Accept: application/json, text/javascript, */*; q=0.01
+  Authorization: Bearer <jwt>
+  Cookie: <authenticated Enlighten session cookies>
+  e-auth-token: <session_id>
+  X-Requested-With: XMLHttpRequest
+```
+Returns the tariff profile used for site cost calculations and tariff-aware battery / EV charging UI flows.
+
+Example response (anonymized; representative values only):
+```json
+{
+  "site_id": 1234567,
+  "country": "XX",
+  "currency": "$",
+  "zipcode": "9999",
+  "hasAcb": false,
+  "chargeFromGrid": true,
+  "chargeBeginTime": 120,
+  "chargeEndTime": 300,
+  "showBatteryConfig": true,
+  "hideChargeFromGrid": true,
+  "supports_mqtt": true,
+  "calibrationProgress": false,
+  "purchase": {
+    "typeKind": "single",
+    "typeId": "tou",
+    "hasNetMetering": false,
+    "source": "manual",
+    "seasons": [
+      {
+        "id": "default",
+        "startMonth": "1",
+        "endMonth": "12",
+        "days": [
+          {
+            "id": "week",
+            "days": [1, 2, 3, 4, 5, 6, 7],
+            "periods": [
+              {
+                "id": "off-peak",
+                "startTime": "",
+                "endTime": "",
+                "rate": "0.18",
+                "type": "off-peak",
+                "rateComponents": []
+              },
+              {
+                "id": "peak-1",
+                "startTime": "840",
+                "endTime": "1260",
+                "rate": "0.31",
+                "type": "peak",
+                "rateComponents": []
+              }
+            ],
+            "updatedValue": "",
+            "must_charge_start": "0",
+            "must_charge_duration": "0",
+            "must_charge_mode": "CP"
+          }
+        ]
+      }
+    ]
+  },
+  "buyback": {
+    "typeKind": "single",
+    "typeId": "tou",
+    "source": "netFit",
+    "seasons": [
+      {
+        "id": "default",
+        "startMonth": "1",
+        "endMonth": "12",
+        "days": [
+          {
+            "id": "week",
+            "days": [1, 2, 3, 4, 5, 6, 7],
+            "periods": [
+              {
+                "id": "off-peak",
+                "startTime": "",
+                "endTime": "",
+                "rate": "0.02",
+                "type": "off-peak",
+                "rateComponents": []
+              },
+              {
+                "id": "peak-1",
+                "startTime": "960",
+                "endTime": "1320",
+                "rate": "0.06",
+                "type": "peak",
+                "rateComponents": []
+              }
+            ],
+            "updatedValue": ""
+          }
+        ]
+      }
+    ],
+    "exportPlan": "netFit"
+  },
+  "nemVersion": "",
+  "installDate": "2024-01-15",
+  "showDTQuestion": false,
+  "dtCustomChargeEnabled": true
+}
+```
+
+Observed request fields:
+- Path parameter `site_id`: numeric site identifier embedded in the `/systems/<site_id>/...` path.
+- Query parameter `include-site-details`: observed as `true`; when set, the response includes top-level site metadata such as `country`, `currency`, `zipcode`, `installDate`, and battery-related capability flags.
+
+Observed response structure:
+- The response is a flat JSON object with no `data` / `meta` wrapper.
+- `purchase` describes import tariffs and `buyback` describes export compensation. Both use the same nested `seasons[] -> days[] -> periods[]` shape.
+- `periods[].startTime` and `periods[].endTime` are stringified minutes-after-midnight values (for example `"840"` = 14:00 local time). Empty strings were observed for all-day/default periods.
+- `periods[].rate` is returned as a string, not a numeric JSON value.
+- `days[].days` uses numeric weekday values; the capture showed `[1, 2, 3, 4, 5, 6, 7]` for an every-day schedule.
+- `purchase.days[].must_charge_start`, `must_charge_duration`, and `must_charge_mode` appear to be EV/battery charge-policy hints attached to the import tariff definition.
+- Top-level `chargeBeginTime` / `chargeEndTime` are integer minutes after midnight and align with the charge-from-grid window exposed by the BatteryConfig APIs.
+- Top-level flags such as `showBatteryConfig`, `hideChargeFromGrid`, `supports_mqtt`, `calibrationProgress`, and `dtCustomChargeEnabled` appear to gate related UI behavior.
+
+Notes:
+- The observed browser request included live bearer tokens, cookies, site identifiers, postcode data, and account-linked metadata. Those values are intentionally replaced here with placeholders or representative examples.
+- `Authorization: Bearer <jwt>` was present in the capture, unlike many read-only site endpoints that rely on cookies plus `e-auth-token` alone.
+- `source` values under `purchase` / `buyback` are backend-origin labels (`manual`, `netFit` in the capture) and should be preserved verbatim until more variants are observed.
+
 ### 2.10 Homeowner Events History
 ```
 GET /service/events-platform-service/v1.0/<site_id>/events/homeowner?next=<cursor>&page_size=<n>&locale=<locale>
@@ -2081,6 +2742,16 @@ Observed structure:
 - `inverters[]` card fields include model (`name`), array grouping (`array_name`), serial, firmware (`fw1`/`fw2`), and warranty date.
 - Status rollups are provided as counters (`error_count`, `warning_count`, `normal_count`) plus `not_reporting`.
 - `last_report` is epoch seconds.
+- The observed capture contained only `total`, `not_reporting`, and `inverters`; the aggregate `*_count` fields were absent, so clients should treat them as optional.
+
+Observed property values from the capture:
+- `name`: `IQ8AC`, `IQ8HC`
+- `array_name`: localized free-form roof/array labels were observed; redact exact labels in published captures
+- `status` / `statusText`: `normal` / `Normal`
+- `sku_id`: `IQ8AC-72-M-INT`, `IQ8HC-72-M-INT`
+- `part_num`: `800-01395-r03`, `800-01391-r03`
+- `fw1`: `521-00005-r06-v08.13.01`
+- `fw2`: `549-00071-r01-v08.13.01`, `549-00047-r01-v08.13.01`
 
 ### 2.14 Inverter Production by Date Range
 ```
@@ -2169,6 +2840,127 @@ Observed structure:
 - Each entry includes `serialNum` and `deviceId`, allowing deterministic joins to `/app-api/<site_id>/inverters.json`.
 - Payload may include non-microinverter device types on mixed systems (for example battery PCU entries); filter by serial/type when building microinverter entities.
 
+Observed property values from the capture:
+- `statusCode` / `status`: `normal` / `Normal`
+- `emu_version`: `8.3.5167`
+- `show_sig_str`: `true`
+- `type`: `IQ8AC`, `IQ8HC`
+- `issi.level`: `0`; observed `issi.sig_str` values included `52`, `54`, `64`
+- `rssi.level`: `4`; observed `rssi.sig_str` values included `94`, `96`
+
+### 2.15.1 Site Array Layout
+```
+GET /systems/<site_id>/site_array_layout_x
+Headers:
+  Accept: application/json, text/javascript, */*; q=0.01
+  Cookie: <authenticated Enlighten session cookies>
+  X-Requested-With: XMLHttpRequest
+```
+Returns the microinverter-layout geometry used by the Enlighten "Arrays" / Jellyfish view.
+
+Example response shape:
+```json
+{
+  "system_id": 1234567,
+  "rotation": 0,
+  "dimensions": {
+    "x_min": 31,
+    "x_max": 1031,
+    "y_min": 1175,
+    "y_max": 1776
+  },
+  "arrays": [
+    {
+      "array_id": 9000001,
+      "label": "Array A",
+      "x": 531,
+      "y": 1475,
+      "azimuth": 180,
+      "modules": [
+        {
+          "module_id": 9100001,
+          "rotation": 0,
+          "x": 450,
+          "y": 201,
+          "inverter": {
+            "inverter_id": 9200001,
+            "serial_num": "12XXXXXXXXXX"
+          }
+        }
+      ]
+    }
+  ],
+  "haiku": "<display_text>",
+  "has_iq8d": false
+}
+```
+
+Observed structure:
+- `dimensions` defines the canvas bounds for the site layout.
+- `arrays[]` carries array-level position/orientation metadata plus `modules[]`.
+- Each module record includes both layout coordinates and the joined inverter reference (`inverter_id`, `serial_num`).
+- The observed capture exposed one array with 24 modules, `rotation=0`, `azimuth=180`, and `has_iq8d=false`.
+- `haiku` is decorative display text rather than telemetry.
+
+### 2.15.2 Jellyfish Initializer (HTML/JS Bootstrap)
+```
+GET /systems/<site_id>/jellyfish_initializer?range=<range>&view=<view>
+Headers:
+  Accept: text/html, */*; q=0.01
+  Cookie: <authenticated Enlighten session cookies>
+  X-Requested-With: XMLHttpRequest
+```
+Returns an HTML/JavaScript bootstrap snippet rather than JSON. The page initializes the client-side `JellyfishController` with endpoint paths, time ranges, localization strings, and view flags.
+
+Observed bootstrap fragment:
+```javascript
+new e.JellyfishController({
+  mode: "standard",
+  ab_gating: true,
+  dataMode: "inverter",
+  seeModuleData: true,
+  metered_view: true,
+  view: "energy",
+  alarms: "subStatusFlag",
+  systemId: 1234567,
+  energy: {
+    sitePath: "/systems/1234567/energy",
+    inverterPath: "/systems/1234567/inverter_data_x/energy.json",
+    startDate: "2026-03-28",
+    endDate: "2026-03-28"
+  },
+  power: {
+    sitePath: "/systems/1234567/power_time_series?all_production_sources=true",
+    inverterPath: "/systems/1234567/inverter_data_x/time_series.json",
+    startDate: "2026-03-22",
+    endDate: "2026-03-28"
+  },
+  acVoltage: {
+    inverterPath: "/systems/1234567/inverter_data_x/time_series.json?stat=ACV"
+  },
+  acFrequency: {
+    inverterPath: "/systems/1234567/inverter_data_x/time_series.json?stat=ACHZ"
+  },
+  dcVoltage: {
+    inverterPath: "/systems/1234567/inverter_data_x/time_series.json?stat=DCV"
+  },
+  dcCurrent: {
+    inverterPath: "/systems/1234567/inverter_data_x/time_series.json?stat=DCA"
+  },
+  temperature: {
+    inverterPath: "/systems/1234567/inverter_data_x/time_series.json?stat=TMPI"
+  },
+  statusPath: "/systems/1234567/inverter_status_x.json",
+  layout: "/systems/1234567/site_array_layout_x",
+  timezone: "Region/City"
+});
+```
+
+Observed behavior:
+- The response is an executable HTML fragment intended for same-origin browser use, not a stable public JSON API.
+- The initializer advertises the related microinverter endpoints and the stat query names `ACV`, `ACHZ`, `DCV`, `DCA`, and `TMPI`.
+- The observed capture used `range=today` and `view=energy_production`; the exported browser text showed `amp;view` in the query-parameter dump, which is an HTML-escaping artifact rather than a separate API parameter.
+
 ### 2.E Site Battery Runtime Status
 
 ### 2.16 Battery Status (Site Battery Card)
@@ -2176,11 +2968,12 @@ Observed structure:
 GET /pv/settings/<site_id>/battery_status.json
 Headers:
   Accept: */*
-  Cookie: ...; XSRF-TOKEN=<token>; ...   # authenticated Enlighten web session cookies
-  e-auth-token: <token>
+  Cookie: <authenticated Enlighten web session cookies>
+  e-auth-token: <session token>
   X-Requested-With: XMLHttpRequest
 ```
 Returns the battery card payload used in Enlighten web/app for site-level and per-battery SoC, power, and status details.
+The raw web capture also included live cookies, XSRF tokens, a request ID, and browser metadata; those are omitted here because they are account-specific and not required to describe the schema.
 
 Example response (anonymized):
 ```json
@@ -2223,8 +3016,8 @@ Example response (anonymized):
       "cycle_count": 115,
       "battery_mode": "Self-Consumption",
       "rated_power": 3840,
-      "battery_phase_count": 1,
-      "is_flex_phase": false,
+      "battery_phase_count": 3,
+      "is_flex_phase": true,
       "battery_soh": "100%"
     },
     {
@@ -2252,8 +3045,8 @@ Example response (anonymized):
       "cycle_count": 115,
       "battery_mode": "Self-Consumption",
       "rated_power": 3840,
-      "battery_phase_count": 1,
-      "is_flex_phase": false,
+      "battery_phase_count": 3,
+      "is_flex_phase": true,
       "battery_soh": "100%"
     }
   ]
@@ -2261,11 +3054,15 @@ Example response (anonymized):
 ```
 Observed structure:
 - Top-level metrics summarize combined battery behavior (`current_charge`, energy/power totals, microinverter counts).
+- `show_battery_banner` is a UI hint flag; observed value so far: `false`.
 - `storages[]` contains one object per battery with SoC, power, status, reporting timestamp, and event/error metadata.
-- `excluded=true` marks batteries excluded from active fleet calculations; included/excluded counters are exposed at the top level.
+- `excluded` has been observed as `false`; `true` is still the documented exclusion indicator when a battery is omitted from active fleet calculations.
 - Percentage fields (`current_charge`, `battery_soh`) are string percentages in observed payloads.
-- Status appears as normalized code (`status`, for example `normal`) plus a display label (`statusText`, for example `Normal`).
-- `led_status` is the raw battery LED/runtime status code. The integration currently interprets `12` as charging, `13` as discharging, `14` as idle, and `17` as idle; any other value is treated as unknown runtime state.
+- Status appears as normalized code (`status`) plus a display label (`statusText`); observed pair so far: `normal` / `Normal`.
+- `battery_mode` is a display string; observed value so far: `Self-Consumption`.
+- `battery_phase_count` and `is_flex_phase` vary by hardware/site topology; observed combinations so far: `1` / `false` and `3` / `true`.
+- `led_status` is the raw battery LED/runtime status code. The integration currently interprets `12` as charging, `13` as discharging, `14` as idle, `15` as idle, and `17` as idle; any other value is treated as unknown runtime state.
+- `led_status` should be interpreted alongside `status`/`statusText`; observed values in captures so far: `12` and `17`.
 
 Observed battery LED legend:
 - Rapidly Flashing Yellow: Starting up / establishing communications
@@ -2281,101 +3078,135 @@ Observed battery LED legend:
 
 ### 2.F HEMS (IQ Energy Router / Heat Pump Monitoring)
 
-The endpoints below are read-oriented HEMS/IQ Energy Router APIs observed in Enlighten web captures for sites with paired router + heat-pump accessories.
+The endpoints below are read-oriented HEMS/IQ Energy Router APIs observed in Enlighten web and mobile captures for sites with paired router + heat-pump accessories.
+
+Implementation note:
+- The current client treats HEMS as a bearer-preferred family. It builds requests with bearer auth first, then adds shared Enlighten headers/cookies plus `requestId` and `username` when a JWT-derived user id is available.
 
 ### 2.17 HEMS Device Inventory (Router + Heat Pump Stack)
 ```
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices
+GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices?include-retired=true
+GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices?refreshData=false
 Headers:
   Accept: application/json
-  Cookie: ...; XSRF-TOKEN=<token>; ...
+  Authorization: <jwt> or Bearer <jwt>
+  Cookie: ...; XSRF-TOKEN=<token>; ...    # optional in web capture
   Origin: https://enlighten.enphaseenergy.com
+  username: <user_id>                     # observed in Bearer-token variant
+  requestId: <uuid>                       # observed in Bearer-token variant
 ```
 Returns grouped HEMS devices, including IQ Energy Router and connected heat-pump ecosystem devices.
 
 Example response shape (anonymized):
 ```json
 {
-  "status": "success",
-  "result": {
-    "devices": [
-      {
-        "gateway": [
-          {
-            "name": "IQ Energy Router_1",
-            "device-type": "IQ_ENERGY_ROUTER",
-            "device-uid": "<site_id>_IQ_ENERGY_ROUTER_1",
-            "uid": "ROUTER-UID-001",
-            "make": "RouterVendor",
-            "model": "RouterModel",
-            "status": "normal",
-            "statusText": "Normal",
-            "pairing-status": "PAIRED",
-            "last-report": 1770000000,
-            "hems-device-id": "hd_router_001",
-            "hems-device-facet-id": "hf_router_001",
-            "iqer-uid": "iqer_uid_001",
-            "created-at": "2026-02-01T10:00:00Z"
-          },
-          {
-            "name": "IQ Gateway_1",
-            "device-type": "IQ_GATEWAY",
-            "device-uid": "<site_id>_IQ_GATEWAY_1",
-            "uid": "GW-UID-001",
-            "status": "normal",
-            "statusText": "Normal",
-            "pairing-status": "PAIRED",
-            "last-report": 1770000001
-          }
-        ],
-        "heat-pump": [
-          {
-            "name": "SG Ready Gateway_1",
-            "device-type": "SG_READY_GATEWAY",
-            "device-uid": "<site_id>_SG_READY_GATEWAY_1",
-            "uid": "SGR-UID-001",
-            "make": "GatewayVendor",
-            "model": "GatewayModel",
-            "status": "normal",
-            "statusText": "Normal",
-            "pairing-status": "PAIRED",
-            "last-report": 1770000002
-          },
-          {
-            "name": "Energy Meter_1",
-            "device-type": "ENERGY_METER",
-            "device-uid": "<site_id>_ENERGY_METER_1",
-            "uid": "METER-UID-001",
-            "make": "MeterVendor",
-            "model": "MeterModel",
-            "firmware-version": "X.Y.Z",
-            "status": "normal",
-            "statusText": "Normal",
-            "pairing-status": "PAIRED",
-            "last-report": 1770000003
-          },
-          {
-            "name": "Heat Pump_1",
-            "device-type": "HEAT_PUMP",
-            "device-uid": "<site_id>_HEAT_PUMP_1",
-            "make": "HeatPumpVendor",
-            "model": "HeatPumpModel",
-            "status": "normal",
-            "statusText": "Normal",
-            "pairing-status": "PAIRED",
-            "fvt-time": 1770000000
-          }
-        ],
-        "evse": [],
-        "water-heater": []
-      }
-    ]
+  "type": "hems-device-details",
+  "timestamp": "2026-03-28T05:17:58.156910991Z",
+  "data": {
+    "hems-devices": {
+      "gateway": [
+        {
+          "name": "IQ Energy Router_1",
+          "device-type": "IQ_ENERGY_ROUTER",
+          "make": "Hive",
+          "model": "Nano Hub 2",
+          "uid": "ROUTER-UID-001",
+          "status": "normal",
+          "statusText": "Normal",
+          "created-at": "2025-08-11T08:11:08Z",
+          "last-report": "2026-03-28T05:16:57Z",
+          "hems-device-id": "hd_router_001",
+          "hems-device-facet-id": "hf_router_001",
+          "pairing-status": "PAIRED",
+          "device-uid": "<site_id>_IQ_ENERGY_ROUTER_1",
+          "device-state": "ACTIVE",
+          "iqer-uid": "<site_id>_IQ_ENERGY_ROUTER_1",
+          "ip-address": "192.0.2.11"
+        },
+        {
+          "name": "IQ Gateway_1",
+          "device-type": "IQ_GATEWAY",
+          "make": "Enphase",
+          "model": "Envoy-S Metered",
+          "uid": "GW-UID-001",
+          "status": "normal",
+          "statusText": "Normal",
+          "created-at": "2025-08-11T09:02:58Z",
+          "last-report": "2025-08-11T09:02:58Z",
+          "hems-device-id": "hd_gateway_001",
+          "hems-device-facet-id": "hf_gateway_001",
+          "pairing-status": "PAIRED",
+          "device-uid": "<site_id>_IQ_GATEWAY_1",
+          "iqer-uid": "<site_id>_IQ_ENERGY_ROUTER_1"
+        }
+      ],
+      "heat-pump": [
+        {
+          "name": "SG Ready Gateway_1",
+          "device-type": "SG_READY_GATEWAY",
+          "make": "Gude",
+          "model": "Expert Net Control 2302",
+          "uid": "SGR-UID-001",
+          "status": "normal",
+          "statusText": "Normal",
+          "created-at": "2025-08-11T09:33:28Z",
+          "last-report": "2026-03-28T05:16:55Z",
+          "hems-device-id": "hd_sgready_001",
+          "hems-device-facet-id": "hf_sgready_001",
+          "pairing-status": "PAIRED",
+          "device-uid": "<site_id>_SG_READY_GATEWAY_1",
+          "iqer-uid": "<site_id>_IQ_ENERGY_ROUTER_1"
+        },
+        {
+          "name": "Energy Meter_1",
+          "device-type": "ENERGY_METER",
+          "make": "Bcontrol",
+          "model": "Energy Manager 420",
+          "firmware-version": "3.3",
+          "uid": "METER-UID-001",
+          "status": "normal",
+          "statusText": "Normal",
+          "created-at": "2025-10-21T10:37:57Z",
+          "last-report": "2026-03-28T05:16:55Z",
+          "hems-device-id": "hd_meter_001",
+          "hems-device-facet-id": "hf_meter_001",
+          "pairing-status": "PAIRED",
+          "device-uid": "<site_id>_ENERGY_METER_1",
+          "iqer-uid": "<site_id>_IQ_ENERGY_ROUTER_1"
+        },
+        {
+          "name": "Waermepumpe",
+          "device-type": "HEAT_PUMP",
+          "make": "Ochsner",
+          "model": "Europa Mini WP",
+          "status": "normal",
+          "statusText": "Normal",
+          "created-at": "2025-10-21T10:38:35.641298069Z",
+          "hems-device-facet-id": "hf_heatpump_001",
+          "pairing-status": "PAIRED",
+          "device-uid": "<site_id>_HEAT_PUMP_1",
+          "iqer-uid": "<site_id>_IQ_ENERGY_ROUTER_1",
+          "fvt-time": "2025-10-21T12:45:52.110Z"
+        }
+      ],
+      "evse": [],
+      "water-heater": []
+    }
   }
 }
 ```
 Observed structure:
+- The top-level inventory envelope in the supplied captures was `type` + `timestamp` + `data["hems-devices"]`; an older `status/result/devices` example should not be assumed.
 - Device grouping is hierarchical (`gateway`, `heat-pump`, `evse`, `water-heater`) rather than the flat `type/devices` shape used by `/app-api/<site_id>/devices.json`.
+- Query variants observed so far are `include-retired=true` and `refreshData=false`; both returned the same `hems-device-details` payload shape.
+- Observed: authorization varied by caller; one web capture succeeded with a bare JWT in the `Authorization` header and no cookies, while another used `Authorization: Bearer <jwt>` together with cookies, `username`, and `requestId`.
+- Implementation: the current client standardizes on bearer-preferred HEMS headers instead of reproducing each capture variant literally.
 - `device-uid` is a stable HEMS identifier reused across timeseries filters and related detail requests.
+- `created-at`, `last-report`, and `fvt-time` were observed as ISO-8601 strings in this capture, not epoch seconds.
+- `status` / `statusText` were observed as `normal` / `Normal` for all listed devices in these captures; `pairing-status` was `PAIRED`.
+- `device-state` was present on the IQ Energy Router and was observed as `ACTIVE`.
+- Router/gateway members may expose network-local metadata such as `ip-address`; redact concrete LAN addresses when documenting captures.
 - For the captured site, device types present were `IQ_ENERGY_ROUTER`, `IQ_GATEWAY`, `SG_READY_GATEWAY`, `ENERGY_METER`, and `HEAT_PUMP`.
 
 ### 2.17.1 HEMS Heat Pump Runtime State (Per Heat Pump UID)
@@ -2383,8 +3214,11 @@ Observed structure:
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/heatpump/<device_uid>/state?timezone=<iana_tz>
 Headers:
   Accept: application/json
+  Authorization: Bearer <jwt>
   Cookie: ...; XSRF-TOKEN=<token>; ...
   Origin: https://enlighten.enphaseenergy.com
+  username: <user_id>
+  requestId: <uuid>
 ```
 Returns app-facing runtime state for a single heat-pump device UID.
 
@@ -2424,6 +3258,7 @@ Observed structure:
 - `sg-ready-mode` and `vpp-sgready-mode-override` appear alongside runtime state and may explain SG Ready behavior independently of health/status reporting.
 - `sg-ready-mode` was observed as `MODE_2` when the app/event history described the heat pump as being in normal mode, and as `MODE_3` when it was heating with recommended-consumption / SG Ready on.
 - `vpp-sgready-mode-override` remained `NONE` in both idle and running captures; other values are still undocumented.
+- Mobile captures also included `username` and `requestId` headers; `timezone` was observed as an IANA name (`Europe/Berlin`).
 - `last-report-at` is an ISO-8601 timestamp and is more precise than the sparse `fvt-time`/`last-report` fields seen on some inventory members.
 
 Inference:
@@ -2433,9 +3268,12 @@ Inference:
 ```
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/energy-consumption?from=<iso8601>&to=<iso8601>&timezone=<iana_tz>&step=P1D
 Headers:
-  Accept: application/json
-  Cookie: ...; XSRF-TOKEN=<token>; ...
+  Accept: application/json or */*
+  Authorization: Bearer <jwt>
+  Cookie: ...; XSRF-TOKEN=<token>; BP-XSRF-Token=<token>; ...
   Origin: https://enlighten.enphaseenergy.com
+  username: <user_id>
+  requestId: <uuid>
 ```
 Returns per-device daily energy-consumption buckets for HEMS-managed loads.
 
@@ -2469,10 +3307,56 @@ Observed structure:
 - `type` was `hems-device-details` in the captured responses.
 - Results are grouped by HEMS family (`heat-pump`, `evse`, `water-heater`).
 - The `consumption[]` item exposes source-split totals (`solar`, `battery`, `grid`) plus a `details[]` numeric array.
+- The supplied March 28 capture returned `solar=0`, `battery=0`, `grid=0`, and `details=[987]`; earlier captures used decimal-looking values (`47.0`, `201.0`, `211.0`, `220.0`, `230.0`), and a later idle browser capture returned `details=[3]`, so clients should treat these as generic numeric values rather than fixed-format floats.
 - In active-heating captures the `details[]` value increased across polls (`201.0`, `211.0`, `220.0`, `230.0`) while `/heatpump/<device_uid>/state` reported `heatpump-status: RUNNING`.
+- Browser captures also used `Authorization: Bearer <jwt>` together with Enlighten cookies, `username`, and `requestId`; one Safari capture additionally included `BP-XSRF-Token` and `Accept: */*`.
+- Captured browser requests used local-day bounds encoded as UTC strings, for example `from=2026-04-02T00:00:00.000Z`, `to=2026-04-02T23:59:59.999Z`, `timezone=Europe/Berlin`, `step=P1D`.
 
 Inference:
-- In the "not running" capture, `details: [47.0]` was still present even though the runtime endpoint reported `heatpump-status: IDLE`, so this endpoint should be treated as daily aggregate consumption, not instantaneous on/off state.
+- In the "not running" capture, `details: [47.0]` was still present even though the runtime endpoint reported `heatpump-status: IDLE`, so clients should not treat this endpoint as a strict on/off signal.
+- A later idle browser capture returned `details: [3]` while runtime-state still reported `IDLE`, which suggests this payload may carry a small instantaneous or near-live device reading rather than a strict zeroed idle state.
+- Running-state browser captures are still inconsistent: some observations align with current watts-style values, while others resemble larger day-accumulating totals. Consumers should therefore treat the semantics of `details[]` as observed-but-not-fully-stable and verify behavior against runtime-state and UI captures when changing parsing logic.
+
+### 2.17.3 HEMS Supported Models Catalog
+```
+GET https://hems-integration.enphaseenergy.com/api/v1/hems/list-supported-models?deviceType=<device_type>
+Headers:
+  Accept: application/json, text/javascript, */*; q=0.01
+  Authorization: Bearer <jwt>
+  Cookie: <authenticated Enlighten session cookies>
+  e-auth-token: <session_id>
+  username: <user_id>
+  requestId: <uuid>
+  Origin: https://enlighten.enphaseenergy.com
+```
+Returns the supported-model catalog for a HEMS device family. The observed request used `deviceType=HEAT_PUMP`.
+
+Example response:
+```json
+{
+  "type": "hems-device-details",
+  "timestamp": "2026-03-28T05:43:36.648255652Z",
+  "data": {
+    "Dimplex": [],
+    "Vaillant": [],
+    "tecalor": [],
+    "iDM": [],
+    "alpha innotec": [],
+    "NIBE": [],
+    "Wolf": [],
+    "Viessmann": [],
+    "NOVELAN": [],
+    "Daikin": [],
+    "Remeha": [],
+    "Stiebel Eltron": []
+  }
+}
+```
+
+Observed structure:
+- The response is a manufacturer-keyed object inside `data`, not an array.
+- Empty arrays are meaningful and should be preserved; the capture showed known brands with no discovered models rather than omitting them.
+- Manufacturer keys are case-sensitive and mixed-style (`iDM`, `alpha innotec`, `Stiebel Eltron`), so clients should not normalize them.
 
 ### 2.18 HEMS Power Timeseries (Heat Pump Consumption)
 ```
@@ -2587,6 +3471,141 @@ Observed behavior:
 - A later capture also showed disable semantics: request body `{"livestream-enabled": false}` returned `"data": {"enable": false}`.
 - Treat the endpoint as transport control, not device actuation.
 
+### 2.G Mobile/Web Shared Constants
+
+### 2.22 Shared Constants Payload
+```
+GET https://enlighten-mobile-38d22.firebaseio.com/enho_constants.json
+```
+Returns a global JSON document consumed by the Enphase mobile/web clients for feature constants, localized support/store links,
+minimum supported app versions, SKU catalogs, and similar static configuration.
+
+Auth observations:
+- Captured request did not include cookies or a bearer token.
+- The observed `e-auth-token` header value was literal `null`, suggesting the endpoint is public or at least not session-bound.
+- Response was HTTP `200 OK` with `Content-Type: application/json; charset=utf-8`.
+
+Example response excerpt (anonymized):
+```json
+{
+  "AI_SAVINGS_DATA": {
+    "AI_SAVINGS_METRICS_LOWER_LIMIT": 0.1,
+    "AI_SAVINGS_METRICS_UPPER_LIMIT": 0.1,
+    "NEGATIVE_SAVINGS_LEARN_MORE_LINK": {
+      "US": {
+        "en": "https://support.enphase.com/s/article/why-is-my-electricity-bill-in-ai-optimization-profile-higher-than-expected"
+      }
+    }
+  },
+  "CONNECTIVITY_DATA": {
+    "ENV_SPECIAL_CHARACTERS": ["#", "$", "&", "%", "£", "+", "=", "\"", "\\", "€"],
+    "MIN_ESW_FOR_ENCODING": "D8.3.5314"
+  },
+  "ENPHASE_STORE": {
+    "US": {
+      "en": "https://store.enphase.com/storefront/en-us"
+    }
+  },
+  "ENSTORE_CONSTANTS": {
+    "ENPHASE_CARE_MAINTAINER_ID": {
+      "production": [
+        {
+          "company_id": "<redacted>"
+        }
+      ]
+    },
+    "ENPHASE_CARE_SKUs": {
+      "ANNUAL_SUBSCRIPTION": ["ENPH-CARE-ANNUAL-SOLAR", "ENPH-CARE"],
+      "PLUS_SUBSCRIPTION": ["ENPH-CARE-TEN-SOLAR"]
+    },
+    "ONE_MIN_TELEMETRY_SKU": "ONE-MIN-TELEMETRY"
+  },
+  "IQCP_DATA": {
+    "APP_VERSION": "4.1.0",
+    "COMMAND_RETRIES": 3,
+    "FW_VERSION": "2.0.0",
+    "ITK_MIN_APP_VERSION_RED_COMMISSIONING": "4.8.4"
+  }
+}
+```
+
+Notable field groups observed:
+- `AI_SAVINGS_DATA`: thresholds plus country/language-specific support article links.
+- `CONNECTIVITY_DATA`: app-side validation constants for special characters and minimum software support.
+- `ENPHASE_STORE` and `ENSTORE_CONSTANTS`: localized storefront links, SKU lists, titles, media base URLs, and feature toggles.
+- `IQCP_DATA`: balcony solar / IQCP app and firmware compatibility values plus device naming strings.
+
+Integration relevance:
+- No charger telemetry, per-site configuration, or account-specific state was present in the captured payload.
+- The document appears useful as a reference for feature-gating and catalog discovery, but not for live EV charger control/state.
+- Because the payload is shared/global and not site-scoped, any future use in the integration should treat it as cacheable static metadata.
+
+### 2.22.1 App Shell and Feature-Gating Endpoints
+These endpoints were observed alongside normal mobile/web site loads. They help explain app-shell behavior and feature gates, but they are not currently used by the integration.
+
+#### Customer support metadata
+```
+GET /app-api/customer_support.json
+```
+
+#### Homeowner notices
+```
+GET /app-api/homeowner_notices.json
+```
+
+#### Net promoter score prompt state
+```
+GET /app-api/nps.json
+```
+
+#### Release notes feed
+```
+GET /app-api/release_notes.json
+```
+
+#### Feature-level applicability
+```
+POST /decision_rule/feature_level_applicability.json
+Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+```
+
+Observed request body fields:
+- `decision_reason=A_B testing`
+- `input[email]=<redacted>`
+- `input[app_version]=3.4.0`
+- `input[site_id]=<site_id>`
+
+Observed response notes:
+- The response contains a large `output` object of feature flags keyed by internal identifiers.
+- Observed non-sensitive examples included `ENLM_UI_V2=true`, `power_interval_change=true`, and `ITK_Allow_Entrez_Support=true`.
+- Real captures include personal data and site identifiers in both request and response context; redact those fields before sharing.
+
+#### PES in-app status/banner endpoint
+```
+GET /service/pes_management/systems/<site_id>/inapp?type=RMA
+```
+
+Observed behavior:
+- The HAR captured `404 Not Found` with plain-text body `Site with PES count not found with given id <site_id>`.
+- The `type` query parameter was observed as `RMA`.
+
+#### Health check
+```
+GET /healthcheck
+```
+
+Example response:
+```json
+{
+  "OPS_TICKET": "NA",
+  "DEPLOY_TIME": "2026-04-07 08:55:55 UTC",
+  "SHA": "N/A",
+  "VERSION": "26.3.2",
+  "STATUS": "UP",
+  "ENVIRONMENT": "production"
+}
+```
+
 ---
 
 ## 3. EV Charger Control Operations
@@ -2659,6 +3678,55 @@ Response:
 }
 ```
 
+Observed AI Optimization variant:
+```json
+{
+  "meta": {
+    "serverTimeStamp": "<timestamp>"
+  },
+  "data": {
+    "config": {
+      "profile": "ai_optimisation",
+      "modeSyncStatus": "synced",
+      "stormActive": false,
+      "isModeCancellable": true,
+      "pendingModesOffGrid": false,
+      "pendingSchedulesOffGrid": false
+    },
+    "modes": {
+      "smartCharging": {
+        "chargingMode": "SMART_CHARGING",
+        "enabled": true,
+        "showSettings": false,
+        "isHidden": false,
+        "isDisabledByStorm": false,
+        "goalsEnabled": 0,
+        "defaultGoalAdded": false
+      },
+      "scheduledCharging": {
+        "chargingMode": "SCHEDULED_CHARGING",
+        "enabled": false,
+        "showSettings": false,
+        "isHidden": false,
+        "isDisabledByStorm": false,
+        "schedulesEnabled": 0
+      },
+      "manualCharging": {
+        "chargingMode": "MANUAL_CHARGING",
+        "enabled": false,
+        "showSettings": false,
+        "isHidden": false,
+        "isDisabledByStorm": false
+      }
+    }
+  },
+  "error": {}
+}
+```
+Notes:
+- The current implementation resolves this bearer from the `enlighten_manager_token_production` cookie first, then falls back to the stored access token.
+- Scheduler calls are sent on top of the normal session-cookie/base EV headers; the bearer is the additional requirement that makes this family distinct from simple EV status reads.
+
 ### 4.2 Set Charge Mode
 ```
 PUT /service/evse_scheduler/api/v1/iqevc/charging-mode/<site_id>/<sn>/preference
@@ -2666,6 +3734,12 @@ Body: { "mode": "MANUAL_CHARGING" }
 Headers: Authorization: Bearer <token>
 ```
 Success response mirrors the GET payload.
+
+Observed mode values include `MANUAL_CHARGING`, `SCHEDULED_CHARGING`,
+`GREEN_CHARGING`, and `SMART_CHARGING`.
+
+Notes:
+- The bearer source matches `4.1`: manager-token cookie first, stored access token second.
 
 ### 4.3 Green Charging Settings (Battery Support)
 ```
@@ -2720,6 +3794,7 @@ Notes:
 - `USE_BATTERY_FOR_SELF_CONSUMPTION` was the observed setting name for battery supplementation in Green mode.
 - Setting `enabled=false` disables battery supplementation; `value` remains `null`.
 - Captured requests sent `loader=false`; the API accepts payloads without the `loader` key.
+- As with other scheduler endpoints, the current implementation derives bearer auth from the manager-token cookie first and otherwise falls back to the stored access token.
 
 ### 4.4 List Schedules
 ```
@@ -2787,6 +3862,7 @@ Notes:
 - Observed: `remindTime` may be present even when `remindFlag` is `false`.
 - Observed: `reminderTimeUtc` is `HH:MM` when `remindFlag=true`, otherwise null.
 - Observed: editing a schedule time in Enlighten auto-enables the slot and populates `reminderTimeUtc`.
+- Auth matches the rest of the scheduler family: `Authorization: Bearer <token>` from manager-token cookie first, stored access token second.
 
 ### 4.5 Update Schedules
 ```
@@ -2802,6 +3878,7 @@ Notes:
 - Preserve unchanged fields like `sourceType`, `recurringKind`, `chargeLevelType`.
 - Observed: captured PATCH requests may include `chargingLevel=100` and `chargingLevelAmp=null` for `CUSTOM` schedules; subsequent GETs may normalize back to `32/32`.
 - Observed: captured PATCH requests include a top-level `"error": {}` field; the API accepts PATCH payloads without it.
+- Auth matches the rest of the scheduler family: `Authorization: Bearer <token>` from manager-token cookie first, stored access token second.
 ---
 
 ## 5. BatteryConfig APIs (System Profile and Battery Controls)
@@ -2809,9 +3886,91 @@ Notes:
 The BatteryConfig service exposes system profile and EV charging mode endpoints.
 
 Observed shared requirements:
-- `e-auth-token` header plus the authenticated `Cookie` jar.
-- `Username: <user_id>` header matching the Enlighten user ID.
-- Browser-style `Origin`/`Referer` set to the battery profile UI host.
+- Reads and writes follow the official homeowner web app request shape rather than the bearer/e-auth/cookie overlay used by other endpoint families.
+- Shared BatteryConfig baseline headers are:
+  - `Accept: application/json, text/plain, */*`
+  - `Origin: https://battery-profile-ui.enphaseenergy.com`
+  - `Referer: https://battery-profile-ui.enphaseenergy.com/`
+  - `User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36`
+  - `Username: <user_id>` when the active auth context exposes a usable user id
+- Observed successful first-party variants are:
+  - primary variant: baseline headers plus `e-auth-token` and `requestid`
+  - lean fallback variant: baseline headers without `e-auth-token` and `requestid`
+- The current implementation explicitly suppresses inherited `Authorization`, `Cookie`, `X-CSRF-Token`, and `X-Requested-With` on BatteryConfig requests so those headers do not leak in from the general Enlighten client state.
+- Write flows acquire a fresh `BP-XSRF-Token` first, then send `X-XSRF-Token` on both the `isValid` preflight and the follow-up write.
+- `GET /batterySettings/<site_id>` uses `source=enlm`; writes still use `source=enho`.
+
+### 5.0 AC Battery cloud UI routes
+
+Legacy AC Battery systems expose runtime discovery, telemetry, and sleep-mode control through the Enlighten web UI rather than the JSON BatteryConfig service.
+
+Observed integration rules:
+- `BatteryConfig siteSettings.hasAcb=true` is the canonical capability signal.
+- Runtime enumeration and control state still come from the HTML Devices page because BatteryConfig does not expose per-battery identifiers or current sleep state.
+- These are optional browser-style endpoints and should be handled with tolerant support-state / backoff logic.
+
+#### Devices page
+
+```http
+GET /systems/<site_id>/devices?status=active
+```
+
+Observed usage:
+- Returns the Devices page HTML.
+- AC Battery rows expose serial, part number, phase, state of charge, charge cycles, status text, sleep/wake control state, and links of the form `/systems/<site_id>/ac_batteries/<battery_id>`.
+- The current integration uses this page to enumerate batteries, resolve `battery_id`, read sleep state, and read the currently selected `sleep_min_soc` band.
+
+#### Detail page
+
+```http
+GET /systems/<site_id>/ac_batteries/<battery_id>
+```
+
+Observed usage:
+- Returns the per-battery HTML page.
+- Useful as the referer/anchor page for telemetry and diagnostics.
+
+#### Telemetry fragment
+
+```http
+GET /systems/<site_id>/ac_batteries/<battery_id>/show_stat_data
+```
+
+Observed usage:
+- Returns an HTML fragment, typically fetched with `X-Requested-With: XMLHttpRequest`.
+- Observed fields include instantaneous power, operating mode, state of charge, charge cycles, and the last reported timestamp.
+
+#### Sleep control
+
+```http
+GET /systems/<site_id>/ac_batteries/<battery_id>/sleep?sleep_min_soc=<value>
+```
+
+Observed usage:
+- Requests sleep mode for the target AC Battery.
+- `sleep_min_soc` is the lower bound of the selected target state-of-charge band.
+- Observed accepted values are discrete 5% steps from `0` through `95`.
+- Success is observed as HTTP `302` redirecting back to the Devices page.
+
+#### Wake control
+
+```http
+GET /systems/<site_id>/ac_batteries/<battery_id>/wake
+```
+
+Observed usage:
+- Requests wake mode or cancels a pending sleep transition.
+- Success is observed as HTTP `302` redirecting back to the Devices page.
+
+#### Events page
+
+```http
+GET /systems/<site_id>/ac_batteries/<battery_id>/events
+```
+
+Observed usage:
+- Returns HTML event/history content for the target battery.
+- The current integration only uses this route for diagnostics; it does not expose event/history entities.
 
 ### 5.1 MQTT Signed URL / Authorizer Bootstrap
 ```
@@ -2832,6 +3991,13 @@ Example response (anonymized):
 }
 ```
 
+Observed usage:
+- MQTT WebSocket URL is `wss://<aws_iot_endpoint>/mqtt`.
+- MQTT authentication is carried in the MQTT `username` field rather than the WebSocket query string:
+  `?x-amz-customauthorizer-name=<aws_authorizer>&<aws_token_key>=<aws_token_value>&site-id=<site_id>&x-amz-customauthorizer-signature=<urlencoded aws_digest>&env=production`
+- The integration uses MQTT 3.1.1 (`protocolVersion: 4`), no password, and `Origin: https://battery-profile-ui.enphaseenergy.com`.
+- The returned `topic` is treated as the response stream subscription topic before issuing the matching battery-settings `PUT`.
+
 ### 5.2 Site Settings
 ```
 GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>
@@ -2847,43 +4013,115 @@ Example response (anonymized):
     "showProduction": true,
     "showConsumption": true,
     "hasEncharge": true,
+    "hasAcb": false,
+    "hasGenerator": false,
     "hasEnpower": true,
-    "countryCode": "XX",
-    "region": "XX",
-    "locale": "en-XX",
-    "timezone": "Region/City",
-    "showChargeFromGrid": true,
+    "countryCode": "AU",
+    "region": "AU",
+    "locale": "en-AU",
+    "ownerOrHostMaskedEmail": "u*******r@example.com",
+    "timezone": "Australia/Melbourne",
+    "showChargeFromGrid": false,
+    "isEnsemble": true,
+    "hasOjasDevice": false,
     "showSavingsMode": true,
+    "showAiOptiSavingsMode": true,
+    "siteStage": 5,
+    "isEmea": false,
+    "isDTSupported": false,
+    "isIQGWScheduleSupported": true,
+    "isDTEnabled": false,
+    "isDTSite": false,
+    "restrictCfg": false,
+    "isHemsActivationPending": true,
+    "isTariffNEM3": false,
+    "tariffTypeId": {
+      "importType": "tou",
+      "exportType": "tou"
+    },
+    "isHemsAuthPending": false,
+    "isHemsSite": false,
+    "isNEM3Supported": false,
+    "isNEM3Site": false,
+    "calibrationProgress": false,
+    "acceptedGICDisclaimer": false,
+    "featureDetails": {
+      "98daf27c08a25a0a": false,
+      "3951a76025fc7d6c": false,
+      "HEMS_EV_Custom_Schedule": true,
+      "a3f9c1e7b82d4a6f": false,
+      "554ed34b3f489c08": true,
+      "a56e30d62ecc443f": true,
+      "f3a9b7c4d681e25f": true,
+      "Disable_Storm_Guard_Grid_Charging": false,
+      "714ed62b9f489c98": true,
+      "2e6W81086bd123F8": false,
+      "ae9fc99447fa52a0": true,
+      "734ed62b3f489c98": true,
+      "b7def45a12d67e3f": false,
+      "af356d446af0e3b4": false,
+      "dtpfu43qwqxr5327": false,
+      "b707fae2750a4965": true,
+      "2e6W81086cd123F9": false,
+      "671b7d2591d1adc1": true,
+      "pm221c316d32ad3e": false,
+      "00eb0092160e4279": false,
+      "61df86665efcb677": false,
+      "a8cbe12f09b34c1d": true,
+      "534ed33b3f489c98": true,
+      "66f7a67f71be52f7": true
+    },
     "showStormGuard": true,
+    "showCriticalAlertsOverride": false,
+    "showVLS": true,
+    "isIQ8site": false,
     "showFullBackup": true,
     "showBatteryBackupPercentage": true,
-    "isChargingModesEnabled": true,
-    "batteryGridMode": "ImportExport",
-    "featureDetails": {
-      "HEMS_EV_Custom_Schedule": true,
-      "Disable_Storm_Guard_Grid_Charging": false
-    },
+    "isCollarPresent": false,
+    "isCollarInstalled": false,
     "userDetails": {
+      "isHost": false,
       "isOwner": true,
       "isInstaller": false,
-      "email": "u******r@example.com"
+      "isMaintainer": false,
+      "email": "u******r@example.com",
+      "isDemoUser": false
     },
     "siteStatus": {
       "code": "normal",
       "text": "Normal",
       "severity": "warning"
-    }
+    },
+    "isChargingModesEnabled": true,
+    "isUseBatteryForEVSESupported": false,
+    "batteryGridMode": "ImportExport",
+    "batteryLimitSupport": false,
+    "isHemsOptScheduleSupported": true,
+    "isChangePending": false,
+    "isThermostatSmartModeAllowed": false
   }
 }
 ```
 
+Observed field behavior:
+- `countryCode="DE"`, `region="DE"`, `locale="en-AU"`, and `timezone="Europe/Berlin"` can legitimately coexist when the account language differs from the site locale.
+- `isEmea=true`, `isDTSite=true`, and `isDTSupported=true` were observed together while `isDTEnabled=false`.
+- `showChargeFromGrid=false` can coexist with `isChargingModesEnabled=true`, `batteryGridMode="ImportExport"`, `isDTSupported=true`, `isDTSite=true`, `isIQGWScheduleSupported=true`, and `isHemsOptScheduleSupported=true`; do not infer DTG/RBD availability from the CFG visibility flag.
+- `isHemsSite=true`, `isHemsActivationPending=false`, `isHemsAuthPending=false`, and `isHemsOptScheduleSupported=true` were present on the same site.
+- `siteStatus.code="normal"` and `siteStatus.text="Normal"` coexisted with `siteStatus.severity="warning"`.
+- `batteryGridMode` was observed as `ImportExport`.
+- `acceptedGICDisclaimer=true` and `isChangePending=false` were observed together on a site with active DTG/RBD schedules.
+- `featureDetails` mixes opaque rollout keys with readable flags such as `HEMS_EV_Custom_Schedule` and `Disable_Storm_Guard_Grid_Charging`; preserve unknown keys verbatim and record new values instead of filtering them out.
+
 ### 5.3 Profile Details (System + EVSE)
 ```
 GET /service/batteryConfig/api/v1/profile/<site_id>?source=enho&userId=<user_id>&locale=<locale>
+GET /service/batteryConfig/api/v1/profile/<site_id>?userId=<user_id>
 ```
 Returns the active system profile plus embedded EVSE configuration used to render the EV charging card.
+Both URL variants were observed; one request included `source=enho&locale=en-AU`, while another omitted them and still returned the same schema.
 
-Example response (anonymized):
+Example response:
 ```json
 {
   "type": "profile-details",
@@ -2891,47 +4129,128 @@ Example response (anonymized):
   "data": {
     "supportsMqtt": true,
     "pollingInterval": 60,
+    "drEventActive": false,
+    "drEventMode": "",
     "profile": "self-consumption",
-    "operationModeSubType": "prioritize-energy",
-    "batteryBackupPercentage": 20,
-    "stormGuardState": "disabled",
+    "requestedConfig": {},
+    "requestedConfigMqtt": {},
+    "isTariffTou": false,
+    "isBuybackTariffTou": false,
+    "buybackExportPlan": "netFit",
+    "batteryBackupPercentage": 5,
+    "stormGuardState": "enabled",
     "acceptedStormGuardDisclaimer": false,
+    "showStormGuardAlert": false,
     "devices": {
+      "thirdPartyEvse": [],
       "iqEvse": [
         {
           "uuid": "<evse_uuid>",
-          "deviceName": "IQ EV Charger",
+          "deviceName": "IQ EV Charger_XXXX",
           "profile": "self-consumption",
           "profileConfig": "full",
           "enable": false,
-          "status": -1,
-          "chargeMode": "MANUAL",
-          "chargeModeStatus": "COMPLETED",
-          "updatedAt": "<epoch_seconds>"
+          "status": 1,
+          "chargeMode": "GREEN",
+          "activeSchedules": [],
+          "updatedAt": 1772529741
         }
-      ]
+      ],
+      "thirdPartyWaterHeater": []
+    },
+    "systemTask": false,
+    "batteryBackupPercentageMax": 100,
+    "batteryBackupPercentageMin": 5,
+    "veryLowSoc": 5,
+    "previousBatteryBackupPercentage": {
+      "self-consumption": 30,
+      "cost_savings": 30,
+      "backup_only": 100,
+      "expert": 30,
+      "ai_optimisation": 5
+    },
+    "dtgControl": {
+      "show": true,
+      "showDaySchedule": true,
+      "enabled": false,
+      "locked": false,
+      "scheduleSupported": true,
+      "startTime": 960,
+      "endTime": 1140
     },
     "cfgControl": {
       "show": true,
-      "enabled": true,
+      "showDaySchedule": true,
+      "enabled": false,
+      "locked": false,
       "scheduleSupported": true,
-      "forceScheduleSupported": true
+      "forceScheduleSupported": true,
+      "forceScheduleOpted": true
     },
-    "evseStormEnabled": false
+    "rbdControl": {
+      "show": true,
+      "showDaySchedule": true,
+      "enabled": false,
+      "locked": false,
+      "scheduleSupported": true
+    },
+    "evseStormEnabled": false,
+    "isIQGWScheduleSupported": true,
+    "appTutorialUrl": "<tutorial_id>",
+    "isBatteryChangePending": false
   }
 }
 ```
+
+Observed field behavior:
+- `profile` and `devices.iqEvse[].profile` were both `self-consumption`.
+- `devices.iqEvse[].chargeMode` was `GREEN`; preserve new charge-mode strings verbatim.
+- `devices.iqEvse[].status` was `1`, `profileConfig` was `full`, `enable` was `false`, and `activeSchedules` was an empty array.
+- `buybackExportPlan="netFit"` was present even while `isBuybackTariffTou=false`.
+- `stormGuardState="enabled"` coexisted with `acceptedStormGuardDisclaimer=false` and `showStormGuardAlert=false`.
+- `previousBatteryBackupPercentage` included `self-consumption=30`, `cost_savings=30`, `backup_only=100`, `expert=30`, and `ai_optimisation=5`.
+- `dtgControl.startTime=960` and `dtgControl.endTime=1140` indicate minute-of-day scheduling windows.
+- `cfgControl.forceScheduleSupported=true` and `cfgControl.forceScheduleOpted=true` were both present in the same payload.
 
 ### 5.4 System Profile Updates (Site Profile)
 ```
 PUT /service/batteryConfig/api/v1/profile/<site_id>?userId=<user_id>
 Headers: X-XSRF-Token: <token>
 ```
-Updates the system profile (Self-Consumption, Savings, Full Backup) and reserve percentage.
+Updates the system profile and reserve percentage. Observed profile keys include
+`self-consumption`, `cost_savings`, `backup_only`, and `ai_optimisation`.
+
+Implementation auth notes:
+- The current client first attempts `GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` and reads the `x-csrf-token` response header.
+- If that GET does not yield a token, it falls back to `POST /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/isValid`, where it accepts `x-csrf-token`, `Set-Cookie`, response cookies, or the session cookie jar.
+- On affected issue `#460` sites, the verified working write uses the raw stored BatteryConfig cookie (`Cookie`), `e-auth-token` from `enlighten_manager_token_production`, `Username`, `X-XSRF-Token` from the raw cookie header, and `X-Requested-With: XMLHttpRequest`.
+- That cookie-backed write must be sent from a stateless request session so aiohttp does not merge cookie-jar state into the raw `Cookie` header.
+- Verified write planner order:
+  - preferred compatibility request on affected sites: `PUT /profile/<site_id>?userId=<user_id>&source=enho` with the raw-cookie browser shape
+  - first compatibility retry: same request without `devices` when the payload included an EVSE `devices` list
+  - second compatibility retry: same stripped payload without `source`
+  - later retries: official-web primary, official-web lean, then mixed-auth browser shape when auth material is available
+- Direct live verification also succeeded without `source`.
 
 Example payloads observed:
 ```json
 { "profile": "self-consumption", "batteryBackupPercentage": 10 }
+```
+
+```json
+{
+  "profile": "self-consumption",
+  "batteryBackupPercentage": 20,
+  "devices": [
+    {
+      "uuid": "<evse_uuid>",
+      "profileConfig": "full",
+      "chargeMode": "SMART",
+      "deviceType": "iqEvse",
+      "enable": false
+    }
+  ]
+}
 ```
 
 ```json
@@ -2965,13 +4284,33 @@ Example payloads observed:
 }
 ```
 
+```json
+{
+  "profile": "ai_optimisation",
+  "batteryBackupPercentage": 10,
+  "operationModeSubType": "prioritize-energy",
+  "devices": [
+    {
+      "uuid": "<evse_uuid>",
+      "chargeMode": "MANUAL",
+      "deviceType": "iqEvse",
+      "enable": false
+    }
+  ]
+}
+```
+
 Response:
 ```json
 { "message": "success" }
 ```
 
 Notes:
+- Verified working profile response body remains the compact success envelope:
+  - `{"message":"success"}`
 - The reserve slider enforces a 10% minimum (Self-Consumption) and 100% for Full Backup. The Savings profile uses a reserve slider plus a "Use battery after peak hours" toggle; `operationModeSubType` appears to track this state (only `prioritize-energy` observed so far).
+- The AI Optimization flow uses the profile key `ai_optimisation` and also sends `operationModeSubType: "prioritize-energy"` with the EVSE device payload.
+- Switching away from AI Optimization may still include an EVSE `devices` payload. In the observed AI -> Self-Consumption transition, the EVSE payload included `profileConfig: "full"` and `chargeMode: "SMART"`.
 - After saving a mode change, the profile may remain in a pending state until the change takes effect. During this window, a separate cancel endpoint can be used.
 
 ```
@@ -2981,6 +4320,10 @@ Body: {}
 ```
 Cancels a pending profile change. The request body is an empty JSON object.
 
+Implementation auth notes:
+- The current client treats this as another official-web-style BatteryConfig write: acquire fresh XSRF first, then send the BatteryConfig `Accept`/`Username`/`Origin`/`Referer`/Safari-`User-Agent` shape plus `X-XSRF-Token`.
+- Inherited `Authorization`, `e-auth-token`, `Cookie`, `X-CSRF-Token`, and `X-Requested-With` are explicitly suppressed here as well.
+
 Example response:
 ```json
 { "message": "success" }
@@ -2988,7 +4331,7 @@ Example response:
 
 ### 5.5 Battery Settings (Battery Details)
 ```
-GET /service/batteryConfig/api/v1/batterySettings/<site_id>?source=enho&userId=<user_id>
+GET /service/batteryConfig/api/v1/batterySettings/<site_id>?source=enlm&userId=<user_id>
 ```
 Returns battery configuration details for the Battery page (battery mode, charge-from-grid settings, shutdown level).
 
@@ -2998,20 +4341,62 @@ Example response (anonymized):
   "type": "battery-details",
   "timestamp": "<timestamp>",
   "data": {
+    "supportsMqtt": true,
+    "pollingInterval": 60,
+    "drEventActive": false,
+    "drEventMode": "",
     "profile": "self-consumption",
-    "batteryBackupPercentage": 20,
-    "stormGuardState": "disabled",
-    "hideChargeFromGrid": false,
+    "batteryBackupPercentage": 5,
+    "requestedConfigMqtt": {},
+    "requestedConfig": {},
+    "stormGuardState": "enabled",
+    "showStormGuardAlert": false,
+    "acceptedItcDisclaimer": "<timestamp>",
+    "hideChargeFromGrid": true,
     "envoySupportsVls": true,
     "chargeBeginTime": 120,
     "chargeEndTime": 300,
     "batteryGridMode": "ImportExport",
-    "veryLowSoc": 15,
-    "veryLowSocMin": 10,
+    "veryLowSoc": 5,
+    "veryLowSocMin": 5,
     "veryLowSocMax": 25,
-    "chargeFromGrid": true,
+    "chargeFromGrid": false,
     "chargeFromGridScheduleEnabled": true,
-    "acceptedItcDisclaimer": "<timestamp>",
+    "batteryBackupPercentageMax": 100,
+    "batteryBackupPercentageMin": 5,
+    "previousBatteryBackupPercentage": {
+      "self-consumption": 30,
+      "cost_savings": 30,
+      "backup_only": 100,
+      "expert": 30,
+      "ai_optimisation": 5
+    },
+    "systemTask": false,
+    "dtgControl": {
+      "show": true,
+      "showDaySchedule": true,
+      "enabled": false,
+      "locked": false,
+      "scheduleSupported": true,
+      "startTime": 960,
+      "endTime": 1140
+    },
+    "cfgControl": {
+      "show": true,
+      "showDaySchedule": true,
+      "enabled": false,
+      "locked": false,
+      "scheduleSupported": true,
+      "forceScheduleSupported": true,
+      "forceScheduleOpted": true
+    },
+    "rbdControl": {
+      "show": true,
+      "showDaySchedule": true,
+      "enabled": false,
+      "locked": false,
+      "scheduleSupported": true
+    },
     "devices": {
       "iqEvse": { "useBatteryFrSelfConsumption": true }
     }
@@ -3020,10 +4405,26 @@ Example response (anonymized):
 ```
 
 ```
-PUT /service/batteryConfig/api/v1/batterySettings/<site_id>?userId=<user_id>
-Headers: X-XSRF-Token: <token>
+PUT /service/batteryConfig/api/v1/batterySettings/<site_id>?userId=<user_id>&source=enho
+Headers:
+  Username: <user_id>
+  X-XSRF-Token: <token>
+  Origin: https://battery-profile-ui.enphaseenergy.com
+  Referer: https://battery-profile-ui.enphaseenergy.com/
+  User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3.1 Safari/605.1.15
 ```
 Updates battery settings. Captured requests used partial payloads to change individual controls.
+
+Implementation auth notes:
+- The current client first attempts `GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` and reads the `x-csrf-token` response header.
+- If that GET does not yield a token, it falls back to `POST /battery/sites/<site_id>/schedules/isValid`, where it accepts `x-csrf-token`, `Set-Cookie`, response cookies, or the session cookie jar.
+- On affected issue `#460` sites, the verified working write uses the raw stored BatteryConfig cookie (`Cookie`), `e-auth-token` from `enlighten_manager_token_production`, `Username`, `X-XSRF-Token` from the raw cookie header, and `X-Requested-With: XMLHttpRequest`.
+- That cookie-backed write must be sent from a stateless request session so aiohttp does not merge cookie-jar state into the raw `Cookie` header.
+- Verified write planner order:
+  - preferred compatibility request on affected sites: `PUT /batterySettings/<site_id>?userId=<user_id>&source=enho` with the raw-cookie browser shape
+  - on `supportsMqtt=true` sites, next retries drop `source`
+  - later retries: official-web primary, official-web lean, then mixed-auth browser shape when auth material is available
+  - if the payload includes `acceptedItcDisclaimer` and prior attempts still fail, the final compatibility retry sends `acceptedItcDisclaimer: true` instead of the timestamp string; on `supportsMqtt=true` sites this final retry follows the no-`source` path
 
 Example payloads observed:
 ```json
@@ -3044,18 +4445,140 @@ Example payloads observed:
 { "veryLowSoc": 15 }
 ```
 
+```json
+{ "rbdControl": { "enabled": false } }
+```
+
+```json
+{
+  "rbdControl": {
+    "show": true,
+    "showDaySchedule": true,
+    "enabled": true,
+    "locked": false,
+    "scheduleSupported": true
+  }
+}
+```
+
+```json
+{
+  "profile": "self-consumption",
+  "batteryBackupPercentage": 21,
+  "requestedConfig": {},
+  "requestedConfigMqtt": {},
+  "stormGuardState": "disabled",
+  "showStormGuardAlert": false,
+  "acceptedItcDisclaimer": "2026-04-17T10:41:56.440Z",
+  "hideChargeFromGrid": true,
+  "envoySupportsVls": true,
+  "chargeBeginTime": 120,
+  "chargeEndTime": 300,
+  "batteryGridMode": "ImportExport",
+  "veryLowSoc": 10,
+  "veryLowSocMin": 10,
+  "veryLowSocMax": 25,
+  "chargeFromGrid": true,
+  "chargeFromGridScheduleEnabled": false,
+  "batteryBackupPercentageMax": 100,
+  "batteryBackupPercentageMin": 10,
+  "systemTask": false,
+  "dtgControl": {
+    "show": true,
+    "showDaySchedule": true,
+    "enabled": false,
+    "locked": false,
+    "scheduleSupported": true,
+    "startTime": 0,
+    "endTime": 1439
+  },
+  "cfgControl": {
+    "show": true,
+    "showDaySchedule": true,
+    "enabled": true,
+    "locked": false,
+    "scheduleSupported": true,
+    "forceScheduleSupported": true,
+    "forceScheduleOpted": false
+  },
+  "rbdControl": {
+    "show": true,
+    "showDaySchedule": true,
+    "enabled": false,
+    "locked": false,
+    "scheduleSupported": true
+  }
+}
+```
+
 Response:
 ```json
 { "message": "success" }
 ```
 
 Notes:
-- `batteryGridMode` matches the Battery Mode card ("ImportExport" renders as "Import and Export") and is controlled by interconnection settings.
+- Verified working battery-settings response body remains the compact success envelope:
+  - `{"message":"success"}`
+- Direct live verification on the affected site also accepted each of these write bodies with the raw-cookie request shape:
+  - `{"chargeFromGrid":false}`
+  - `{"chargeFromGrid":true}`
+  - `{"chargeFromGrid":true,"acceptedItcDisclaimer":"<timestamp>"}`
+  - `{"chargeFromGrid":true,"acceptedItcDisclaimer":true}`
+- The raw capture contained live cookies, JWTs, XSRF tokens, site IDs, and user IDs. Only the endpoint shape and sanitized field values are recorded here.
+- `supportsMqtt` and `pollingInterval` indicate whether the page can use the MQTT-backed battery settings flow and how often the UI expects state refreshes. Observed values so far: `supportsMqtt=true`, `pollingInterval=60`.
+- `requestedConfig` and `requestedConfigMqtt` were empty objects in the capture; they appear to be placeholders for pending configuration writes or async acknowledgements. Observed values so far: `{}` for both fields.
+- `drEventActive` / `drEventMode` look like demand-response state flags; observed values so far: `false` / `""`.
+- `profile` is the backend battery profile code. Observed values in this endpoint so far: `self-consumption`.
+- `stormGuardState` is the backend Storm Guard state. Observed values in captures so far: `enabled`, `disabled`.
+- `showStormGuardAlert` is a UI flag. Observed value so far: `false`.
+- `batteryGridMode` matches the Battery Mode card ("ImportExport" renders as "Import and Export") and is controlled by interconnection settings. Observed value so far: `ImportExport`.
+- `batteryBackupPercentage` is the active reserve percentage. Observed values in captures so far: `5`, `20`.
+- `batteryBackupPercentageMin` / `batteryBackupPercentageMax` expose the allowed reserve slider bounds, while `previousBatteryBackupPercentage` preserves the last reserve value used for each profile. Observed bounds so far: `5` and `100`.
 - `chargeFromGrid` backs the "Charge battery from the grid" toggle. Enabling it shows a disclaimer dialog; the confirmation sets `acceptedItcDisclaimer` and unlocks the schedule controls.
-- The schedule checkbox ("Also up to 100% during this schedule") is represented by `chargeFromGridScheduleEnabled`; `chargeBeginTime`/`chargeEndTime` are minutes after midnight (local).
+- Observed `chargeFromGrid` values so far: `true`, `false`.
+- The schedule checkbox ("Also up to 100% during this schedule") is represented by `chargeFromGridScheduleEnabled`; `chargeBeginTime`/`chargeEndTime` are minutes after midnight (local). Observed values so far: `chargeFromGridScheduleEnabled=true`, `chargeBeginTime=120`, `chargeEndTime=300`.
 - When the schedule is enabled, the status payload reports `chargeFromGridScheduleEnabled: true` and `cfgControl.forceScheduleOpted: true`.
-- Captured writes used `acceptedItcDisclaimer: true`, while subsequent reads returned a timestamp string; the backend normalizes the acknowledgement state internally.
-- `veryLowSoc` drives the "Battery shutdown level" slider, clamped between `veryLowSocMin` and `veryLowSocMax`.
+- First-party browser captures documented for this repository used `acceptedItcDisclaimer: true`, while subsequent reads returned a timestamp string; the backend normalizes the acknowledgement state internally.
+- External client source uses a current UTC timestamp string for `acceptedItcDisclaimer` when enabling CFG. The current integration follows this timestamp-style payload today.
+- `veryLowSoc` drives the "Battery shutdown level" slider, clamped between `veryLowSocMin` and `veryLowSocMax`. Observed values so far: `veryLowSoc=5` and `15`, `veryLowSocMin=5` and `10`, `veryLowSocMax=25`.
+- `dtgControl`, `cfgControl`, and `rbdControl` are per-feature UI capability blocks. In the homeowner capture they each exposed `show`, `enabled`, `locked`, and schedule-support fields even though the corresponding toggles were off. Observed booleans so far: `show=true`, `showDaySchedule=true`, `enabled=false`, `locked=false`, `scheduleSupported=true`, plus `cfgControl.forceScheduleSupported=true` and `cfgControl.forceScheduleOpted=true`.
+- Later captures showed `dtgControl.enabled=true` and `rbdControl.enabled=true` while `dtgControl.forceScheduleSupported` / `rbdControl.forceScheduleSupported` remained absent or `null`; schedule-family toggles should not assume CFG-style `forceScheduleSupported` metadata is present for DTG/RBD.
+- `hideChargeFromGrid` may be `true` even when charge-from-grid schedule fields are still present in the payload, so clients should not infer field absence from UI visibility. Observed values so far: `true`, `false`.
+- `systemTask` remained `false` in the capture and likely flags backend-owned operations that temporarily lock manual changes. Observed value so far: `false`.
+- `devices.iqEvse.useBatteryFrSelfConsumption` exposes whether an IQ EV charger can draw from battery during self-consumption mode. Observed value so far: `true`.
+- Two equivalent write variants were observed:
+  - REST-only flows use `PUT /batterySettings/<site_id>?source=enho&userId=<user_id>`.
+  - MQTT-backed RBD flows on `supportsMqtt=true` systems use `PUT /batterySettings/<site_id>?userId=<user_id>` after opening the MQTT response stream.
+- First-party homeowner captures used a lean official-web request with no `Authorization`, `Cookie`, `X-CSRF-Token`, or `X-Requested-With`.
+- Direct live verification for issue `#460` showed those first-party shapes still returning `403` on the affected site, while the raw-cookie browser request succeeded.
+- In the current implementation, BatteryConfig variant selection is cached per `(site_id, battery_config_user_id, endpoint_family)` after a successful write so later calls reuse the proven request shape instead of retrying both variants each time.
+- Additional partial payloads were observed on the same endpoint for DTG/RBD enablement toggles:
+  - `{"dtgControl":{"enabled":true}}`
+  - `{"dtgControl":{"enabled":false}}`
+  - `{"rbdControl":{"enabled":true}}`
+  - `{"rbdControl":{"enabled":false}}`
+- Live local verification on 2026-04-17 confirmed that `rbdControl.enabled=true` can coexist with `rbd.count=0`, so RBD on/off writes must not assume an RBD schedule record already exists.
+- Live local verification on 2026-04-18 showed the RBD control path is asymmetric on the affected `supportsMqtt=true` site:
+  - RBD enable worked with the richer control payload that echoed the current capability fields:
+    - `{"rbdControl":{"show":true,"showDaySchedule":true,"enabled":true,"locked":false,"scheduleSupported":true}}`
+  - RBD disable did **not** apply when sent as the partial payload `{"rbdControl":{"enabled":false}}`, even though the endpoint returned `200 OK`.
+  - RBD disable did apply when the request used the merged battery-settings payload, omitted `source`, and stripped `devices` from the body.
+- Later live local verification on 2026-04-18 also showed a stricter read-side edge case on the same site state:
+  - `GET /batterySettings/<site_id>` returned `rbdControl: null`
+  - `GET /battery/sites/<site_id>/schedules` returned `rbd.count=0` and `rbd.scheduleStatus="active"`
+  - in that state the backend should be treated as effectively **off**, not as an unknown or partially-on RBD state
+- Because of that read shape, clients should not rely on stale local `rbdControl.enabled` values once a fresh `batterySettings` read omits `rbdControl`. A safe reconciliation rule is:
+  - if `rbdControl` is absent/null and there is no RBD schedule record (`rbd.count=0`, no `details[]` entry), treat RBD as off
+  - if a user tries to enable RBD in that state, require them to create an RBD schedule first rather than issuing a blind toggle write
+- Because of that live result, clients should not assume the minimal partial `rbdControl.enabled=false` payload is authoritative on every site. On affected sites, the safe non-MQTT fallback is:
+  - `PUT /batterySettings/<site_id>?userId=<user_id>`
+  - body = merged current battery-settings payload
+  - remove `devices`
+  - set `rbdControl.enabled=false`
+- External client source and the current integration use a richer DTG enable payload when no DTG schedule record exists yet:
+  - `{"dtgControl":{"enabled":true,"scheduleSupported":true,"startTime":<minutes>,"endTime":<minutes>}}`
+  - `startTime` / `endTime` are minute-of-day integers derived from the current DTG control window
+- When a DTG schedule already exists, the integration still uses the same battery-settings toggle family for on/off writes and leaves schedule create/update/delete to the `/battery/sites/<site_id>/schedules` endpoints.
 
 ### 5.6 Storm Guard Alert Status, Opt-Out, and Toggle
 ```
@@ -3102,6 +4625,11 @@ Body: {
 ```
 Opts out of a specific active Storm Guard alert.
 
+Implementation auth notes:
+- The current client treats this as an official-web-style BatteryConfig write: fresh XSRF acquisition first, then send the BatteryConfig `Accept`/`Username`/`Origin`/`Referer`/Safari-`User-Agent` shape plus `X-XSRF-Token`.
+- Inherited `Authorization`, `Cookie`, `X-CSRF-Token`, and `X-Requested-With` are explicitly suppressed on this path.
+- The current client tries the primary first-party variant with `e-auth-token` + `requestid` first, then retries once with the lean first-party variant without those headers after a `403`.
+
 Example response:
 ```json
 { "message": "success" }
@@ -3128,6 +4656,7 @@ Notes:
 - Alert opt-out uses `PUT /stormGuard/<site_id>/stormAlert` with `status: "opted-out"` per alert ID.
 - Observed behavior: if that opt-out removes the last active Storm Alert and Storm Guard remains enabled, the system profile exits storm-driven Full Backup and returns to the normal configured profile.
 - Once enabled, the profile automatically switches to Full Backup during severe weather alerts and reserves full battery capacity.
+- The current client sends this write with the same BatteryConfig write flow as other mutations: acquire XSRF first, then send the official-web BatteryConfig shape plus `X-XSRF-Token`, using the primary `e-auth-token` + `requestid` variant first and the lean fallback after `403`.
 
 ### 5.7 Third-Party Control Settings
 ```
@@ -3181,20 +4710,49 @@ Example response (anonymized):
   },
   "dtg": {
     "scheduleStatus": "active",
-    "count": 0
+    "count": 1,
+    "details": [
+      {
+        "scheduleId": "<schedule_uuid>",
+        "timezone": "Region/City",
+        "startTime": "18:00",
+        "endTime": "23:59",
+        "limit": 5,
+        "scheduleType": "DTG",
+        "scheduleStatus": "active",
+        "days": [1, 2, 3, 4, 5, 6, 7],
+        "isDeleted": false,
+        "isEnabled": true
+      }
+    ]
   },
   "rbd": {
     "scheduleStatus": "active",
-    "count": 0
+    "count": 1,
+    "details": [
+      {
+        "scheduleId": "<schedule_uuid>",
+        "timezone": "Region/City",
+        "startTime": "01:00",
+        "endTime": "16:00",
+        "limit": 100,
+        "scheduleType": "RBD",
+        "scheduleStatus": "active",
+        "days": [1, 2, 3, 4, 5, 6, 7],
+        "isDeleted": false,
+        "isEnabled": true
+      }
+    ]
   },
   "anySchedulePending": false
 }
 ```
 
 Observed structure:
-- `cfg`, `dtg`, and `rbd` are separate schedule families; only `cfg` contained `details[]` in the capture.
+- `cfg`, `dtg`, and `rbd` are separate schedule families; later captures showed all three families carrying populated `details[]` entries at the same time.
 - The captured `days` field used numeric weekday values, but the exact weekday-to-number mapping was not explicit in the trace.
 - `scheduleStatus` and per-entry `isEnabled` are separate flags; preserve both rather than collapsing them.
+- Live verification on the affected site showed that `/schedules` entry `isEnabled` is not authoritative for disabled families: temporary CFG/DTG/RBD schedules created with `isEnabled: false` were still echoed back as `isEnabled: true` while the corresponding family control in `batterySettings` stayed disabled.
 
 ### 5.8.1 Create Battery Schedule
 ```
@@ -3212,11 +4770,19 @@ Body: {
 ```
 Creates a new battery schedule entry. The same endpoint is used for CFG, DTG, and RBD schedule creation and schedule restore flows.
 
+Implementation auth notes:
+- The current client acquires fresh XSRF first by preferring `GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` and its `x-csrf-token` response header, then falling back to `/battery/sites/<site_id>/schedules/isValid` when needed before sending the write plus `X-XSRF-Token`.
+- On affected issue `#460` sites, the verified working write instead reuses the raw stored BatteryConfig cookie (`Cookie`), `e-auth-token`, `Username`, `X-XSRF-Token`, and `X-Requested-With: XMLHttpRequest`.
+- That cookie-backed create/update/delete flow is sent from a stateless request session so aiohttp does not merge cookie-jar state into the raw `Cookie` header.
+- The current client now tries the cookie-backed compatibility write first when the raw cookie/XSRF pair is available, then falls back through official-web primary, official-web lean, and mixed-auth variants.
+
 Observed behavior:
 - `scheduleType` is sent uppercase (`CFG`, `DTG`, `RBD`).
 - `limit` is included for charge-oriented schedules and omitted for pure RBD recreate flows.
-- `isEnabled` is optional on create; some clients rely on the backend default when omitted.
+- Live verification on the affected site showed that `isEnabled` should be sent explicitly on create; omitting it caused a CFG create attempt to fail with `409 CONFLICTING_SCHEDULE_CFG`.
+- Disabled temp creates (`isEnabled: false`) for CFG/DTG/RBD were still echoed back by `/schedules` as `isEnabled: true`, so create responses and follow-up `/schedules` entry flags are not sufficient to infer the effective enabled state.
 - `startTime` and `endTime` are `HH:MM` strings, while `days` uses the same numeric weekday array returned by `GET /schedules`.
+- The current integration treats the create response body as opaque JSON and reconciles authoritative state from the subsequent `GET /schedules` refresh.
 
 ### 5.8.2 Delete / Soft-Delete Variants
 Two delete patterns were observed:
@@ -3244,6 +4810,8 @@ Body: {}
 Observed behavior:
 - Soft-delete is supported through the canonical `PUT /schedules/<schedule_id>` resource, sometimes with the full schedule echoed back and sometimes with only `{ "isDeleted": true }`.
 - A `/delete` alias also exists. This path is useful as a compatibility note, but it was not present in the newer browser traces captured for this repository.
+- The current client implements the legacy `/delete` alias and sends it through the same compatibility write planner used by schedule create/update, including the raw-cookie browser request on affected sites.
+- The current integration treats the `/delete` alias response as opaque JSON and confirms the deletion via the follow-up `GET /schedules` refresh.
 
 ### 5.9 Battery Schedule Validation
 ```
@@ -3252,6 +4820,21 @@ Body: { "scheduleType": "cfg", "forceScheduleOpted": true }
 ```
 Performs server-side validation before enabling a battery schedule.
 
+The current codebase uses this endpoint in two distinct ways:
+- Explicit validation requests (`validate_battery_schedule`) send the lowercase family payload below using the official-web primary request shape first, then retry with the lean variant on `403`. These requests do not require `X-XSRF-Token`.
+- Internal XSRF bootstrap requests (`_acquire_xsrf_token`) now first try `GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` and read the `x-csrf-token` response header, matching the homeowner web UI flow on affected EMEA sites.
+- If the GET bootstrap does not yield a token, the helper still hits `/schedules/isValid` immediately before BatteryConfig writes. That fallback sends the same JSON payload, includes the currently held `X-XSRF-Token` when present, and harvests a fresh token from the response header, `Set-Cookie`, response cookies, or the session cookie jar.
+
+Additional request shapes observed:
+
+```json
+{ "scheduleType": "dtg" }
+```
+
+```json
+{ "scheduleType": "rbd" }
+```
+
 Example response (anonymized):
 ```json
 {
@@ -3259,9 +4842,28 @@ Example response (anonymized):
 }
 ```
 
+The current integration normalizes this success shape to `valid: true` for the standalone Home Assistant service response.
+
+Observed `403` response shape from the live affected site:
+```json
+{
+  "timestamp": "2026-04-18T08:45:45.931+00:00",
+  "status": 403,
+  "error": "Forbidden",
+  "path": "/api/v1/battery/sites/<site_id>/schedules/isValid"
+}
+```
+
 Observed behavior:
 - The validation call appeared immediately before enabling charge-from-grid scheduling.
-- Only the lowercase request value `scheduleType: "cfg"` was observed, even though the stored schedule object used uppercase `scheduleType: "CFG"`.
+- The request used lowercase schedule-family values (`cfg`, `dtg`, `rbd`) even though stored schedule objects used uppercase `scheduleType` values.
+- `forceScheduleOpted: true` was only observed for CFG validation; DTG/RBD validation calls omitted that field.
+- In the current client, this route serves both as an explicit validation endpoint and as the XSRF bootstrap mechanism for later BatteryConfig writes. Those two call sites do not use exactly the same header shape.
+- The explicit validation helper currently uses the primary `e-auth-token` + `requestid` header shape first and then the lean variant; live verification showed those preflight calls returning `403` without blocking later schedule create/update/delete operations.
+- The internal XSRF bootstrap helper reuses the same route, includes `X-XSRF-Token` when an existing token is available, and still learns fresh `BP-XSRF-Token` values from `Set-Cookie` / the updated cookie jar.
+- If this bootstrap route returns `4xx`, the current client keeps the existing `BP-XSRF-Token` instead of promoting a new token from the session cookie jar.
+- External client source matches the CFG-only `forceScheduleOpted` rule: it documents `forceScheduleOpted` only for CFG validation and omits it for DTG validation.
+- Compatibility note: the current integration should not treat `forceScheduleOpted` as a universal BatteryConfig validation field.
 
 ### 5.10 Update Battery Schedule (In-Place PUT)
 ```
@@ -3275,13 +4877,40 @@ Body: {
   "days": [1, 2, 3, 4, 5, 6, 7]
 }
 ```
-Updates an existing battery schedule in place. This is the endpoint used by the Enlighten battery profile UI when the user modifies a CFG schedule.
+Updates an existing battery schedule in place.  This is the endpoint used by
+the Enlighten battery profile UI when the user modifies a CFG schedule.
 
-**Headers** (same as other batteryConfig calls):
-- `e-auth-token`: JWT session token
-- `Username`: Enphase user ID
-- `XSRF-TOKEN` / `BP-XSRF-Token`: Anti-CSRF tokens from cookies
-- `x-xsrf-token`: XSRF token echoed in request header
+Alternate toggle-style request shape used by explicit schedule-entry helper paths:
+```json
+{
+  "timezone": "Europe/Lisbon",
+  "startTime": "02:00",
+  "endTime": "08:00",
+  "limit": 61,
+  "scheduleType": "CFG",
+  "days": [1, 2, 3, 4, 5, 6, 7],
+  "isEnabled": false
+}
+```
+
+**Headers** (same as other BatteryConfig calls in the current implementation):
+- `Username`: Enphase user ID when decodable from the active auth context
+- `X-XSRF-Token`: freshly acquired XSRF token echoed in request header
+- `Origin: https://battery-profile-ui.enphaseenergy.com`
+- `Referer: https://battery-profile-ui.enphaseenergy.com/`
+- Safari-style browser `User-Agent`
+
+Implementation auth notes:
+- The current client acquires fresh XSRF immediately before issuing this `PUT`, preferring `GET /siteSettings/<site_id>?userId=<user_id>` and its `x-csrf-token` response header before falling back to `/schedules/isValid`.
+- On affected issue `#460` sites, the verified working request is the raw-cookie browser shape:
+  - `Cookie: <serialized stored cookie>`
+  - `e-auth-token: <enlighten_manager_token_production>`
+  - `Username: <user_id>`
+  - `X-XSRF-Token: <BP-XSRF-Token from raw cookie header>`
+  - `X-Requested-With: XMLHttpRequest`
+- That cookie-backed write must be sent from a stateless request session so aiohttp does not merge cookie-jar state into the raw `Cookie` header.
+- The current client now tries the cookie-backed compatibility write first when that raw cookie/XSRF pair is available, then falls back through official-web primary, official-web lean, and mixed-auth variants.
+- The current integration treats the update response body as opaque JSON for control flow and refreshes `GET /schedules` to confirm the persisted schedule state.
 
 Example response (anonymized):
 ```json
@@ -3303,13 +4932,49 @@ Example response (anonymized):
 }
 ```
 
+Verified live DTG update response on the affected site:
+```json
+{
+  "createdBy": "<user_id>",
+  "updatedBy": "<user_id>",
+  "createdAt": "<epoch_ms>",
+  "updatedAt": "<epoch_ms>",
+  "scheduleId": "<uuid>",
+  "timezone": "Australia/Melbourne",
+  "startTime": "00:00",
+  "endTime": "23:59",
+  "limit": 22,
+  "scheduleType": "DTG",
+  "scheduleStatus": "pending",
+  "days": [1, 2, 3, 4, 5, 6, 7],
+  "isDeleted": false,
+  "isEnabled": false
+}
+```
+
 Observed behavior:
 - The response includes a `scheduleStatus` field that transitions from `"pending"` to `"active"` once the Envoy acknowledges the change.
-- While a schedule is pending, subsequent PUT requests are accepted by the cloud but may block at the integration level to prevent conflicting updates.
+- While a schedule is pending, schedule time/limit edits should still be treated as conflicting, but DTG/RBD on/off toggles can succeed because those writes use `PUT /batterySettings/<site_id>` rather than the schedule CRUD route.
 - `startTime` and `endTime` use `HH:MM` format (24-hour, no seconds).
 - `limit` is the maximum SoC percentage (5-100).
 - `days` is a 1-indexed day-of-week array (1=Monday through 7=Sunday).
+- For RBD specifically, `count=0` with `scheduleStatus="active"` is a meaningful observed state. It indicates that the schedule family is available, but there is no saved RBD schedule entry yet.
+- In that `count=0` RBD state, `PUT /batterySettings/<site_id>` enable/disable toggles should not be treated as fully symmetric:
+  - disable/off reconciliation may need to treat the family as already off when `rbdControl` is also absent on the paired `batterySettings` read
+  - enable/on should be blocked by the client until a real RBD schedule is created
 - This replaces the delete+create pattern previously used for schedule modifications.
+- Ordinary time/limit edits on the affected site preserved `isEnabled: false` when updating the existing real disabled CFG/DTG/RBD schedules without sending `isEnabled`.
+- Temporary disabled schedules created with `isEnabled: false` were still echoed back from later update/readback calls as `isEnabled: true` even when the follow-up `PUT` omitted `isEnabled`.
+- Explicit CFG schedule-entry toggle writes that included `isEnabled: true` or `isEnabled: false` still read back as `false` for the existing real schedule on the affected site, indicating that effective CFG enablement is controlled by `batterySettings.chargeFromGridScheduleEnabled`, not reliably by the `/schedules` entry flag.
+- Captured DTG/RBD enablement toggles were also observed as partial `PUT /batterySettings/<site_id>` payloads (`dtgControl.enabled` / `rbdControl.enabled`), so clients should not assume all schedule-family toggles go through `PUT /battery/sites/<site_id>/schedules/<schedule_id>`.
+- The current DTG runtime now follows that split explicitly:
+  - toggle enable/disable uses `PUT /batterySettings/<site_id>`
+  - schedule time/limit creation and edits use `/battery/sites/<site_id>/schedules`
+- The current RBD runtime follows the same split, with one extra guard derived from live verification:
+  - toggle disable uses `PUT /batterySettings/<site_id>` and may reconcile to off when the backend exposes no `rbdControl` and no saved RBD schedule
+  - toggle enable should require an existing RBD schedule entry
+  - schedule creation, time edits, and deletes use `/battery/sites/<site_id>/schedules`
+- Live verification on 2026-04-19 showed that overlapping temporary schedule creates can be rejected with misleading cross-family `409` statuses such as `CONFLICTING_SCHEDULE_CFG` even when the attempted write was DTG. The current integration now performs local overlap validation against the cached battery schedule inventory before calling create/update so users see a deterministic conflict message.
 
 ### 5.11 ITC Disclaimer Acknowledgement
 ```
@@ -3328,6 +4993,9 @@ Example response (anonymized):
 Observed behavior:
 - This call preceded `PUT /batterySettings/<site_id>` in the captured sequence.
 - A subsequent battery-settings update used `acceptedItcDisclaimer: true`; later `GET /batterySettings/<site_id>` returned `acceptedItcDisclaimer` as a timestamp string, so the backend normalizes the acknowledgement internally.
+- Repeating the disclaimer-accept call on an already-accepted site refreshed the returned `acceptedItcDisclaimer` timestamp on later `GET /batterySettings/<site_id>` reads.
+- The runtime no longer preflights this route before `PUT /batterySettings/<site_id>`, because the affected site accepted direct battery-settings writes without the extra disclaimer POST.
+- If used again in the future, it should follow the same compatibility planner as the other BatteryConfig mutation endpoints, including the raw-cookie browser request on affected sites.
 
 ---
 
@@ -3337,19 +5005,32 @@ Observed behavior:
 ```
 POST https://enlighten.enphaseenergy.com/login/login.json
 ```
-This endpoint authenticates credentials and either completes login immediately or initiates an MFA challenge. MFA status is inferred from the response shape and cookie changes (there is no explicit flag).
+This endpoint authenticates credentials and either completes login immediately or initiates an MFA challenge. The current implementation treats login as a cookie bootstrap step first, then derives site access and tokens afterward.
+
+Observed implementation behavior:
+- Credentials are posted as form fields `user[email]` and `user[password]`.
+- No pre-existing CSRF/session cookie is required by the client before the first login request.
+- MFA may be indicated explicitly by `requires_mfa: true` or inferred from `success: true` together with a `login_otp_nonce` cookie.
+- A successful login can still return an incomplete body; the implementation will continue with cookie-based token/site discovery if the response body is empty.
 
 MFA required response (credentials accepted, OTP pending):
 ```json
 {
-  "success": true,
-  "isBlocked": false
+  "requires_mfa": true
 }
 ```
 Indicators:
 - `session_id` and `manager_token` are absent from the JSON.
 - `Set-Cookie` refreshes `login_otp_nonce` (short expiry).
 - `_enlighten_4_session` is not replaced with an authenticated session yet.
+
+Alternate MFA-required shape observed by the implementation:
+```json
+{
+  "success": true,
+  "isBlocked": false
+}
+```
 
 MFA not required response (fully authenticated):
 ```json
@@ -3396,6 +5077,7 @@ Success response (authenticated):
 Indicators:
 - `Set-Cookie` replaces `_enlighten_4_session` with the authenticated session.
 - `session_id` and `manager_token` are now available for API access.
+- The implementation also sends `X-CSRF-Token` when an XSRF cookie is present and re-seeds the session cookie jar before the request.
 
 Invalid OTP response:
 ```json
@@ -3432,16 +5114,116 @@ Success response (OTP queued):
 ```
 The server rotates `login_otp_nonce` via `Set-Cookie` but does not return `session_id` or `manager_token`.
 
-### 6.4 Access Token
-Some sites issue a JWT-like access token via `https://entrez.enphaseenergy.com/access_token`.
+### 6.4 Token Retrieval Used by the Current Client
+Current implementation path:
+```
+POST https://entrez.enphaseenergy.com/tokens
+Content-Type: application/json
 
-### 6.5 Headers Required by API Client
-- `e-auth-token: <token>`
-- `Cookie: <serialized cookie jar>` (must include session cookies like `_enlighten_session`, `X-Requested-With`, etc.)
-- When available: `Authorization: Bearer <token>`
-- Common defaults also send:
-  - `Referer: https://enlighten.enphaseenergy.com/`
+{
+  "session_id": "<session_id>",
+  "email": "<email>"
+}
+```
+
+Observed response:
+```json
+{
+  "token": "<jwt>",
+  "expires_at": 1770000000
+}
+```
+
+Observed behavior:
+- This is the token bootstrap path used by the integration today.
+- The token is stored as both the access token and `e-auth-token` value for cookie-backed site discovery and many EV endpoints.
+- If `expires_at` is absent, the client decodes the JWT `exp` claim locally.
+- Failure to obtain this token is non-fatal for initial login; the client proceeds with cookie-only site discovery where possible.
+
+Legacy/documented JWT retrieval paths from earlier captures:
+
+Primary path:
+```
+GET https://enlighten.enphaseenergy.com/app-api/jwt_token.json
+```
+
+Observed response:
+```json
+{
+  "token": "<jwt>"
+}
+```
+
+Fallback path:
+```
+GET https://enlighten.enphaseenergy.com/service/auth_ms_enho/api/v1/session/token
+Headers:
+  e-auth-token: <_enlighten_4_session cookie value>
+  X-Requested-With: XMLHttpRequest
+```
+
+Observed response:
+```json
+{
+  "token": "<jwt>"
+}
+```
+
+Observed behavior:
+- In older captures, `jwt_token.json` appeared to be the simpler retrieval path when available.
+- `auth_ms_enho/api/v1/session/token` is a useful fallback when the primary endpoint fails but the authenticated `_enlighten_4_session` cookie is present.
+- Clients can decode the JWT locally and refresh it roughly one hour before expiry.
+
+### 6.5 Access Token
+The current implementation does not use `https://entrez.enphaseenergy.com/access_token`.
+
+Instead:
+- the Entrez `POST /tokens` response is treated as the access/bearer token source;
+- scheduler/control requests often prefer the JWT found in the `enlighten_manager_token_production` cookie when present;
+- timeseries requests derive `e-auth-token` from the JWT `session_id` claim rather than reusing the raw bearer token.
+
+### 6.6 Headers Required by API Client
+There is no single universal header set; the implementation varies headers by endpoint family:
+
+| Endpoint family | Auth/header strategy in current client |
+| --- | --- |
+| Login + MFA | form POSTs plus cookie jar management; `X-CSRF-Token` added for MFA when an XSRF cookie is present |
+| Site discovery | authenticated cookies; `X-CSRF-Token`; add `Authorization` + `e-auth-token` when Entrez token retrieval succeeded |
+| Basic Enlighten reads (`/app-api`, `/pv`, many EV reads) | authenticated cookies plus `e-auth-token` when available |
+| Scheduler + EV control overlays | base headers plus `Authorization: Bearer <jwt>` from manager-token cookie first, stored access token second |
+| Session history + EVSE timeseries | `Authorization: Bearer <jwt>`; `e-auth-token` set to JWT `session_id`; `username` set to JWT `user_id`; `requestid` UUID |
+| System dashboard reads | authenticated cookies; may also include bearer auth opportunistically |
+| HEMS | bearer-preferred auth plus cookies/base headers; `username` and `requestId` when available |
+| BatteryConfig reads | official-web BatteryConfig shape: `Accept`, `Username`, battery-profile `Origin`/`Referer`, Safari-style `User-Agent`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, and `X-Requested-With`; current client prefers the `e-auth-token` + `requestid` variant and falls back to the lean variant if needed |
+| BatteryConfig writes | acquire fresh XSRF by preferring `GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` and its `x-csrf-token` response header, then falling back to `/battery/sites/<site_id>/schedules/isValid`; keep the existing `BP-XSRF-Token` if bootstrap still returns `4xx`, then use an endpoint-specific compatibility planner; on affected sites the verified working shape is a stateless raw-cookie browser request (`Cookie`, `e-auth-token`, `Username`, `X-XSRF-Token`, `X-Requested-With`), with official-web primary, official-web lean, and mixed-auth fallbacks retained |
+
+- Base Enlighten reads:
+  - `Cookie: <serialized cookie jar>`
+  - `e-auth-token: <token>` when available
   - `X-Requested-With: XMLHttpRequest`
+  - `Referer: https://enlighten.enphaseenergy.com/pv/systems/<site_id>/summary`
+- Site discovery after login:
+  - authenticated cookies
+  - `X-CSRF-Token` when an XSRF cookie is present
+  - `Authorization: Bearer <token>` and `e-auth-token: <token>` when Entrez token retrieval succeeds
+- Scheduler / EV control overlays:
+  - `Authorization: Bearer <jwt>` from `enlighten_manager_token_production` cookie when present, otherwise the stored access token
+- Session history / EVSE timeseries:
+  - `Authorization: Bearer <jwt>`
+  - `e-auth-token: <jwt session_id claim>` when present
+  - `username: <jwt user_id claim>` when present
+  - `requestid: <uuid>`
+- BatteryConfig:
+  - `Accept: application/json, text/plain, */*`
+  - `Username: <user_id>` when decodable from the active auth context
+  - `Origin` / `Referer` for the battery-profile UI
+  - Safari-style `User-Agent`
+  - `X-XSRF-Token` for `isValid` preflight and writes after token acquisition
+  - affected-site compatibility write adds raw `Cookie`, `e-auth-token`, and `X-Requested-With`
+  - official-web primary fallback adds `e-auth-token` and `requestid`
+  - official-web lean fallback omits `e-auth-token` and `requestid`
+  - mixed-auth compatibility fallback restores `Authorization`, `Cookie`, and `X-CSRF-Token`
+  - cookie-backed compatibility writes must use a stateless request session so aiohttp does not merge cookie-jar state into the raw `Cookie` header
 
 ---
 
@@ -3453,36 +5235,97 @@ Some sites issue a JWT-like access token via `https://entrez.enphaseenergy.com/a
 | `pluggedIn` | Vehicle plugged state |
 | `charging` | Active charging session |
 | `faulted` | Fault present |
+| `offGrid` | Charger grid-mode label from `/ev_chargers/status`; observed value so far: `ON_GRID` |
+| `mode` | Charger operating-mode integer from `/ev_chargers/status`; observed value so far: `1` |
+| `commissioned` | Status payload commissioning flag; observed value so far: `1` |
+| `smartEV.hasToken` | Smart-EV token availability flag; observed value so far: `false` |
+| `smartEV.hasEVDetails` | Smart-EV vehicle-details availability flag; observed value so far: `false` |
+| `isEVDetailsSet` | Top-level charger vehicle-details flag from `/ev_chargers/status`; observed value so far: `true` |
+| `sch_d.status` | Schedule summary status integer from `/ev_chargers/status`; observed value so far: `1` |
+| `sch_d.info[].type` | Schedule summary type label; observed value so far: `greencharging` |
+| `sch_d.info[].limit` | Schedule summary limit value; observed value so far: `0` |
+| `session_d.auth_status` | Session authorization status code; observed value so far: `4` |
+| `session_d.auth_type` / `session_d.auth_id` | Session authorization metadata; observed values so far: `null` / `null` |
+| `session_d.charge_level` | Session charge-level override; observed value so far: `null` |
 | `connectorStatusType` | ENUM: `AVAILABLE`, `CHARGING`, `FINISHING`, `SUSPENDED`, `SUSPENDED_EV`, `SUSPENDED_EVSE`, `FAULTED` |
-| `connectorStatusReason` | Additional enum reason (e.g., `INSUFFICIENT_SOLAR`) |
+| `connectorStatusInfo` | Connector sub-state detail string; observed value so far: `""` |
+| `connectorStatusReason` | Additional enum reason (e.g., `INSUFFICIENT_SOLAR`); observed value so far: `""` |
+| `connectorId` | Connector index within `connectors[]`; observed value so far: `1` |
+| `dlbActive` | Per-connector Dynamic Load Balancing activity flag; observed value so far: `false` |
 | `session_d.e_c` | Session energy (Wh if >200, else kWh) |
 | `session_d.start_time` | Epoch seconds when session started |
 | `chargeLevelDetails.min/max` | Min/max allowed amps |
+| `chargeLevelDetails.granularity` | Charge-current step size as a string; observed value so far: `"1"` |
+| `chargeLevelDetails.defaultChargeLevel` | Default charge-level behavior label; observed value so far: `disabled` |
 | `maxCurrent` | Hardware max amp rating |
 | `operatingVoltage` | Nominal voltage per summary v2 |
 | `dlbEnabled` | Dynamic Load Balancing flag |
 | `safeLimitState` | DLB safe-mode indicator within `connectors[]`. Observed: `1` when DLB is enabled and the charger cannot reach the gateway, forcing a safe 8A limit. |
 | `supportsUseBattery` | Summary v2 flag for green-mode "Use Battery" support |
+| `hoControl` | Homeowner-control capability flag from summary v2; observed value so far: `true` |
+| `activeConnection` | Active network transport label from summary v2; observed value so far: `ethernet` |
+| `isConnected` | Connectivity flag from summary v2; observed value so far: `true` |
+| `isLocallyConnected` | Local-network connectivity flag from summary v2; observed value so far: `true` |
+| `isRetired` | Retirement flag from summary v2; observed value so far: `false` |
+| `commissioningStatus` | Summary v2 commissioning state code; observed value so far: `1` |
+| `status` (EV summary) | Summary v2 charger health label; observed value so far: `NORMAL` |
+| `reportingInterval` | Charger telemetry reporting cadence in seconds; observed value so far: `300` |
+| `gridType` | Electrical grid/topology code from summary v2; observed values so far: `2`, `4` |
+| `phaseMode` | Charger phase-mode code from summary v2; observed values so far: `1`, `3` |
+| `phaseCount` | Number of phases reported by summary v2; observed values so far: `1`, `3` |
+| `skuScope` | Charger SKU family label; observed value so far: `GEN2_EU` |
+| `warrantyPeriod` | Warranty duration in years from summary v2; observed value so far: `5` |
+| `gatewayConnectivityDetails[].gwConnStatus` | Gateway connectivity status code for the paired IQ Gateway; observed value so far: `0` |
+| `gatewayConnectivityDetails[].gwConnFailureReason` | Gateway connectivity failure-reason code; observed value so far: `0` |
+| `functionalValDetails.state` | Functional validation state code; observed value so far: `1` |
 | `networkConfig` | Interfaces with IP/fallback metadata |
 | `firmwareVersion` | Charger firmware |
 | `processorBoardVersion` | Hardware version |
+| `latest_power.value` | Latest site-power sample in watts; negative values were observed (`-30`), so imports/reverse flow must be preserved |
+| `latest_power.time` | Epoch-seconds timestamp for `latest_power` |
+| `statusCode` (inverter status) | Inverter-health code from `/systems/<site_id>/inverter_status_x.json`; observed value so far: `normal` |
+| `type` (inverter status) | Inverter model/family from `/systems/<site_id>/inverter_status_x.json`; observed values so far: `IQ8AC`, `IQ8HC` |
+| `siteStatus.severity` | Site-status severity label from BatteryConfig/site-today payloads; observed value so far: `warning` even when `siteStatus.code="normal"` |
+| `batteryGridMode` | Battery grid-mode label from BatteryConfig site settings; observed value so far: `ImportExport` |
+| `buybackExportPlan` | Battery/HEMS export-plan label from profile details; observed values so far: `netFit`, `""` |
+| `stormGuardState` / `severe_weather_watch` | Storm-guard state labels from profile/today payloads; observed value so far: `enabled` |
+| `chargeMode` (profile details) | EVSE charging-mode label nested under `devices.iqEvse[]`; observed value so far: `GREEN` |
+| `featureDetails.*` | Mixed readable and opaque feature-flag keys from BatteryConfig site settings; preserve unknown keys verbatim and record newly observed boolean values |
 | `current_charge` | Site battery state-of-charge percentage string (for example `"48%"`) |
 | `available_energy` / `max_capacity` | Site battery available/maximum capacity in kWh |
 | `available_power` / `max_power` | Site battery instantaneous/maximum power in kW |
+| `show_battery_banner` | Battery-card UI hint flag from `/pv/settings/<site_id>/battery_status.json`; observed value so far: `false` |
 | `storages[].serial_number` | Battery serial identifier |
-| `storages[].excluded` | Battery inclusion flag |
-| `storages[].led_status` | Raw battery LED/runtime status code |
-| `storages[].status` / `storages[].statusText` | Battery status code + display label |
+| `storages[].excluded` | Battery inclusion flag; observed value so far: `false` |
+| `storages[].led_status` | Raw battery LED/runtime status code; observed values so far: `12`, `17` |
+| `storages[].status` / `storages[].statusText` | Battery status code + display label; observed pair so far: `normal` / `Normal` |
 | `storages[].last_report` | Epoch seconds for latest battery telemetry |
+| `storages[].battery_mode` | Human-readable battery profile label for the individual storage unit; observed value so far: `Self-Consumption` |
+| `storages[].battery_phase_count` | Number of AC phases exposed for that battery/system view; observed values so far: `1`, `3` |
+| `storages[].is_flex_phase` | Flex-phase capability flag observed on three-phase systems; observed values so far: `false`, `true` |
 | `storages[].battery_soh` | Battery state-of-health percentage string |
 | `included_count` / `excluded_count` | Active vs excluded battery counts in the payload |
+| `supportsMqtt` | Battery settings capability flag indicating MQTT-backed config flows are available; observed value so far: `true` |
+| `pollingInterval` | Suggested BatteryConfig refresh cadence in seconds; observed value so far: `60` |
+| `requestedConfig` / `requestedConfigMqtt` | Pending or echoed config state objects in battery-settings responses; observed values so far: `{}` |
+| `drEventActive` / `drEventMode` | Demand-response event state fields in battery-settings responses; observed values so far: `false` / `""` |
+| `batteryBackupPercentageMin` / `batteryBackupPercentageMax` | Allowed reserve slider bounds from BatteryConfig; observed values so far: `5` / `100` |
+| `previousBatteryBackupPercentage` | Per-profile remembered reserve percentage values |
+| `dtgControl` / `cfgControl` / `rbdControl` | Battery UI feature-capability blocks with visibility, lock, and schedule support flags; observed booleans so far include `show=true`, `showDaySchedule=true`, `enabled=false`, `locked=false`, `scheduleSupported=true` |
+| `systemTask` | Backend task/activity flag that may indicate settings are being managed asynchronously; observed value so far: `false` |
+| `devices.iqEvse.useBatteryFrSelfConsumption` | Indicates IQ EV charger battery participation support in self-consumption mode; observed value so far: `true` |
 | `device-uid` | Stable HEMS device identifier |
 | `device-type` (HEMS) | HEMS device taxonomy values seen in captures: `IQ_ENERGY_ROUTER`, `IQ_GATEWAY`, `SG_READY_GATEWAY`, `ENERGY_METER`, `HEAT_PUMP` |
+| `status` / `statusText` (HEMS) | HEMS device health code + display label; observed pair so far: `normal` / `Normal` |
 | `pairing-status` (HEMS) | Pairing state label (for example `PAIRED`) for router-attached ecosystem devices |
+| `device-state` (HEMS) | Additional router lifecycle label from `hems-devices`; observed value so far: `ACTIVE` |
 | `hems-device-id` / `hems-device-facet-id` | HEMS backend identifiers present on router/heat-pump stack members in `hems-devices` payloads |
+| `ip` / `ip-address` | Device LAN address fields seen on gateway/router inventory payloads; treat as sensitive in examples |
+| `ap_mode` | Boolean flag on gateway inventory entries indicating the IQ Gateway access-point mode was enabled |
+| `supportsEntrez` | Boolean capability flag observed on gateway inventory entries |
 | `heatpump-status` | App-facing heat-pump runtime state from `/heatpump/<device_uid>/state`; observed values: `IDLE`, `RUNNING` |
 | `sg-ready-mode` | SG Ready operating mode label from `/heatpump/<device_uid>/state`; observed values: `MODE_2` (normal), `MODE_3` (recommended consumption / SG Ready on) |
-| `vpp-sgready-mode-override` | SG Ready override label from `/heatpump/<device_uid>/state`; observed off-state value: `NONE` |
+| `vpp-sgready-mode-override` | SG Ready override label from `/heatpump/<device_uid>/state`; observed value so far: `NONE` |
 | `last-report-at` | ISO-8601 last telemetry timestamp from `/heatpump/<device_uid>/state` |
 
 ---

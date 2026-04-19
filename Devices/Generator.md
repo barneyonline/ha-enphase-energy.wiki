@@ -13,9 +13,7 @@ No non-diagnostic generator sensor is currently exposed.
 
 ## Diagnostic sensors
 
-| Entity | Type | What it is | States/options | Meaning |
-| --- | --- | --- | --- | --- |
-| `sensor.generator_inventory` | Sensor | Generator inventory summary. | Integer count (`0..n`). | Number of active generator members in inventory; attributes include device/member and status/model summaries when available. |
+- `sensor.generator_inventory`: `Sensor`. Generator inventory summary showing the active member count plus device, model, and status metadata in attributes.
 
 ## Notes
 

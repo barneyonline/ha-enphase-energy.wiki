@@ -8,13 +8,14 @@ The integration no longer uses one legacy site-anchor device. It creates Home As
 
 - Enphase Cloud
 - IQ Gateway
-- IQ System Controller (when exposed)
 - IQ Battery
 - AC Battery (BETA, when supported)
 - IQ EV Charger (one per charger serial)
 - IQ Microinverters (shared)
 - Heat Pump (when present)
 - Generator (when present)
+
+System-controller and grid-control entities are documented under **IQ Gateway**.
 
 See [Devices](Devices) for per-device entity details.
 
@@ -83,4 +84,4 @@ Legacy site-anchored entities are migrated to type devices.
 - [Using the Integration](Using-the-Integration)
 - [Envoy History Migration](Envoy-History-Migration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
-- [Device Inventory and Microinverters](Inventory-and-Microinverters)
+- [IQ Microinverters Device](IQ-Microinverters)

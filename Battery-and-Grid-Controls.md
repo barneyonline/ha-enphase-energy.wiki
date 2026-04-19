@@ -8,7 +8,7 @@ These entities appear only when the site reports compatible battery/system-contr
 
 - Battery control entities attach to the **Battery** device.
 - Storm/system-profile state sensors are attached to **IQ Gateway**.
-- Grid-control entities attach to **System Controller** (fallback: **Gateway**).
+- Grid-control entities are documented on **IQ Gateway**.
 - Integration options expose **Enable Battery Scheduler** separately from **Enable EV Charger Scheduler**.
 - Write controls stay hidden when Enphase reports the capability as unavailable or the account does not have confirmed owner/installer write access.
 - Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present, which improves support on some EMEA sites.
@@ -27,9 +27,7 @@ Detailed state/option definitions now live on device pages:
 - **IQ Battery**: [IQ Battery Device](IQ-Battery)
   - Reserve, charge-from-grid controls/schedule, CFG/DTG/RBD schedule switches with detailed attributes, battery schedule editor entities, battery schedule summary sensors, shutdown level, battery mode/status/telemetry, backup-history calendar.
 - **IQ Gateway**: [IQ Gateway Device](IQ-Gateway)
-  - System Profile select, Cancel Pending Profile Change, Storm Alert Opt Out, System Profile Status.
-- **IQ System Controller**: [IQ System Controller Device](IQ-System-Controller)
-  - Grid Mode, Grid Control Status, Request Grid Toggle OTP button/service, `enphase_ev.set_grid_mode`.
+  - System Profile select, Cancel Pending Profile Change, Storm Alert Opt Out, System Profile Status, Grid Mode, Grid Control Status, and Request Grid Toggle OTP / grid-mode actions.
 
 Use this page for workflow/setup examples and use the device pages for exact entity meanings.
 
@@ -59,13 +57,11 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 
 For service-based automations:
 
-| Action | Description | Fields |
-| --- | --- | --- |
-| `enphase_ev.force_refresh` | Refresh battery schedule data from the Enphase cloud immediately. | `site_id` or `config_entry_id` optional. |
-| `enphase_ev.add_schedule` | Create a battery schedule for `cfg`, `dtg`, or `rbd`. | `schedule_type`, `start_time`, `end_time`, `limit`, `days` required. |
-| `enphase_ev.update_schedule` | Update a battery schedule by schedule ID. | `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, `confirm` required. |
-| `enphase_ev.delete_schedule` | Delete one or more battery schedules. | `confirm` required plus `schedule_id` or `schedule_ids`. |
-| `enphase_ev.validate_schedule` | Check whether schedule editing is available for a battery schedule family. | `schedule_type` required. |
+- `enphase_ev.force_refresh`: Refreshes battery schedule data from Enphase immediately. Optional fields: `site_id`, `config_entry_id`.
+- `enphase_ev.add_schedule`: Creates a battery schedule for `cfg`, `dtg`, or `rbd`. Requires `schedule_type`, `start_time`, `end_time`, `limit`, and `days`.
+- `enphase_ev.update_schedule`: Updates a battery schedule by ID. Requires `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, and `confirm`.
+- `enphase_ev.delete_schedule`: Deletes one or more battery schedules. Requires `confirm` plus `schedule_id` or `schedule_ids`.
+- `enphase_ev.validate_schedule`: Checks whether schedule editing is available for a battery schedule family. Requires `schedule_type`.
 
 Notes:
 
@@ -107,7 +103,7 @@ Grid control uses a strict two-step flow:
 
 ### Entities and services
 
-For full entity state definitions and guard meanings, see [IQ System Controller Device](IQ-System-Controller).
+For full entity state definitions and guard meanings, see [IQ Gateway Device](IQ-Gateway).
 
 ### Setup
 

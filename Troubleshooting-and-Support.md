@@ -40,19 +40,17 @@ See [Service Status History](Service-Status-History) for the last 30 days of hou
 
 #### Repair issues you may see
 
-| Repair issue | Trigger | Impact |
-| --- | --- | --- |
-| `scheduler_unavailable` | Scheduler endpoints unavailable/refused | Charge mode selection and schedule sync/editing are temporarily disabled. |
-| `session_history_unavailable` | Session history endpoint unavailable | Last-session history enrichment falls back to cached/previous data. |
-| `site_energy_unavailable` | Lifetime-energy endpoint unavailable | Site energy flow sensors keep last cached values until recovery. |
-| `auth_settings_unavailable` | Charger auth-settings endpoint unavailable | **Auth via App** and auth-related entities become temporarily unavailable. |
-| `cloud_unreachable` | Repeated network failures reaching cloud | Global polling slows via backoff; entities retain prior state until success. |
-| `cloud_dns_resolution` | Repeated DNS resolution failures | Same as above, with DNS-specific guidance in Repairs. |
-| `cloud_service_unavailable` | Repeated 5xx cloud responses | Polling backs off; integration retries automatically. |
-| `rate_limited` | Repeated 429 responses | Polling is slowed temporarily to reduce API pressure. |
-| `reauth_required` | Session/credentials no longer valid | Reauthentication required to restore full cloud access. |
-| `auth_blocked` | Enphase temporarily blocks authentication after repeated rejected refresh attempts or login-wall responses. | Wait until the repair card's `blocked_until` time before retrying reauthentication. |
-| `battery_profile_pending` | Battery profile write remains pending > 15 minutes | Warns that battery profile update may be stalled in Enphase cloud. |
+- `scheduler_unavailable`: Triggered when scheduler endpoints are unavailable or refused. Charge mode selection and schedule sync or editing are temporarily disabled.
+- `session_history_unavailable`: Triggered when the session history endpoint is unavailable. Last-session history enrichment falls back to cached or previous data.
+- `site_energy_unavailable`: Triggered when the lifetime-energy endpoint is unavailable. Site energy flow sensors keep their last cached values until recovery.
+- `auth_settings_unavailable`: Triggered when the charger auth-settings endpoint is unavailable. **Auth via App** and auth-related entities become temporarily unavailable.
+- `cloud_unreachable`: Triggered by repeated network failures reaching the cloud. Global polling slows via backoff and entities retain prior state until success.
+- `cloud_dns_resolution`: Triggered by repeated DNS resolution failures. Same impact as `cloud_unreachable`, with DNS-specific guidance in Repairs.
+- `cloud_service_unavailable`: Triggered by repeated `5xx` cloud responses. Polling backs off and the integration retries automatically.
+- `rate_limited`: Triggered by repeated `429` responses. Polling is slowed temporarily to reduce API pressure.
+- `reauth_required`: Triggered when session or credentials are no longer valid. Reauthentication is required to restore full cloud access.
+- `auth_blocked`: Triggered when Enphase temporarily blocks authentication after repeated rejected refresh attempts or login-wall responses. Wait until the repair card's `blocked_until` time before retrying reauthentication.
+- `battery_profile_pending`: Triggered when a battery profile write remains pending for more than 15 minutes. Warns that the battery profile update may be stalled in Enphase cloud.
 
 Most availability-related issues clear automatically after successful recovery polling.  
 `reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
@@ -105,7 +103,7 @@ The integration may pause/restart charging to apply the new limit immediately.
 
 ### Why did some automations stop working after updating?
 
-The integration now uses type devices (Gateway/Battery/System Controller/EV Chargers/Heat Pump/Microinverters/Generator as available). Open the automation and re-select targets if it still points to legacy site-anchored devices. See [Device Model and Migration](Device-Model-and-Migration).
+The integration now uses type devices (Gateway/Battery/EV Chargers/Heat Pump/Microinverters/Generator as available), with system-controller and grid-control entities documented under **IQ Gateway**. Open the automation and re-select targets if it still points to legacy site-anchored devices. See [Device Model and Migration](Device-Model-and-Migration).
 
 ## System health and diagnostics
 
