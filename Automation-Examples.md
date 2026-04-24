@@ -14,6 +14,8 @@ target:
 
 ### Start charging (explicit amps)
 
+`charging_level` is applied only when the charger Charge Mode is **Manual** or **Scheduled**. In **Green** or **Smart** mode, Enphase controls the charging rate and the integration starts charging without sending the amps setpoint.
+
 ```yaml
 service: enphase_ev.start_charging
 target:
@@ -22,6 +24,8 @@ data:
   charging_level: 24
   connector_id: 1
 ```
+
+If this service call starts charging at full rate, check `select.<charger_name>_charge_mode` and switch it to Manual or Scheduled before calling `enphase_ev.start_charging`.
 
 ### Stop charging
 
