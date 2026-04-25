@@ -62,6 +62,10 @@ Other backend pass-through values can appear on some firmware versions.
 - `sensor.<charger_name>_charger_status`: `Sensor`. Normalized charger status text such as `Normal`, `Faulted`, `Suspended`, or `Offline`.
 - `sensor.ev_chargers_inventory`: `Sensor`. Inventory summary showing the active EV charger count plus member, model, and status metadata.
 
+## Firmware update entity
+
+- `update.<charger_name>_firmware`: `Update entity`. Advisory firmware version status with region-specific release-note links when Enphase firmware metadata and charger rollout flags are available.
+
 ## Notes
 
 - Scheduler editor entities appear only when scheduler support is enabled and Enphase slots are present.
@@ -71,6 +75,7 @@ Other backend pass-through values can appear on some firmware versions.
 - Charger energy refreshes request Enphase daily-energy data for the active site-local day explicitly, which restores updates on sites that reject daily timeseries requests without `start_date`.
 - Charger diagnostic attributes now retain more charger-config metadata, including phase-switch configuration, default charge level, and preserved gateway connectivity details, when Enphase exposes them.
 - Charger auth/config handling is more resilient to partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites instead of dropping out during transient backend differences.
+- Firmware update entities are status-only. Home Assistant install requests are rejected with a clear error because Enphase firmware rollout is controlled by Enphase.
 - If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised (for example `scheduler_unavailable`, `session_history_unavailable`, `auth_settings_unavailable`); see [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
 
 ## Runtime behavior
@@ -141,3 +146,4 @@ The schedule selector lists existing Enphase `CUSTOM` slots using labels like `0
 
 - If charger schedules do not appear, confirm **EV Charger Scheduler** is enabled and wait for a cycle.
 - Open the charger device and look for `Schedule`, `Schedule Save`, and weekday entities; the integration no longer creates Home Assistant `schedule` helpers for charger schedules.
+- If Enphase returns a login page while schedule data is being fetched, the integration treats it as an authentication failure. Check Repairs for `reauth_required` or `auth_blocked` before retrying repeatedly.

@@ -29,6 +29,10 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 - `sensor.enphase_site_<site_id>_dry_contacts`: `Sensor`. Optional aggregated dry-contact diagnostics with per-contact metadata in attributes.
 - `sensor.enphase_site_<site_id>_gateway_iq_energy_router_<member_key>`: `Sensor`. Optional per-member IQ Energy Router diagnostic sensor exposed from compatible HEMS or gateway inventory payloads.
 
+## Firmware update entity
+
+- `update.enphase_site_<site_id>_gateway_firmware`: `Update entity`. Advisory firmware version status with locale-aware release-note links when catalog metadata is available.
+
 ## Notes
 
 - `System Profile` availability depends on battery capability, profile options, and confirmed owner or installer write access exposed by Enphase.
@@ -39,3 +43,4 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 - Retired IQ Energy Router inventory members are skipped and do not create diagnostic entities.
 - System-controller inventory health is exposed through `sensor.enphase_site_<site_id>_system_controller`.
 - Legacy standalone dry-contact and system-controller documentation is normalized back onto the **IQ Gateway** page for current installs.
+- Firmware update entities are status-only. Home Assistant install requests are rejected with a clear error because Enphase firmware rollout is controlled by Enphase.

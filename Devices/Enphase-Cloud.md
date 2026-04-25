@@ -39,4 +39,5 @@ No controls are exposed on this device.
 - `Current Production Power` keeps the last good value and attributes when `get_latest_power` returns a malformed payload, instead of immediately clearing the entity.
 - Device lifetime channels (`evse`, `heatpump`, `water_heater`) can be backfilled from the HEMS lifetime endpoint when missing from the primary lifetime-energy payload.
 - Optional lifetime entities (notably heat-pump/water-heater channels) are skipped when unsupported and stale entities are pruned on refresh.
+- Downloaded diagnostics include refresh performance summaries with per-stage timing, slowest-stage, over-budget-stage, and cloud-call counts for steady and fast polling.
 - When cloud/site-energy endpoints are unavailable, integration polling backs off, unaffected entities keep working, and a Repair issue is raised (for example `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `site_energy_unavailable`, `rate_limited`). See [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).

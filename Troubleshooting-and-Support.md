@@ -114,7 +114,9 @@ Settings -> System -> Repairs -> System Health includes cloud reachability, back
 ### Diagnostics
 
 Downloaded JSON redacts sensitive credentials/headers.
-Cloud/system-health diagnostics also include endpoint-level payload failure details such as the failing source/endpoint and whether stale cached data is currently being used.
+Downloaded diagnostics also redact known site IDs when they appear inside nested payload values, keys, URLs, endpoint labels, cache state, or error text.
+Cloud/system-health diagnostics include endpoint-level payload failure details such as the failing source/endpoint and whether stale cached data is currently being used.
+Refresh diagnostics include per-stage timing and cloud-call counts for steady and fast polling, and session-history diagnostics include cache-state counts for valid, stale-reused, and unavailable entries.
 
 ![Site diagnostic sensors](images/site-diagnostic-sensors.png)
 
@@ -129,6 +131,7 @@ Cloud/system-health diagnostics also include endpoint-level payload failure deta
 
 - Confirm Home Assistant/integration version and selected categories.
 - Attach downloaded diagnostics.
+- Include relevant Repair issue IDs such as `reauth_required`, `auth_blocked`, `scheduler_unavailable`, or `session_history_unavailable`.
 
 ### Diagnostics and logs
 
@@ -150,5 +153,6 @@ logger:
 ## Privacy and rate limits
 
 - Credentials are stored in config entries and redacted from diagnostics.
+- Site IDs, serials, account identifiers, network identifiers, auth headers, cookies, tokens, and known Enphase endpoint paths are redacted from downloadable diagnostics and integration debug logs where practical.
 - Polling is cloud-based and rate-limit aware.
 - Enlighten session headers/tokens are refreshed automatically when password storage is enabled.
