@@ -3,6 +3,7 @@
 ## Troubleshooting
 
 - 401 Unauthorized: Open integration options and run **Start reauthentication**. If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying.
+- Too many active sessions: Disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions.
 - No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Heat Pump/Microinverters) in setup/options and confirm hardware exists for selected categories.
 - Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
 - `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
@@ -26,6 +27,24 @@ Check System Health fields:
 - Auth settings last error
 - Auth settings failures
 - Auth settings backoff active / backoff ends (UTC)
+
+### Too many active Enphase sessions
+
+Enphase may reject new logins with `Too many active sessions` when the account has too many active server-side sessions, or when repeated login attempts have left temporary sessions behind. The integration may be unable to reauthenticate even if an existing Enphase app or browser session still works.
+
+To recover:
+
+1. Disable the Home Assistant **Enphase Energy** integration temporarily.
+2. Sign out of the Enphase app on phones or tablets you are not actively using.
+3. Sign out of Enlighten in web browsers on PCs, laptops, or other devices.
+4. Close old browser tabs that may still be connected to Enlighten.
+5. If needed, change your Enphase password to invalidate old sessions.
+6. Wait for Enphase's server-side sessions to expire.
+7. Re-enable or reload the integration and try reauthentication again.
+
+Enphase sessions usually include direct logins from the Enphase mobile app, Enlighten in a web browser, this integration, and other third-party tools using the same Enphase account. Devices that only view Home Assistant dashboards or sensors normally do not count as Enphase sessions, because they read data from Home Assistant rather than logging in to Enphase directly.
+
+Disabling the integration helps because repeated automatic retries can keep pressure on the account while Enphase is already rejecting new logins. Recent integration versions detect this condition and show a clearer Home Assistant repair/config-flow message instead of a generic authentication failure.
 
 ### Degraded Enphase subservices
 
@@ -79,7 +98,7 @@ Use `Request Grid Toggle OTP` only when `Grid Control Status` is `ready`.
 
 ### Why do I see a 401 Unauthorized error?
 
-Start reauthentication from integration options. If the repair issue says authentication is temporarily blocked, wait until the reported unblock time instead of retrying immediately.
+Start reauthentication from integration options. If the repair issue says authentication is temporarily blocked, wait until the reported unblock time instead of retrying immediately. If Enphase reports too many active sessions, see [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
 
 ### Why do I have no entities after setup?
 
