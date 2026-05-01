@@ -9,6 +9,7 @@
 - [Inventory and microinverters](IQ-Microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
 - [EV charger usage](Using-the-Integration#ev-charger-usage)
+- [Update tariff action](Using-the-Integration#update-tariff-action)
 - [Battery scheduler](Using-the-Integration#battery-scheduler)
 - [Degraded services and repair issues](Troubleshooting-and-Support#degraded-enphase-subservices)
 - [Automation examples](Automation-Examples)
@@ -34,6 +35,7 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 - `enphase_ev.clear_reauth_issue`: Clears auth-related repair issues after recovery, including `reauth_required` and `auth_blocked`. Optional field: `site_id`.
 - `enphase_ev.start_live_stream`: Requests faster cloud updates for a short period. Optional field: `site_id`.
 - `enphase_ev.stop_live_stream`: Stops the requested cloud live-stream mode. Optional field: `site_id`.
+- `enphase_ev.update_tariff`: Updates billing-cycle details, guided tariff structures, and existing import/export tariff rate values. Optional targeting can use tariff rate entities, `site_id`, or `config_entry_id`.
 - `enphase_ev.sync_schedules`: Refreshes Enphase schedules and scheduler editor state. Optional field: `device_id`.
 - `enphase_ev.update_cfg_schedule`: Atomically updates charge-from-grid `start_time`, `end_time`, and/or `limit`. At least one is required; `site_id` is optional.
 - `enphase_ev.force_refresh`: Refreshes battery schedule data from Enphase immediately. Optional fields: `site_id`, `config_entry_id`.
@@ -129,6 +131,185 @@ Use [IQ EV Charger Device](IQ-EV-Charger) as the canonical page for:
 - Charger-specific troubleshooting notes and state meanings
 
 Use [IQ Gateway Device](IQ-Gateway) for site-level Storm Guard, storm alerts, and profile status. Use [Battery and Grid Controls](Battery-and-Grid-Controls) for battery and grid workflows.
+
+## Update tariff action
+
+Open Home Assistant at **Developer Tools -> Actions** and choose **Enphase EV Charger: Update Tariff**.
+
+The action can update billing details, existing rate entities, and full tariff structures. Combined writes are validated before the first write, but Enphase uses separate billing and tariff endpoints. A network failure after one endpoint succeeds can leave a partial remote update.
+
+### Simple rate edits
+
+Use this when the tariff structure already exists and you only want to change a visible import/export tariff rate.
+
+Option 1: select a tariff rate number entity as the action target, then set:
+
+```yaml
+rate: 0.31
+```
+
+Option 2: specify the entity directly:
+
+```yaml
+rate_entity: number.iq_gateway_import_rate_peak
+rate: 0.31
+```
+
+Option 3: use explicit import/export fields:
+
+```yaml
+import_rate_entity: number.iq_gateway_import_rate_peak
+import_rate: 0.31
+export_rate_entity: number.iq_gateway_export_rate_peak
+export_rate: 0.08
+```
+
+### Billing cycle
+
+If you provide any billing field, provide all three:
+
+```yaml
+billing_start_date: "2026-05-01"
+billing_frequency: MONTH
+billing_interval_value: 1
+```
+
+Valid billing frequencies are `MONTH` and `DAY`. Month intervals support `1..24`; day intervals support `1..100`.
+
+### Guided structural edits
+
+Use these when changing the tariff shape. Start by enabling one or both toggles:
+
+```yaml
+configure_import_tariff: true
+configure_export_tariff: true
+```
+
+Then choose the tariff type:
+
+```yaml
+import_tariff_type: flat      # flat, tou, tiered
+export_tariff_type: tou       # flat, tou, tiered
+```
+
+Choose the variation:
+
+```yaml
+import_variation: single      # single, seasonal, weekends, seasonal-and-weekends
+export_variation: weekends
+```
+
+For export, choose the export plan:
+
+```yaml
+export_plan: netFit           # netFit, grossFit, nem
+```
+
+### Flat tariff example
+
+```yaml
+site_id: "3381244"
+configure_import_tariff: true
+import_tariff_type: flat
+import_flat_rate: 0.25
+
+configure_export_tariff: true
+export_tariff_type: flat
+export_plan: netFit
+export_flat_rate: 0.08
+```
+
+### Time-of-use example
+
+Use `*_periods` rows. Days are `1..7` for Monday through Sunday. Times can be `HH:MM` or minutes after midnight. Empty start/end means an all-day/default period.
+
+```yaml
+site_id: "3381244"
+configure_import_tariff: true
+import_tariff_type: tou
+import_variation: weekends
+import_periods:
+  - season_id: default
+    day_group_id: weekday
+    days: [1, 2, 3, 4, 5]
+    period_id: peak
+    period_type: peak
+    start_time: "15:00"
+    end_time: "21:00"
+    rate: 0.42
+  - season_id: default
+    day_group_id: weekend
+    days: [6, 7]
+    period_id: off-peak
+    period_type: off-peak
+    start_time: ""
+    end_time: ""
+    rate: 0.24
+```
+
+### Seasonal TOU example
+
+```yaml
+configure_import_tariff: true
+import_tariff_type: tou
+import_variation: seasonal-and-weekends
+import_periods:
+  - season_id: summer
+    start_month: 1
+    end_month: 3
+    day_group_id: weekday
+    days: [1, 2, 3, 4, 5]
+    period_id: peak
+    period_type: peak
+    start_time: "15:00"
+    end_time: "21:00"
+    rate: 0.44
+  - season_id: winter
+    start_month: 4
+    end_month: 12
+    day_group_id: weekend
+    days: [6, 7]
+    period_id: off-peak
+    period_type: off-peak
+    start_time: ""
+    end_time: ""
+    rate: 0.16
+```
+
+### Tiered tariff example
+
+Use `end_value: -1` for the final unbounded tier.
+
+```yaml
+site_id: "3381244"
+configure_import_tariff: true
+import_tariff_type: tiered
+import_variation: single
+import_off_peak_rate: 0.04
+import_tiers:
+  - season_id: default
+    tier_id: tier-1
+    start_value: 0
+    end_value: 10
+    rate: 0.18
+  - season_id: default
+    tier_id: tier-2
+    start_value: 10
+    end_value: -1
+    rate: 0.27
+```
+
+### Advanced raw payloads
+
+For exact control, use one of:
+
+```yaml
+purchase_tariff: {...}
+buyback_tariff: {...}
+tariff_payload: {...}
+```
+
+`purchase_tariff` replaces only import, `buyback_tariff` replaces only export, and `tariff_payload` replaces the full tariff payload. These are powerful fields and should be used only when you know the Enphase payload shape.
 
 ## Battery scheduler
 
