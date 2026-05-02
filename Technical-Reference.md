@@ -9,7 +9,7 @@ Use [Technical API Reference](Technical-API-Reference) for the stable cloud API 
 - Authentication and request headers
 - Site discovery plus device and inventory endpoints
 - EV control, scheduler, and session-history endpoints
-- Site energy, grid-control, battery, microinverter, and HEMS APIs
+- Site energy, tariff, grid-control, battery, microinverter, and HEMS APIs
 - Error handling and status code mappings
 
 ## Exploratory and local-access research

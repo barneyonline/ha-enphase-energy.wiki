@@ -69,6 +69,7 @@ Notes:
 - `days` uses weekday numbers with Monday=`1` through Sunday=`7`.
 - These services require the same confirmed owner/installer battery write access as other battery write helpers.
 - `Battery Schedule Refresh` and `enphase_ev.force_refresh` refresh battery schedule data only; they do not modify schedules.
+- When deleting the final CFG schedule, the integration also disables the Enphase CFG schedule family so the cloud does not remain stuck waiting for a replacement schedule window.
 
 ## Charge-from-grid schedule updates
 

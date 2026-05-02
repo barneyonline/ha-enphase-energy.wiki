@@ -31,8 +31,9 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 
 - `enphase_ev.start_charging`: Starts charging on selected charger entity or device targets. Optional advanced fields: `charging_level`, `connector_id`.
 - `enphase_ev.stop_charging`: Stops charging on selected charger entity or device targets. No extra fields.
-- `enphase_ev.trigger_message`: Triggers an OCPP message on selected chargers. Requires `requested_message`; `site_id` is optional.
+- `enphase_ev.trigger_message`: Triggers an OCPP message on selected chargers. Requires `requested_message`; advanced diagnostic/firmware/boot messages also require `confirm_advanced: true`. `site_id` is optional.
 - `enphase_ev.clear_reauth_issue`: Clears auth-related repair issues after recovery, including `reauth_required` and `auth_blocked`. Optional field: `site_id`.
+- `enphase_ev.try_reauth_now`: Uses stored credentials to attempt Enphase reauthentication immediately for a selected site or device. Useful after clearing active Enphase sessions or waiting out an auth block.
 - `enphase_ev.start_live_stream`: Requests faster cloud updates for a short period. Optional field: `site_id`.
 - `enphase_ev.stop_live_stream`: Stops the requested cloud live-stream mode. Optional field: `site_id`.
 - `enphase_ev.update_tariff`: Updates billing-cycle details, guided tariff structures, and existing import/export tariff rate values. Optional targeting can use tariff rate entities, `site_id`, or `config_entry_id`.
@@ -45,6 +46,17 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 - `enphase_ev.validate_schedule`: Checks whether battery schedule editing is available for a schedule family. Requires `schedule_type`; `site_id` or `config_entry_id` is optional.
 - `enphase_ev.request_grid_toggle_otp`: Requests one-time code delivery for grid changes. Optional field: `site_id`.
 - `enphase_ev.set_grid_mode`: Changes site grid mode using OTP validation. Requires `mode` and `otp`; `site_id` is optional.
+
+### Tariff entities
+
+When Enphase exposes site tariff data, the integration creates tariff entities on the **IQ Gateway** device when that device exists, otherwise on the cloud/site device:
+
+- `sensor.enphase_site_<site_id>_next_billing_date`: Next billing-cycle date with billing metadata attributes.
+- `sensor.enphase_site_<site_id>_import_rate` and `sensor.enphase_site_<site_id>_export_rate`: Summary sensors for configured import/export tariff structures.
+- `sensor.enphase_site_<site_id>_current_import_rate` and `sensor.enphase_site_<site_id>_current_export_rate`: Energy-dashboard-ready current price sensors. Time-of-use periods update at their next tariff boundary.
+- `number.enphase_site_<site_id>_import_rate_<detail>` and `number.enphase_site_<site_id>_export_rate_<detail>`: Editable rate values for individual import/export tariff periods when Enphase returns a writable tariff locator.
+
+Current export-rate data can come from Enphase's dated tariff-rates endpoint on sites where NEM/export buyback rates are not present in the main tariff payload. Unsupported regional tariff endpoints back off without degrading the main tariff refresh.
 
 ### Notes
 
@@ -164,6 +176,16 @@ export_rate_entity: number.iq_gateway_export_rate_peak
 export_rate: 0.08
 ```
 
+Option 4: update several rate entities at once:
+
+```yaml
+rates:
+  - entity_id: number.iq_gateway_import_rate_peak
+    rate: 0.31
+  - entity_id: number.iq_gateway_export_rate_solar_peak
+    rate: 0.08
+```
+
 ### Billing cycle
 
 If you provide any billing field, provide all three:
@@ -247,6 +269,43 @@ import_periods:
     rate: 0.24
 ```
 
+### Advanced raw payloads
+
+Use raw payload fields only when you already know the Enphase tariff shape you want to send. `purchase_tariff` replaces the import tariff object, `buyback_tariff` replaces the export tariff object, and `tariff_payload` can contain one or both.
+
+```yaml
+site_id: "3381244"
+purchase_tariff:
+  typeKind: single
+  typeId: flat
+  source: manual
+  seasons:
+    - id: default
+      days:
+        - id: week
+          periods:
+            - id: off-peak
+              type: off-peak
+              rate: "0.25"
+              startTime: ""
+              endTime: ""
+buyback_tariff:
+  typeKind: single
+  typeId: flat
+  source: manual
+  exportPlan: netFit
+  seasons:
+    - id: default
+      days:
+        - id: week
+          periods:
+            - id: off-peak
+              type: off-peak
+              rate: "0.08"
+              startTime: ""
+              endTime: ""
+```
+
 ### Seasonal TOU example
 
 ```yaml
@@ -298,18 +357,6 @@ import_tiers:
     end_value: -1
     rate: 0.27
 ```
-
-### Advanced raw payloads
-
-For exact control, use one of:
-
-```yaml
-purchase_tariff: {...}
-buyback_tariff: {...}
-tariff_payload: {...}
-```
-
-`purchase_tariff` replaces only import, `buyback_tariff` replaces only export, and `tariff_payload` replaces the full tariff payload. These are powerful fields and should be used only when you know the Enphase payload shape.
 
 ## Battery scheduler
 

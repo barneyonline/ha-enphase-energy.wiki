@@ -2,7 +2,7 @@
 
 ## Troubleshooting
 
-- 401 Unauthorized: Open integration options and run **Start reauthentication**. If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying.
+- 401 Unauthorized: Open integration options and run **Start reauthentication**. If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
 - Too many active sessions: Disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions.
 - No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Heat Pump/Microinverters) in setup/options and confirm hardware exists for selected categories.
 - Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
@@ -45,6 +45,8 @@ To recover:
 Enphase sessions usually include direct logins from the Enphase mobile app, Enlighten in a web browser, this integration, and other third-party tools using the same Enphase account. Devices that only view Home Assistant dashboards or sensors normally do not count as Enphase sessions, because they read data from Home Assistant rather than logging in to Enphase directly.
 
 Disabling the integration helps because repeated automatic retries can keep pressure on the account while Enphase is already rejecting new logins. Recent integration versions detect this condition and show a clearer Home Assistant repair/config-flow message instead of a generic authentication failure.
+
+After clearing other sessions or waiting for the account block to expire, use **Start reauthentication** from integration options. If password storage is enabled, `enphase_ev.try_reauth_now` can make one immediate stored-credential retry without waiting for the next automatic auth-refresh attempt.
 
 ### Degraded Enphase subservices
 

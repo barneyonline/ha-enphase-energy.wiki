@@ -64,6 +64,7 @@ These entities appear when **Battery Scheduler** is enabled and the site exposes
 - The shared battery schedule editor uses one form with a `New schedule` option instead of separate create/edit entity sets.
 - The older standalone CFG/DTG/RBD battery time and limit entities are no longer part of the active battery surface. Current start/end/limit values are exposed as attributes on the related schedule-family switches, and edits go through the shared editor or `enphase_ev.update_cfg_schedule`.
 - `switch.enphase_site_<site_id>_charge_from_grid_schedule` is narrower than the shared editor: it only appears when Enphase exposes the force-schedule toggle itself.
+- Deleting the last charge-from-grid schedule also sends the follow-up BatteryConfig disable write that Enphase expects, so the CFG family can leave `Pending` even when no replacement window remains.
 - Battery schedule editor entities and schedule inventory sensors only appear when **Battery Scheduler** is enabled in integration options.
 - `sensor.enphase_site_<site_id>_battery_active_microinverters` and `sensor.battery_inventory` were removed in `v2.5.0`.
 - `sensor.<battery_serial>_charge_level` no longer exposes the raw `led_status` attribute; use `sensor.<battery_serial>_status` for the mapped runtime state and its raw numeric code.

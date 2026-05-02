@@ -12,7 +12,7 @@
 
 ### Home Assistant
 
-- Minimum supported Home Assistant version: 2024.12.0.
+- Minimum supported Home Assistant version: 2026.3.0.
 - Integration type: cloud polling.
 
 ### Account and connectivity
@@ -99,7 +99,7 @@ Notes:
 - API timeout: Request timeout in seconds.
 - Nominal voltage: Fallback for EV charger power estimation.
 - Fast while streaming: Prefer fast polling while cloud stream is active.
-- EV charger scheduler: Toggle **Enable EV Charger Scheduler** to expose the on-device charger schedule editor (`Schedule`, weekday switches, start/end time, refresh/save/delete) on supported chargers (see [Scheduler support](Using-the-Integration#scheduler-support)).
+- EV charger scheduler: Toggle **Enable EV Charger Scheduler** to expose the on-device charger schedule editor (`Schedule`, weekday switches, start/end time, refresh/save/delete) on supported chargers (see [EV charger usage](Using-the-Integration#ev-charger-usage)).
 - Battery scheduler: Toggle **Enable Battery Scheduler** to expose battery schedule editor entities, battery schedule summary sensors, and battery schedule services on supported battery sites (see [Battery and Grid Controls](Battery-and-Grid-Controls)).
 - Reauthentication helpers: Start reauthentication and forget stored password.
 
@@ -138,10 +138,11 @@ Notes:
 5. If upgrading from older cloud live-power docs/cards, use `Current Production Power` instead of `Current Power Consumption`.
 6. If upgrading to `v2.4.0` or later, review heat-pump cards and automations: runtime activity now lives on `Heat Pump Runtime Status`, and the legacy `Heat Pump SG-Ready Gateway` entity was removed.
 7. If upgrading to `v2.5.0` or later, review battery cards and automations: per-battery `Status` now reports runtime state, and the legacy battery inventory / battery active-microinverters sensors were removed.
-8. If upgrading to `v2.2.0` or later, confirm Home Assistant is already on `2024.12.0` or newer.
+8. If upgrading to `v3.0.0` or later, confirm Home Assistant is already on `2026.3.0` or newer.
 9. If upgrading to `v2.7.5` or later, enable the new **AC Battery** category when it appears for supported sites and review the new AC Battery device/entities.
 10. If upgrading to `v2.8.0` or later, review integration options and enable **EV Charger Scheduler** and **Battery Scheduler** separately as needed; charger schedule editing now uses an on-device editor instead of Home Assistant schedule helpers, and battery schedule editing uses a shared editor on the battery device instead of separate create/edit entity sets.
-11. Review release notes for additional breaking changes.
+11. If upgrading to `v3.0.0` or later, review tariff entities on the IQ Gateway device and any automations that call OCPP trigger messages; advanced trigger messages now require explicit confirmation.
+12. Review release notes for additional breaking changes.
 
 If you need to roll back, open the integration in HACS and select Redownload. Expand the Need a different version? section and choose a previous release from the dropdown, then restart Home Assistant.
 

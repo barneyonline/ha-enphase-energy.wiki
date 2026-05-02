@@ -9,8 +9,10 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 - `button.enphase_site_<site_id>_cancel_pending_profile_change`: `Button`. Cancels a pending battery profile update.
 - `button.enphase_site_<site_id>_storm_alert_opt_out`: `Button`. Opts out all currently active storm alerts for the site.
 - `button.enphase_site_<site_id>_request_grid_toggle_otp`: `Button`. Requests OTP delivery by email or SMS for a later grid mode change.
+- `number.enphase_site_<site_id>_import_rate_<detail>` / `number.enphase_site_<site_id>_export_rate_<detail>`: `Number`. Editable import/export tariff rate values when Enphase returns writable tariff locators.
 - `enphase_ev.request_grid_toggle_otp`: `Service`. Service equivalent of the OTP request button for the selected site.
 - `enphase_ev.set_grid_mode`: `Service`. Changes site grid mode using OTP validation. Requires `mode` (`on_grid` or `off_grid`) and a 4-digit `otp`.
+- `enphase_ev.update_tariff`: `Service`. Updates billing-cycle fields, tariff structures, and one or more existing import/export rate values.
 
 ## Sensors
 
@@ -18,6 +20,9 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 - `sensor.enphase_site_<site_id>_system_profile_status`: `Sensor`. Effective or pending battery profile state. Shows `Updating...` while a profile write is pending, otherwise the current profile label.
 - `sensor.enphase_site_<site_id>_grid_mode`: `Sensor`. Effective site grid mode: `on_grid`, `off_grid`, or `unknown` for mixed or unsupported raw states.
 - `sensor.enphase_site_<site_id>_grid_control_status`: `Sensor`. Grid-toggle readiness state. Common values are `ready`, `blocked`, `pending`, `unknown`, or `unavailable`, with `blocked_reasons` attributes for guard failures.
+- `sensor.enphase_site_<site_id>_next_billing_date`: `Sensor`. Next billing-cycle date from Enphase tariff data, with billing metadata attributes.
+- `sensor.enphase_site_<site_id>_import_rate` / `sensor.enphase_site_<site_id>_export_rate`: `Sensor`. Summary of configured import/export tariff structures.
+- `sensor.enphase_site_<site_id>_current_import_rate` / `sensor.enphase_site_<site_id>_current_export_rate`: `Sensor`. Current active tariff price for Energy dashboard use. TOU rates update at their next rate boundary.
 
 ## Diagnostic sensors
 
@@ -42,5 +47,7 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 - Dry-contact metadata can also appear in IQ Gateway diagnostic attributes when provided by backend inventory payloads.
 - Retired IQ Energy Router inventory members are skipped and do not create diagnostic entities.
 - System-controller inventory health is exposed through `sensor.enphase_site_<site_id>_system_controller`.
+- Tariff entities attach to the **IQ Gateway** device when gateway inventory is enabled. On site-only entries without a gateway type device, they can attach to the cloud/site device instead.
+- Current export-rate data can use Enphase's dated tariff-rates endpoint when export buyback/NEM rates are not present in the main tariff payload. Unsupported regional dated-rate endpoints back off without marking the main tariff refresh failed.
 - Legacy standalone dry-contact and system-controller documentation is normalized back onto the **IQ Gateway** page for current installs.
 - Firmware update entities are status-only. Home Assistant install requests are rejected with a clear error because Enphase firmware rollout is controlled by Enphase.

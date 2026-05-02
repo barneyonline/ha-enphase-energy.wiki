@@ -20,6 +20,7 @@ No controls are exposed on this device.
 - `sensor.enphase_site_<site_id>_site_evse_charging`: `Sensor`. Cumulative EV charging energy in `kWh` when the site-energy payload includes an EVSE lifetime channel.
 - `sensor.enphase_site_<site_id>_site_heat_pump_consumption`: `Sensor`. Optional cumulative heat-pump consumption in `kWh`; may attach to the [Heat Pump Device](Heat-Pump) when heat-pump inventory exists.
 - `sensor.enphase_site_<site_id>_site_water_heater_consumption`: `Sensor`. Optional cumulative water-heater consumption in `kWh` when a supported lifetime channel is available.
+- Site tariff sensors and editable tariff-rate numbers normally attach to the **IQ Gateway** device. On site-only entries without a gateway type device, the same tariff entities can attach here instead; see [IQ Gateway Device](IQ-Gateway#sensors).
 
 ## Diagnostic sensors
 

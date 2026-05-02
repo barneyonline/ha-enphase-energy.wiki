@@ -83,9 +83,12 @@ Other backend pass-through values can appear on some firmware versions.
 - `Connector Status` includes reason and status-info attributes for automation branching.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
 - `Charge Mode` can surface `Green` or `Smart` as the third selectable mode depending on the site's current Enphase charging context.
+- Effective `Charge Mode` also considers Enphase charger status `mode` values, so manual override/status states do not get misreported as green charging when the preference payload lags behind.
 - Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
+- In safe-limit mode, `Charging Amps` / `Set Amps` report the charger-specific safe-limit current instead of assuming a fixed `8 A` value.
 - Start and stop actions require the EV to be plugged in.
 - Start failures trigger fast refresh so dashboard and switch state reverts quickly.
+- `enphase_ev.trigger_message` only accepts supported OCPP message names. Advanced diagnostic, firmware, or boot trigger messages require `confirm_advanced: true`.
 
 ## Storm Guard and green charging
 
