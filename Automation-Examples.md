@@ -1,3 +1,7 @@
+<img src="images/banners/automation-examples.svg" alt="Automation Examples banner" width="100%">
+
+Use these examples as starting points for Home Assistant automations that call integration actions or react to Enphase entities.
+
 Use the UI to select the target device or entity. Replace placeholders like `<device_id>` and example entity IDs with your own.
 
 ## Contents
@@ -22,6 +26,7 @@ Use the UI to select the target device or entity. Replace placeholders like `<de
 - [Load shedding: resume charging when load recovers](Automation-Examples#load-shedding-resume-charging-when-load-recovers)
 - [Energy dashboard trigger: daily grid import cap](Automation-Examples#energy-dashboard-trigger-daily-grid-import-cap)
 - [Energy dashboard trigger: daily solar production threshold](Automation-Examples#energy-dashboard-trigger-daily-solar-production-threshold)
+- [Related pages](Automation-Examples#related-pages)
 
 ## Service call snippets
 
@@ -326,3 +331,9 @@ action:
       device_id: <device_id>
 mode: single
 ```
+
+## Related pages
+
+- [Using the Integration](Using-the-Integration#services-actions)
+- [IQ EV Charger Device](IQ-EV-Charger)
+- [IQ Battery Device](IQ-Battery)

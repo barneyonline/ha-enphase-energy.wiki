@@ -1,6 +1,17 @@
+<img src="images/banners/grid-control-otp.svg" alt="Grid Control OTP Workflow banner" width="100%">
+
+Use this page for the two-step OTP workflow required before guarded grid-mode changes.
+
 Grid control uses a strict two-step flow: request an OTP, then run a script with `mode` + `otp`.
 
 For full entity state definitions and guard meanings, see [IQ Gateway Device](IQ-Gateway).
+
+## Contents
+
+- [Setup](#setup)
+- [Runtime flow](#runtime-flow)
+- [Example cards](#example-cards)
+- [Related pages](#related-pages)
 
 ## Setup
 
@@ -58,4 +69,4 @@ Blocked toggles usually map to `blocked_reasons` attributes like `active_downloa
 ## Related pages
 
 - [IQ Gateway Device](IQ-Gateway)
-- [Battery Controls Overview](Battery-Controls-Overview)
+- [IQ Battery Device](IQ-Battery)

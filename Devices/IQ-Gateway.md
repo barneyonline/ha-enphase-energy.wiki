@@ -1,4 +1,23 @@
+<img src="images/banners/iq-gateway.svg" alt="IQ Gateway Device banner" width="100%">
+
 The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router diagnostics, system-controller and grid-control entities, and several battery/storm related controls and sensors.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Controls](#controls)
+- [Sensors](#sensors)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Tariff entities](#tariff-entities)
+- [Firmware update entity](#firmware-update-entity)
+- [Notes](#notes)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **IQ Gateway**.
+
+> **Guarded controls:** Grid-mode changes require the OTP workflow and only run when `Grid Control Status` is `ready`.
 
 ## Controls
 
@@ -65,3 +84,9 @@ Use `enphase_ev.update_tariff` to update these entities or tariff structures. Se
 - Current export-rate data can use Enphase's dated tariff-rates endpoint when export buyback/NEM rates are not present in the main tariff payload. Unsupported regional dated-rate endpoints back off without marking the main tariff refresh failed.
 - Legacy standalone dry-contact and system-controller documentation is normalized back onto the **IQ Gateway** page for current installs.
 - Firmware update entities are status-only. Home Assistant install requests are rejected with a clear error because Enphase firmware rollout is controlled by Enphase.
+
+## Related pages
+
+- [Grid Control OTP Workflow](Grid-Control-OTP)
+- [Using the Integration](Using-the-Integration#update-tariff-action)
+- [IQ Battery Device](IQ-Battery)

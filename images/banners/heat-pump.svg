@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Heat Pump Device</title>
+  <desc id="desc">HEMS heat-pump status, energy, and diagnostics</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#006466"/>
+      <stop offset="0.58" stop-color="#006466"/>
+      <stop offset="1" stop-color="#f9c74f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="80%" cy="18%" r="65%">
+      <stop offset="0" stop-color="#4d908e" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#4d908e" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#4d908e" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0v48" fill="none" stroke="white" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" rx="26" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="26" fill="url(#grid)"/>
+  <rect width="1200" height="300" rx="26" fill="url(#glow)"/>
+  <path d="M0 235C130 202 210 245 337 219C495 187 554 89 707 103C839 115 903 206 1200 158V300H0Z" fill="white" opacity="0.08"/>
+  <path d="M0 268C185 226 300 276 470 246C628 218 695 172 832 184C956 194 1032 249 1200 219V300H0Z" fill="#4d908e" opacity="0.16"/>
+  <g opacity="0.98"><g fill="none" stroke="white" stroke-width="10" stroke-linecap="round"><circle cx="800" cy="174" r="80"/><path d="M800 94v160M720 174h160M743 117l114 114M857 117L743 231" opacity=".85"/><path d="M698 288c60-28 142-28 204 0" opacity=".55"/></g></g>
+  <text x="72" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="48" font-weight="700" fill="white">Heat Pump Device</text>
+  <text x="75" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="white" opacity="0.86">HEMS heat-pump status, energy, and diagnostics</text>
+  <rect x="76" y="214" width="128" height="6" rx="3" fill="#4d908e"/>
+  <rect x="214" y="214" width="56" height="6" rx="3" fill="#f9c74f" opacity="0.88"/>
+</svg>

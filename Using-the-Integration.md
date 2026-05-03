@@ -1,7 +1,17 @@
+<img src="images/banners/using-the-integration.svg" alt="Using the Integration banner" width="100%">
+
+Use this page as the operating reference for services, entity locations, tariff actions, and Energy Dashboard setup.
+
+## Contents
+
+- [Common tasks](#common-tasks)
+- [Entities and services](#entities-and-services)
+- [Energy dashboard](#energy-dashboard)
+- [Related pages](#related-pages)
+
 ## Common tasks
 
 - [Entities and services reference](Using-the-Integration#entities-and-services)
-- [Battery and grid controls](Battery-and-Grid-Controls)
 - [Battery scheduler](Battery-Scheduler)
 - [Charge from grid schedule](Charge-From-Grid-Schedule)
 - [Grid control OTP workflow](Grid-Control-OTP)
@@ -276,3 +286,9 @@ Additional lifetime-energy sensors can appear when supported by your site payloa
 Optional Heat Pump and Water Heater lifetime entities are only created when those channels are present in the current lifetime-energy/HEMS payloads; unsupported channels are skipped and stale entities are removed.
 
 ![Site energy sensors enabled](images/site-energy-sensors.png)
+
+## Related pages
+
+- [Getting Started](Getting-Started)
+- [Troubleshooting and Support](Troubleshooting-and-Support)
+- [Automation Examples](Automation-Examples)

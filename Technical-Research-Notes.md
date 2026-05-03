@@ -1,5 +1,29 @@
+<img src="images/banners/technical-research-notes.svg" alt="Technical Research Notes banner" width="100%">
+
+Use this page for exploratory findings and open questions that are not part of the stable API reference.
+
 Exploratory reverse-engineering notes and local-access observations.
 For stable cloud endpoint behavior, see [Technical API Reference](Technical-API-Reference).
+
+## Contents
+
+- [OCPP message responses](#ocpp-message-responses)
+- [Local endpoints](#local-endpoints)
+- [Base](#base)
+- [Primary EV paths](#primary-ev-paths)
+- [Managed load and scheduler](#managed-load-and-scheduler)
+- [/ivp/peb namespace observations](#ivppeb-namespace-observations)
+- [Discovery checklist](#discovery-checklist)
+- [Observed network footprint](#observed-network-footprint)
+- [Open questions](#open-questions)
+- [Additional namespaces](#additional-namespaces)
+- [Local investigation notes](#local-investigation-notes)
+- [Embedded Zigbee module](#embedded-zigbee-module)
+- [OCPP support](#ocpp-support)
+- [Bluetooth control](#bluetooth-control)
+- [Next steps](#next-steps)
+- [Future local path](#future-local-path)
+- [Related pages](#related-pages)
 
 ## OCPP message responses
 
@@ -149,3 +173,8 @@ Last verified: February 28, 2026.
 Local-only EV endpoint access is role-gated on IQ Gateway firmware 7.6.175. Charger surfaces under `/ivp/pdm/*` and `/ivp/peb/*` are currently installer-scope only, so this integration continues to use cloud APIs.
 
 When Enphase exposes owner-scope local EV endpoints, the integration can add a local client and prefer local control automatically.
+
+## Related pages
+
+- [Technical API Reference](Technical-API-Reference)
+- [Architecture](Architecture)

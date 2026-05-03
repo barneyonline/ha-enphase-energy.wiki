@@ -1,4 +1,16 @@
+<img src="images/banners/glossary.svg" alt="Glossary banner" width="100%">
+
+Use this page to decode Home Assistant, Enphase, API, and integration terms used across the wiki and codebase.
+
 This glossary explains project and Enphase terms used in code, diagnostics, issues, and tests.
+
+## Contents
+
+- [Home Assistant Terms](#home-assistant-terms)
+- [Enphase Product Terms](#enphase-product-terms)
+- [API And Data Terms](#api-and-data-terms)
+- [Integration Terms](#integration-terms)
+- [Related pages](#related-pages)
 
 ## Home Assistant Terms
 
@@ -139,3 +151,8 @@ Battery settings that control charge from grid, discharge to grid, and related s
 
 **Diagnostics-safe**
 Data that has been redacted enough to share in GitHub issues or support discussions without exposing credentials, account identifiers, site IDs, serials, network details, or opaque private links.
+
+## Related pages
+
+- [Architecture](Architecture)
+- [Technical API Reference](Technical-API-Reference)

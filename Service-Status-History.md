@@ -1,3 +1,7 @@
+<img src="images/banners/service-status-history.svg" alt="Service Status History banner" width="100%">
+
+Use this page to review recent synthetic Enphase cloud endpoint checks and incident windows.
+
 - Current status: **Fully Operational**
 - Last updated: `2026-05-03 02:49 UTC`
 - Failed checks in latest run: `1`
@@ -6,6 +10,13 @@
 - Incident windows in last 30 days: `7`
 
 This page is generated from hourly synthetic checks against Enphase cloud endpoints. It may miss incidents that begin and recover between checks.
+
+## Contents
+
+- [Incident Timeline](#incident-timeline)
+- [Incident Summary](#incident-summary)
+- [Raw Artifacts](#raw-artifacts)
+- [Related pages](#related-pages)
 
 ## Incident Timeline
 
@@ -44,3 +55,8 @@ gantt
 - [Current status.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/status.json)
 - [30-day history.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/history.json)
 - [30-day incidents.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/incidents.json)
+
+## Related pages
+
+- [Troubleshooting and Support](Troubleshooting-and-Support)
+- [Enphase Cloud Device](Enphase-Cloud)

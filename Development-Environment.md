@@ -1,4 +1,6 @@
-## Development
+<img src="images/banners/development-environment.svg" alt="Development Environment banner" width="100%">
+
+Use this page to set up and run the repository development and validation environment.
 
 The repository includes a ready-to-use Docker setup under devtools/docker/ for reproducible testing.
 Current development and CI target Home Assistant `2026.3.0` or newer and Python `3.14`.
@@ -13,3 +15,8 @@ docker compose -f devtools/docker/docker-compose.yml run --rm ha-dev bash -lc "p
 # Run pre-commit hooks
 docker compose -f devtools/docker/docker-compose.yml run --rm ha-dev bash -lc "pre-commit run --all-files"
 ```
+
+## Related pages
+
+- [Architecture](Architecture)
+- [Technical API Reference](Technical-API-Reference)

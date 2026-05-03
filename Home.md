@@ -1,3 +1,19 @@
+<img src="images/banners/home.svg" alt="Home banner" width="100%">
+
+Use this wiki to install the integration, find the right device page, and troubleshoot common Enphase cloud or Home Assistant issues.
+
+## Common tasks
+
+| Task | Start here |
+| --- | --- |
+| Install or reconfigure the integration | [Getting Started](Getting-Started) |
+| Find entities for a device | [Using the Integration](Using-the-Integration#entities-and-services) |
+| Configure battery schedules | [Battery Scheduler](Battery-Scheduler) |
+| Update charge-from-grid windows | [Charge From Grid Schedule](Charge-From-Grid-Schedule) |
+| Change grid mode with OTP | [Grid Control OTP Workflow](Grid-Control-OTP) |
+| Set up Energy Dashboard sensors | [Using the Integration](Using-the-Integration#energy-dashboard) |
+| Fix authentication or missing entities | [Troubleshooting and Support](Troubleshooting-and-Support) |
+
 ## Release links
 
 - [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
@@ -19,11 +35,6 @@
 - [IQ Microinverters Device](IQ-Microinverters)
 - [Heat Pump Device](Heat-Pump)
 - [Generator Device](Generator)
-- [Battery and Grid Controls](Battery-and-Grid-Controls)
-- [Battery Backup History](Battery-Backup-History)
-- [Battery Scheduler](Battery-Scheduler)
-- [Charge From Grid Schedule](Charge-From-Grid-Schedule)
-- [Grid Control OTP Workflow](Grid-Control-OTP)
 - [Automation Examples](Automation-Examples)
 
 ## Troubleshoot
@@ -37,4 +48,4 @@
 - [Technical API Reference](Technical-API-Reference)
 - [Glossary](Glossary)
 - [Technical Research Notes](Technical-Research-Notes)
-- [Development and References](Development-and-References)
+- [Development Environment](Development-Environment)

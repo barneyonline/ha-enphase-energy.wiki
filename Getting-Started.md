@@ -1,3 +1,20 @@
+<img src="images/banners/getting-started.svg" alt="Getting Started banner" width="100%">
+
+Use this page for first install, authentication, device-category selection, options, reconfigure, and upgrade notes.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Requirements and compatibility](#requirements-and-compatibility)
+- [Installation](#installation)
+- [Authentication](#authentication)
+- [Device selection](#device-selection)
+- [Options](#options)
+- [Reconfigure](#reconfigure)
+- [Removing the integration](#removing-the-integration)
+- [Release notes and upgrading](#release-notes-and-upgrading)
+- [Related pages](#related-pages)
+
 ## Quick start
 
 1. Install via HACS: open Integrations, search for **Enphase Energy**, and download it.
@@ -120,3 +137,8 @@ If you need to roll back:
 | --- | --- |
 | 1. Open the integration in HACS and select Redownload. | <img src="images/hacs-rollback-version-dropdown.png" alt="HACS Redownload dialog showing the Need a different version dropdown" width="420"> |
 | 2. Expand the Need a different version? section, choose a previous release from the dropdown, then restart Home Assistant. | <img src="images/hacs-rollback-version-dropdown.png" alt="HACS version dropdown" width="420"> |
+
+## Related pages
+
+- [Using the Integration](Using-the-Integration)
+- [Troubleshooting and Support](Troubleshooting-and-Support)

@@ -1,7 +1,50 @@
-The **IQ Battery** device is created when battery category/capability is present.  
+<img src="images/banners/iq-battery.svg" alt="IQ Battery Device banner" width="100%">
+
+The **IQ Battery** device is created when battery category/capability is present.
 This page covers controls, sensors, diagnostics, and the backup-history calendar attached to the battery device.
 
-Battery write controls only appear when the account has confirmed owner or installer write access.
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Scope and availability](#scope-and-availability)
+- [Locate controls](#locate-controls)
+- [Controls](#controls)
+- [Battery scheduler editor controls](#battery-scheduler-editor-controls)
+- [Calendar entity](#calendar-entity)
+- [Sensors](#sensors)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Notes](#notes)
+- [Scheduler workflow](#scheduler-workflow)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **IQ Battery**.
+
+> **Requires write access:** Battery write controls only appear when Enphase reports confirmed owner or installer battery write access for the site.
+
+## Scope and availability
+
+These entities appear only when the site reports compatible battery or system-controller capabilities.
+
+- Battery control entities attach to the **IQ Battery** device.
+- System profile, storm, and grid-control entities attach to the **IQ Gateway** device.
+- Integration options expose **Enable Battery Scheduler** separately from **Enable EV Charger Scheduler**.
+- Write controls stay hidden when Enphase reports the capability as unavailable or the account does not have confirmed owner/installer write access.
+- Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present.
+- The `Charge From Grid Schedule` switch only appears when Enphase exposes the writable force-schedule toggle.
+- `Battery CFG Schedule Status` reports whether the charge-from-grid schedule is absent (`None`), waiting on Envoy sync (`Pending`), or active (`Active`).
+- While `Battery CFG Schedule Status` is `Pending`, CFG schedule updates are blocked to avoid conflicting writes while Enphase is still syncing the previous change.
+- The `Update CFG Schedule` action updates start time, end time, and/or limit in one request.
+- CFG/DTG/RBD schedule-family switches expose the current start time, end time, limit, and pending/status metadata as switch attributes.
+
+## Locate controls
+
+| Step | Screenshot |
+| --- | --- |
+| 1. Open the **IQ Battery** device to review battery controls and schedule-related entities. | <img src="images/battery-controls-device-overview.png" alt="Battery controls on IQ Battery device" width="420"> |
+
+Use [IQ Gateway Device](IQ-Gateway) for system profile, storm, and grid-control entities.
 
 ## Controls
 
@@ -34,6 +77,19 @@ These entities appear when **Battery Scheduler** is enabled and the site exposes
 ## Calendar entity
 
 - `calendar.enphase_site_<site_id>_backup_history`: `Calendar`. Historical backup and outage intervals exposed as timezone-aware events from Enphase backup-history data.
+
+### Backup history
+
+Backup-history calendar events are exposed when Enphase returns backup or outage history for the site.
+
+| Step | Screenshot |
+| --- | --- |
+| 1. Open the **IQ Battery** device and select the **Backup History** calendar entity. | <img src="images/battery-backup-history-calendar.png" alt="Backup History calendar events" width="420"> |
+
+Notes:
+
+- Backup-history events are timezone-aware.
+- Missing backup-history events usually means Enphase has not returned backup/outage history for the selected site.
 
 ## Sensors
 
@@ -94,3 +150,9 @@ For automations, use `enphase_ev.force_refresh`, `add_schedule`, `update_schedul
 - If battery schedule entities do not appear, confirm **Battery Scheduler** is enabled, the site exposes compatible battery schedule APIs, and the account has confirmed owner/installer battery write access.
 - `update_cfg_schedule` remains the simpler CFG-only helper when you want to update the existing charge-from-grid window without selecting a schedule ID.
 - Battery schedule CRUD supports the Enphase battery schedule families `cfg`, `dtg`, and `rbd`.
+
+## Related pages
+
+- [Battery Scheduler](Battery-Scheduler)
+- [Charge From Grid Schedule](Charge-From-Grid-Schedule)
+- [IQ Gateway Device](IQ-Gateway)

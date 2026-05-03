@@ -1,5 +1,20 @@
+<img src="images/banners/generator.svg" alt="Generator Device banner" width="100%">
+
 Generator support is inventory-based.  
 If generator members are exposed by the site inventory, a generator inventory sensor is created.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Controls](#controls)
+- [Sensors](#sensors)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Notes](#notes)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **Generator**.
 
 ## Controls
 
@@ -22,3 +37,9 @@ If generator members are exposed by the site inventory, a generator inventory se
 ## Notes
 
 - The generator inventory sensor appears only when generator inventory exists for the linked site and the device type is selected.
+
+## Related pages
+
+- [Getting Started](Getting-Started#device-selection)
+- [Using the Integration](Using-the-Integration#entities-and-services)
+- [Troubleshooting and Support](Troubleshooting-and-Support)

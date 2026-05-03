@@ -1,3 +1,7 @@
+<a id="top"></a>
+
+<img src="images/banners/technical-api-reference.svg" alt="Technical API Reference banner" width="100%">
+
 This page mirrors the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
@@ -6,6 +10,8 @@ Last synced with `docs/api/api_spec.md`: May 2, 2026.
 _This reference consolidates observed Enlighten mobile/web APIs across EV charging, site energy, gateway, battery, and microinverter features._
 
 ---
+
+<a id="api-1"></a>
 
 ## 1. Overview
 - **Base URL:** `https://enlighten.enphaseenergy.com`
@@ -27,7 +33,12 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 
 ---
 
+<a id="api-1-1"></a>
+
 ### 1.1 Site Discovery (Search API)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/search_sites.json?searchText=&favourite=false
 ```
@@ -55,7 +66,11 @@ Example response:
 
 ---
 
+<a id="api-1-2"></a>
+
 ### 1.2 Endpoint Families (Quick Layout)
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 - **Auth and discovery:** `1.1`, `6.1`-`6.6`
 - **Site/system inventory and telemetry:** `2.9`-`2.21`
@@ -64,25 +79,131 @@ Example response:
 - **BatteryConfig controls:** `5.1`-`5.11`
 - **Cross-cutting references:** `7`, `8`, `9`
 
+<a id="api-1-3"></a>
+
 ### 1.3 Table of Contents
 
-- `1. Overview`
-  - `1.4 Endpoint Matrix`
-  - `1.5 Current Runtime Surface`
-  - `1.6 Parser Normalization Summary`
-- `2. Core Site and Device Endpoints`
-- `2.F HEMS (IQ Energy Router / Heat Pump Monitoring)`
-- `2.G Mobile/Web Shared Constants`
-- `3. EV Charger Control Operations`
-- `4. EV Scheduler (Charge Mode) API`
-- `5. BatteryConfig APIs (System Profile and Battery Controls)`
-- `6. Authentication Flow (Shared Across Services)`
-- `7. Response Field Reference`
-- `8. Error Handling and Rate Limiting`
-- `9. Known Variations and Open Questions`
-- `10. References`
+- [1. Overview](#api-1)
+  - [1.1 Site Discovery (Search API)](#api-1-1)
+  - [1.2 Endpoint Families (Quick Layout)](#api-1-2)
+  - [1.4 Endpoint Matrix (High-Level)](#api-1-4)
+  - [1.5 Current Runtime Surface](#api-1-5)
+  - [1.6 Parser Normalization Summary](#api-1-6)
+- [2. Core Site and Device Endpoints](#api-2)
+  - [2.A EV Charger Telemetry and Metadata](#api-2-a)
+  - [2.1 Status Snapshot](#api-2-1)
+  - [2.2 Extended Summary (Metadata)](#api-2-2)
+  - [2.2.1 Last Reported Timestamps](#api-2-2-1)
+  - [2.2.2 Firmware Details](#api-2-2-2)
+  - [2.2.3 EV Feature Flags](#api-2-2-3)
+  - [2.3 Start Live Stream](#api-2-3)
+  - [2.4 Stop Live Stream](#api-2-4)
+  - [2.5 Session Authentication Settings (App + RFID)](#api-2-5)
+  - [2.6 Session History (Filter Criteria)](#api-2-6)
+  - [2.7 Session History](#api-2-7)
+  - [2.7.1 EVSE Timeseries (Daily + Lifetime Energy)](#api-2-7-1)
+  - [2.8 Lifetime Energy (time-series buckets)](#api-2-8)
+  - [2.8.1 Site Today Snapshot (Quarter-Hour Energy + Battery Context)](#api-2-8-1)
+  - [2.B Site-Level Energy, Inventory, and Events](#api-2-b)
+  - [2.9 Device Inventory (Site Hardware Cards)](#api-2-9)
+  - [2.9.1 Filtered Site-Device Inventory](#api-2-9-1)
+  - [2.9.2 Live Stream Capability Flags](#api-2-9-2)
+  - [2.9.2.a Site Live-Status MQTT Authorizer](#api-2-9-2-a)
+  - [2.9.2.b Site Live-Vitals MQTT Authorizer](#api-2-9-2-b)
+  - [2.9.3 Latest Site Power](#api-2-9-3)
+  - [2.9.3.a Site Bootstrap Payload](#api-2-9-3-a)
+  - [2.9.3.b Site Currency Conversion Settings](#api-2-9-3-b)
+  - [2.9.3.c Requested Battery Usage Hint](#api-2-9-3-c)
+  - [2.9.3.d Site Performance Widget Flags](#api-2-9-3-d)
+  - [2.9.3.e PowerMatch UI Flags](#api-2-9-3-e)
+  - [2.9.3.f Legacy Site Tariff Flags](#api-2-9-3-f)
+  - [2.9.4 System Dashboard Summary Flags](#api-2-9-4)
+  - [2.9.4.a Activation Checklist](#api-2-9-4-a)
+  - [2.9.4.b System Dashboard Master Data Catalog](#api-2-9-4-b)
+  - [2.9.4.c System Dashboard Devices Table](#api-2-9-4-c)
+  - [2.9.5 System Dashboard Status Overview](#api-2-9-5)
+  - [2.9.5.a System Dashboard Range Testing](#api-2-9-5-a)
+  - [2.9.6 System Dashboard Device Tree](#api-2-9-6)
+  - [2.9.7 Standing Alarms](#api-2-9-7)
+  - [2.9.8 System Dashboard Device Details by Type](#api-2-9-8)
+  - [2.9.8.a Site Tariff and Billing Configuration](#api-2-9-8-a)
+  - [2.10 Homeowner Events History](#api-2-10)
+  - [2.11 Battery Backup History](#api-2-11)
+  - [2.C Site Grid Control](#api-2-c)
+  - [2.12 Grid Control Check (Eligibility / Guardrails)](#api-2-12)
+  - [2.12.1 Grid Toggle OTP (Send / Resend)](#api-2-12-1)
+  - [2.12.2 Grid Toggle OTP Verification](#api-2-12-2)
+  - [2.12.3 Grid State Change Command](#api-2-12-3)
+  - [2.12.4 Grid Change Audit Log](#api-2-12-4)
+  - [2.12.5 Off-Grid Status Context](#api-2-12-5)
+  - [2.12.6 Grid Toggle Request Sequence](#api-2-12-6)
+  - [2.D Microinverter APIs](#api-2-d)
+  - [2.13 Microinverter Inventory (Legacy Site View)](#api-2-13)
+  - [2.14 Inverter Production by Date Range](#api-2-14)
+  - [2.15 Inverter Status Map (ID to Serial/Device Mapping)](#api-2-15)
+  - [2.15.1 Site Array Layout](#api-2-15-1)
+  - [2.15.2 Jellyfish Initializer (HTML/JS Bootstrap)](#api-2-15-2)
+  - [2.E Site Battery Runtime Status](#api-2-e)
+  - [2.16 Battery Status (Site Battery Card)](#api-2-16)
+  - [2.F HEMS (IQ Energy Router / Heat Pump Monitoring)](#api-2-f)
+  - [2.17 HEMS Device Inventory (Router + Heat Pump Stack)](#api-2-17)
+  - [2.17.1 HEMS Heat Pump Runtime State (Per Heat Pump UID)](#api-2-17-1)
+  - [2.17.2 HEMS Daily Device Energy Consumption](#api-2-17-2)
+  - [2.17.3 HEMS Supported Models Catalog](#api-2-17-3)
+  - [2.18 HEMS Power Timeseries (Heat Pump Consumption)](#api-2-18)
+  - [2.19 HEMS Lifetime Consumption (Heat Pump / EV / Water Heater)](#api-2-19)
+  - [2.20 HEMS Device Event/Graph Views (Per Device UID)](#api-2-20)
+  - [2.21 HEMS Live Stream Status Toggle (Monitoring Transport)](#api-2-21)
+  - [2.21.1 HEMS Live Stream Vitals Toggle](#api-2-21-1)
+  - [2.G Mobile/Web Shared Constants](#api-2-g)
+  - [2.22 Shared Constants Payload](#api-2-22)
+  - [2.22.1 App Shell and Feature-Gating Endpoints](#api-2-22-1)
+  - [2.23 Runtime Firmware Catalog](#api-2-23)
+- [3. EV Charger Control Operations](#api-3)
+  - [3.1 Start Charging / Set Amps](#api-3-1)
+  - [3.2 Stop Charging](#api-3-2)
+  - [3.3 Trigger OCPP Message](#api-3-3)
+- [4. EV Scheduler (Charge Mode) API](#api-4)
+  - [4.1 Read Preferred Charge Mode](#api-4-1)
+  - [4.2 Set Charge Mode](#api-4-2)
+  - [4.3 Green Charging Settings (Battery Support)](#api-4-3)
+  - [4.4 List Schedules](#api-4-4)
+  - [4.5 Update Schedules](#api-4-5)
+- [5. BatteryConfig APIs (System Profile and Battery Controls)](#api-5)
+  - [5.0 AC Battery cloud UI routes](#api-5-0)
+  - [5.1 MQTT Signed URL / Authorizer Bootstrap](#api-5-1)
+  - [5.2 Site Settings](#api-5-2)
+  - [5.3 Profile Details (System + EVSE)](#api-5-3)
+  - [5.4 System Profile Updates (Site Profile)](#api-5-4)
+  - [5.5 Battery Settings (Battery Details)](#api-5-5)
+  - [5.5.1 Dry Contact Settings](#api-5-5-1)
+  - [5.6 Storm Guard Alert Status, Opt-Out, and Toggle](#api-5-6)
+  - [5.7 Third-Party Control Settings](#api-5-7)
+  - [5.8 Battery Schedules](#api-5-8)
+  - [5.8.1 Create Battery Schedule](#api-5-8-1)
+  - [5.8.2 Delete / Soft-Delete Variants](#api-5-8-2)
+  - [5.9 Battery Schedule Validation](#api-5-9)
+  - [5.10 Update Battery Schedule (In-Place PUT)](#api-5-10)
+  - [5.11 ITC Disclaimer Acknowledgement](#api-5-11)
+- [6. Authentication Flow (Shared Across Services)](#api-6)
+  - [6.1 Login (Enlighten Web)](#api-6-1)
+  - [6.2 MFA OTP Validation](#api-6-2)
+  - [6.3 MFA OTP Resend](#api-6-3)
+  - [6.4 Token Retrieval Used by the Current Client](#api-6-4)
+  - [6.5 Access Token](#api-6-5)
+  - [6.5.1 Runtime Auth Refresh](#api-6-5-1)
+  - [6.6 Headers Required by API Client](#api-6-6)
+- [7. Response Field Reference](#api-7)
+- [8. Error Handling & Rate Limiting](#api-8)
+  - [8.1 Cloud status codes (from the official v4 control API)](#api-8-1)
+  - [8.2 Implementation Diagnostics](#api-8-2)
+- [9. Known Variations & Open Questions](#api-9)
+- [10. References](#api-10)
+<a id="api-1-4"></a>
 
 ### 1.4 Endpoint Matrix (High-Level)
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 Status labels:
 - `Runtime`: used by setup, refresh, entities, or services.
@@ -174,7 +295,11 @@ Status labels:
 
 ---
 
+<a id="api-1-5"></a>
+
 ### 1.5 Current Runtime Surface
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 The integration currently implements these feature groups:
 - Auth and discovery: cookie login, MFA/resend handling, Entrez token bootstrap, site discovery, runtime auth refresh, and manual site-id fallback.
@@ -186,7 +311,11 @@ The integration currently implements these feature groups:
 
 Captured-only sections remain in the spec when they explain feature flags, auth variants, fallback endpoints, or likely future implementation paths. They should stay concise and should not read like required runtime behavior.
 
+<a id="api-1-6"></a>
+
 ### 1.6 Parser Normalization Summary
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 The implementation is intentionally tolerant of common Enphase wrapper and naming variants:
 - List-like endpoints may return a bare list or a wrapper such as `data`, `items`, `result`, `sites`, or `systems`.
@@ -198,13 +327,26 @@ The implementation is intentionally tolerant of common Enphase wrapper and namin
 
 ---
 
+<a id="api-2"></a>
+
 ## 2. Core Site and Device Endpoints
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 This section groups both EV charger endpoints and non-EV site/system endpoints exposed by Enlighten service APIs.
 
+<a id="api-2-a"></a>
+
 ### 2.A EV Charger Telemetry and Metadata
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-2-1"></a>
+
 ### 2.1 Status Snapshot
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_controller/<site_id>/ev_chargers/status
 GET /service/evse_controller/api/v2/<site_id>/ev_chargers/status
@@ -297,7 +439,12 @@ Observed property values from the web capture:
 - During an active charging capture, the original status endpoint returned `connected=true`, `pluggedIn=true`, `charging=true`, `faulted=false`, `mode=0`, `offGrid="ON_GRID"`, and `connectors[].connectorStatusType="CHARGING"` with `safeLimitState=0`.
 - The `api/v2` status alias during the same active charging capture still only exposed the keyed charger booleans/timestamp shape (`connected`, `pluggedIn`, `charging`, `lst_rpt_at`); it did not include the instantaneous charger voltage/current/power rendered by the web UI.
 
+<a id="api-2-2"></a>
+
 ### 2.2 Extended Summary (Metadata)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_controller/api/v2/<site_id>/ev_chargers/summary?filter_retired=true
 GET /service/evse_controller/<site_id>/ev_chargers/summary
@@ -356,7 +503,12 @@ Observed property values from the summary capture:
 - `commissioningStatus=1`, `phaseMode=3`, `phaseCount=3`, `gridType=4`, `functionalValDetails.state=1`
 - `gatewayConnectivityDetails[].gwConnStatus=0`, `gatewayConnectivityDetails[].gwConnFailureReason=0`, `rmaDetails=null`
 
+<a id="api-2-2-1"></a>
+
 ### 2.2.1 Last Reported Timestamps
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_controller/api/v2/<site_id>/ev_chargers/last_reported_at
 ```
@@ -375,7 +527,12 @@ Example response:
 }
 ```
 
+<a id="api-2-2-2"></a>
+
 ### 2.2.2 Firmware Details
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_management/fwDetails/<site_id>
 ```
@@ -431,7 +588,12 @@ Notes:
 - Implementation: `401`, `403`, and `404` are treated as optional endpoint unavailable; JSON `null` is normalized to an empty list; non-list JSON is invalid. Firmware details are cached for one hour with a 15-minute stale-on-error backoff.
 - The original trace contained live cookies, XSRF tokens, JWT-bearing cookie values with account identifiers, a real site ID, a real charger serial number, and a client-facing proxy address. Those values are intentionally replaced with placeholders here.
 
+<a id="api-2-2-3"></a>
+
 ### 2.2.3 EV Feature Flags
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_management/api/v1/config/feature-flags?site_id=<site_id>[&country=<country>]
 ```
@@ -516,7 +678,12 @@ Observed per-charger flags:
 - Identity and integrations: `evse_authentication`, `iqevse_rfid`, `evse_ocpp_server_settings`, `iqevse_meter_connection`, `evse_v2_livestream`, `evse_connector_lock`
 - Rollout and certification gates: `evse_ctep_certification`, `iqevse_itk_fw_upgrade_status`, `na_gen2_add_devices`
 
+<a id="api-2-3"></a>
+
 ### 2.3 Start Live Stream
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_controller/<site_id>/ev_chargers/start_live_stream
 ```
@@ -552,7 +719,12 @@ Observed behavior:
 - A subsequent request to `GET /service/evse_sse/subscribeEvent?key=<site_id>` was observed immediately afterward. The browser request used `Accept: text/event-stream`, `Cache-Control: no-cache`, `Pragma: no-cache`, a bearer JWT in `Authorization`, `e-auth-token`, and the same `/web/<site_id>/today/graph/hours?v=3.4.0` referer. A short active-charging local probe returned only the `INIT` event and an empty message payload.
 - Open capture target: identify the web source for the charger card's voltage/current/power fields. They were visible in the browser UI during charging, but were not present in the EVSE MQTT topic, the Live Vitals MQTT JSON payload, the short SSE probe, or the two observed status endpoints.
 
+<a id="api-2-4"></a>
+
 ### 2.4 Stop Live Stream
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_controller/<site_id>/ev_chargers/stop_live_stream
 ```
@@ -576,7 +748,12 @@ Legacy or normalized client responses may still use:
 { "status": "accepted" }
 ```
 
+<a id="api-2-5"></a>
+
 ### 2.5 Session Authentication Settings (App + RFID)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/evse_controller/api/v1/<site_id>/ev_chargers/<sn>/ev_charger_config
 Body: [
@@ -685,7 +862,12 @@ Notes:
 - Implementation: config reads first use normal today JSON headers plus the control `Authorization` overlay. If that returns `Unauthorized` or `403` while bearer auth was present, the client retries the same POST with both `Authorization` and `e-auth-token` explicitly suppressed.
 - Privacy: real captures include site IDs, charger serial numbers, cookies, JWTs, names, and email addresses. Redact all such values when preserving examples.
 
+<a id="api-2-6"></a>
+
 ### 2.6 Session History (Filter Criteria)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/enho_historical_events_ms/<site_id>/filter_criteria?source=evse&requestId=<uuid>&username=<user_id>
 Headers:
@@ -704,7 +886,12 @@ Notes:
 - Implementation: `username` is derived from the JWT `user_id` claim when present.
 - `requestid` is a UUID generated per request.
 
+<a id="api-2-7"></a>
+
 ### 2.7 Session History
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/enho_historical_events_ms/<site_id>/sessions/<sn>/history
 Body: {
@@ -775,7 +962,12 @@ Fields of interest:
 - `authType`/`authIdentifier`/`authToken` — authentication metadata recorded by Enlighten (often `null` for residential accounts).
 - `sessionCostState` — cost calculation status such as `COST_CALCULATED`.
 
+<a id="api-2-7-1"></a>
+
 ### 2.7.1 EVSE Timeseries (Daily + Lifetime Energy)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/timeseries/evse/timeseries/daily_energy?site_id=<site_id>&source=evse&requestId=<uuid>&start_date=<YYYY-MM-DD>[&username=<user_id>]
 GET /service/timeseries/evse/timeseries/lifetime_energy?site_id=<site_id>&source=evse&requestId=<uuid>[&username=<user_id>]
@@ -836,7 +1028,12 @@ Observed response behavior:
 - `update_pending` was observed as `false`.
 - The observed web capture succeeded with the simpler URL variant `?site_id=<site_id>` and no `Authorization`, `requestId`, or `username` headers; `e-auth-token` was the literal string `null`. Treat that as a web-session variant, not proof that non-browser clients can omit the documented auth/session headers.
 
+<a id="api-2-8"></a>
+
 ### 2.8 Lifetime Energy (time-series buckets)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /pv/systems/<site_id>/lifetime_energy
 Headers:
@@ -878,7 +1075,12 @@ Notes:
 - The integration can merge `/systems/<site_id>/hems_consumption_lifetime` into this lifetime payload. Grid and battery flows may also be derived from component flows when direct channels are absent.
 - When present, `evse` values report charging energy attributed to the EVSE.
 
+<a id="api-2-8-1"></a>
+
 ### 2.8.1 Site Today Snapshot (Quarter-Hour Energy + Battery Context)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /pv/systems/<site_id>/today
 Headers:
@@ -1007,9 +1209,18 @@ Observed structure:
 - `siteStatus="normal"` coexisted with `statusDetails.statusSeverity="warning"` in the observed capture.
 - `batteryConfig` mirrors several BatteryConfig-service concepts (`usage`, backup percentage, grid-mode settings, storm state) but adds internal class/ID fields and gateway-serial keyed maps.
 
+<a id="api-2-b"></a>
+
 ### 2.B Site-Level Energy, Inventory, and Events
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-2-9"></a>
+
 ### 2.9 Device Inventory (Site Hardware Cards)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/devices.json
 Headers:
@@ -1146,7 +1357,12 @@ Observed structure:
 - `dryContactLoads` entries may expose user-assigned names such as garage/PV load labels.
 - Some sites include a nested `type: "hemsDevices"` bucket in `/devices.json`, reusing the hierarchical HEMS shape documented in `2.17`.
 
+<a id="api-2-9-1"></a>
+
 ### 2.9.1 Filtered Site-Device Inventory
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/site-device/api/v2/devices/list
 Headers:
@@ -1197,7 +1413,12 @@ Notes:
 - This endpoint complements `/app-api/<site_id>/devices.json` by allowing the web UI to request a narrow device subset instead of the full site inventory.
 - Additional `core_device_types` values were not present in this capture; preserve unknown codes verbatim until more examples are collected.
 
+<a id="api-2-9-2"></a>
+
 ### 2.9.2 Live Stream Capability Flags
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/show_livestream
 ```
@@ -1228,7 +1449,12 @@ Notes:
 - This endpoint appears to be a lightweight capability check used before the UI enables live monitoring flows.
 - It complements the HEMS live-stream toggle endpoints documented in `2.F`, but does not itself start a stream or return a stream topic/key.
 
+<a id="api-2-9-2-a"></a>
+
 ### 2.9.2.a Site Live-Status MQTT Authorizer
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /pv/aws_sigv4/livestream.json?serial_num=<gateway_sn>
 ```
@@ -1291,7 +1517,12 @@ Implementation notes:
 - Keep captures bounded and disconnect explicitly even when the server advertises a 15-minute duration.
 - The BatteryConfig MQTT authorizer at `5.1` returned a `v1/server/response-stream/<stream_id>` topic and emitted no passive telemetry in a 60-second local capture; do not conflate that response stream with this `v1/live-stream/<stream_id>` site telemetry stream.
 
+<a id="api-2-9-2-b"></a>
+
 ### 2.9.2.b Site Live-Vitals MQTT Authorizer
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /pv/aws_sigv4/livestream.json?serial_num=<gateway_sn>&live_debug=true
 ```
@@ -1407,7 +1638,12 @@ Implementation notes:
 - Keep it opt-in/experimental and do not continuously renew the 15-minute stream window.
 - Redact `serial_num`, any device IDs, site IDs, account fields, raw AWS authorizer values, and raw payloads before committing fixtures.
 
+<a id="api-2-9-3"></a>
+
 ### 2.9.3 Latest Site Power
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/get_latest_power
 ```
@@ -1440,7 +1676,12 @@ Notes:
 - The observed capture returned `value=-30`, confirming the field can go negative. Preserve negative samples rather than clamping to `0`; they likely represent net import or reverse power flow.
 - The normalized runtime field is `current_power_consumption_w` with source `app-api:get_latest_power`.
 
+<a id="api-2-9-3-a"></a>
+
 ### 2.9.3.a Site Bootstrap Payload
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/data.json?app=1&device_status=non_retired&is_mobile=0
 ```
@@ -1487,7 +1728,12 @@ Observed notes:
 - Real captures contain personal data, support URLs, authenticity tokens, and signed links; those must be redacted before sharing.
 - This appears to be an app bootstrap/config payload rather than a stable telemetry endpoint.
 
+<a id="api-2-9-3-b"></a>
+
 ### 2.9.3.b Site Currency Conversion Settings
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/get_currency_conversion.json
 ```
@@ -1510,7 +1756,12 @@ Observed notes:
 - `value_per_kwh` was observed as a string rather than a numeric JSON value.
 - `currency_symbol` is display-oriented text and should not be interpreted as a normalized ISO code.
 
+<a id="api-2-9-3-c"></a>
+
 ### 2.9.3.c Requested Battery Usage Hint
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/get_requested_battery_usage
 ```
@@ -1527,7 +1778,12 @@ Observed notes:
 - The only observed value so far is `null`.
 - Semantics remain unclear; preserve future non-null values verbatim until more captures exist.
 
+<a id="api-2-9-3-d"></a>
+
 ### 2.9.3.d Site Performance Widget Flags
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/performance_widgets
 ```
@@ -1544,7 +1800,12 @@ Example response:
 }
 ```
 
+<a id="api-2-9-3-e"></a>
+
 ### 2.9.3.e PowerMatch UI Flags
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/powermatch_details
 ```
@@ -1561,7 +1822,12 @@ Example response:
 Observed notes:
 - The HAR does not establish backend semantics for `enabled` versus `show`; document them as UI flags only until more evidence exists.
 
+<a id="api-2-9-3-f"></a>
+
 ### 2.9.3.f Legacy Site Tariff Flags
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/tariff.json?country=<country>
 ```
@@ -1572,7 +1838,12 @@ Observed notes:
 - The response body was not captured, so only the endpoint shape and query parameter are documented here.
 - This appears to be separate from the newer tariff microservice endpoint documented in `2.9.8.a`.
 
+<a id="api-2-9-4"></a>
+
 ### 2.9.4 System Dashboard Summary Flags
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/cs/sites/<site_id>/summary
 ```
@@ -1614,7 +1885,12 @@ Notes:
 - The current implementation groups this route with other dashboard reads and may add `Authorization: Bearer <token>` when a bearer can be derived from cookies or stored auth state.
 - The original trace contained live cookies, a site ID, account identifiers, and a client-facing IP address; those values are intentionally replaced with placeholders in this document.
 
+<a id="api-2-9-4-a"></a>
+
 ### 2.9.4.a Activation Checklist
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/cs/sites/<site_id>/updated_activation_checklist
 ```
@@ -1707,7 +1983,12 @@ Observed structure:
 - `done` is either `null` or a pre-formatted site-local timestamp string that already includes a timezone abbreviation.
 - `color` is an uppercase status token observed as `GREEN` and `AMBER`; preserve unknown values rather than coercing them.
 
+<a id="api-2-9-4-b"></a>
+
 ### 2.9.4.b System Dashboard Master Data Catalog
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/cs/sites/<site_id>/data/master-data
 ```
@@ -1820,7 +2101,12 @@ Notes:
 - Meter `serial_num` values may derive from the gateway serial with suffixes such as `EIM1` and `EIM2`.
 - Because the payload is catalog-like and changed infrequently in the capture, it is a better candidate for caching than the live status endpoints.
 
+<a id="api-2-9-4-c"></a>
+
 ### 2.9.4.c System Dashboard Devices Table
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/cs/sites/<site_id>/devices?range=today&start_date=<iso8601>&end_date=<iso8601>&filter_columns=<csv>&serial_numbers=<csv>&type=table&page=<page>&per_page=<n>
 ```
@@ -1954,7 +2240,12 @@ Observed structure:
 - `device_link`, `enc_serial_number_link`, and `csv_link` are direct dashboard URLs. They should be treated as sensitive because they embed site-specific identifiers.
 - `show_feoc_dom` was observed as a boolean feature flag (`false` in the capture); semantics are still unclear.
 
+<a id="api-2-9-5"></a>
+
 ### 2.9.5 System Dashboard Status Overview
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/dashboard/sites/<site_id>/status
 ```
@@ -2007,7 +2298,12 @@ Observed structure:
 - Observed request auth was session-cookie based from the dashboard web app; no explicit `e-auth-token` header was present in the captured request.
 - The current implementation uses the same dashboard-read header builder for this family and may attach `Authorization: Bearer <token>` opportunistically.
 
+<a id="api-2-9-5-a"></a>
+
 ### 2.9.5.a System Dashboard Range Testing
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/dashboard/sites/<site_id>/range_testing
 ```
@@ -2032,7 +2328,12 @@ Inference:
 - Based on the path and field names, this appears to expose a site-level range-test or commissioning validation result used by the system dashboard UI.
 - The concrete schema of items inside `range_test` remains unknown because the observed capture contained no entries.
 
+<a id="api-2-9-6"></a>
+
 ### 2.9.6 System Dashboard Device Tree
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices-tree
 Fallback: GET /pv/systems/<site_id>/system_dashboard/devices-tree
@@ -2198,7 +2499,12 @@ Observed `type` values from the capture:
 - `EnchargeE3ControlBoard`: battery BMCC/control-board child.
 - `EncPcuDevice`: battery PCU child.
 
+<a id="api-2-9-7"></a>
+
 ### 2.9.7 Standing Alarms
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/dashboard/sites/<site_id>/alarms?range=today&filter_columns=<...>&type=table&page=<page>&per_page=<n>
 ```
@@ -2236,7 +2542,12 @@ Observed structure:
 - `serial_num` may contain a true serial number or aggregate text such as `"2 Devices"`.
 - `force_clearable` and `disable_force_clear` appear to indicate whether manual clear actions are allowed.
 
+<a id="api-2-9-8"></a>
+
 ### 2.9.8 System Dashboard Device Details by Type
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices_details?type=envoys
 GET /service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices_details?type=encharges
@@ -2426,7 +2737,12 @@ Observed structure:
 - `modems` expose provisioning state (`status`, `plan_end`, `part_number_with_sku`) instead of the gateway-style network payload.
 - These endpoints expose sensitive infrastructure details such as IP addresses, MAC-derived identifiers, and direct dashboard links; redact aggressively before sharing traces.
 
+<a id="api-2-9-8-a"></a>
+
 ### 2.9.8.a Site Tariff and Billing Configuration
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/tariff/tariff-ms/systems/<site_id>/tariff?include-site-details=true
 PUT /service/tariff/tariff-ms/systems/<site_id>/tariff?user-id=<user_id>
@@ -3236,7 +3552,12 @@ Notes:
 - The observed browser request included live JWT-bearing cookies, XSRF tokens, session IDs, user IDs, site identifiers, gateway serial numbers, postcode data, account-linked metadata, and AWS IoT authorizer signatures. Those values are intentionally replaced here with placeholders or representative examples.
 - `source` values under `purchase` / `buyback` are backend-origin labels (`manual`, `netFit` in the capture) and should be preserved verbatim until more variants are observed.
 
+<a id="api-2-10"></a>
+
 ### 2.10 Homeowner Events History
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/events-platform-service/v1.0/<site_id>/events/homeowner?next=<cursor>&page_size=<n>&locale=<locale>
 Headers:
@@ -3294,7 +3615,12 @@ Inference:
 Implementation note:
 - The current integration does not fetch this homeowner event feed for entities. HEMS per-device event JSON routes in `2.20` are used for diagnostics instead.
 
+<a id="api-2-11"></a>
+
 ### 2.11 Battery Backup History
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/battery_backup_history.json
 Headers:
@@ -3327,9 +3653,18 @@ Observed structure:
 - `total_backup` is cumulative backup duration in seconds.
 - `histories[]` entries contain ISO8601 `start_time` and `duration` (seconds); `end_time` can be derived as `start_time + duration`.
 
+<a id="api-2-c"></a>
+
 ### 2.C Site Grid Control
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-2-12"></a>
+
 ### 2.12 Grid Control Check (Eligibility / Guardrails)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/grid_control_check.json
 Headers:
@@ -3356,7 +3691,12 @@ Observed structure:
 - `userInitiatedGridToggle` indicates whether a toggle workflow is already in progress.
 - This endpoint does **not** provide the current steady-state grid mode (`On Grid`/`Off Grid`).
 
+<a id="api-2-12-1"></a>
+
 ### 2.12.1 Grid Toggle OTP (Send / Resend)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/grid_toggle_otp.json
 Headers:
@@ -3377,7 +3717,12 @@ Observed behavior:
 - Called after the user confirms either `Go Off Grid` or `Go On Grid`.
 - Also called again when the user taps `Resend` in the OTP modal.
 
+<a id="api-2-12-2"></a>
+
 ### 2.12.2 Grid Toggle OTP Verification
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /app-api/grid_toggle_otp.json
 Headers:
@@ -3402,7 +3747,12 @@ Example response (anonymized):
 Observed behavior:
 - `valid=true` is required before `/pv/settings/grid_state.json` is invoked.
 
+<a id="api-2-12-3"></a>
+
 ### 2.12.3 Grid State Change Command
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /pv/settings/grid_state.json
 Headers:
@@ -3432,7 +3782,12 @@ Example response (anonymized):
 }
 ```
 
+<a id="api-2-12-4"></a>
+
 ### 2.12.4 Grid Change Audit Log
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /pv/settings/log_grid_change.json
 Headers:
@@ -3461,7 +3816,12 @@ Observed state pairs:
 - Off-grid transition: `OPER_RELAY_CLOSED` -> `OPER_RELAY_OFFGRID_AC_GRID_PRESENT`
 - On-grid transition: `OPER_RELAY_OFFGRID_READY_FOR_RESYNC_CMD` -> `OPER_RELAY_CLOSED`
 
+<a id="api-2-12-5"></a>
+
 ### 2.12.5 Off-Grid Status Context
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/off_grid_due_to_grid_outage
 Headers:
@@ -3486,7 +3846,12 @@ Example response (anonymized):
 }
 ```
 
+<a id="api-2-12-6"></a>
+
 ### 2.12.6 Grid Toggle Request Sequence
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 Both directions use a confirmation + OTP gate before the relay command is sent.
 
 Off-grid (`System is On Grid` -> `System is Off Grid`):
@@ -3505,9 +3870,18 @@ On-grid (`System is Off Grid` -> `System is On Grid`):
 5. Backend transition proceeds after the command is accepted.
 6. Client may query `GET /app-api/<site_id>/off_grid_due_to_grid_outage` and logs transition via `POST /pv/settings/log_grid_change.json`.
 
+<a id="api-2-d"></a>
+
 ### 2.D Microinverter APIs
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-2-13"></a>
+
 ### 2.13 Microinverter Inventory (Legacy Site View)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /app-api/<site_id>/inverters.json?limit=<n>&offset=<n>&search=<query>
 Headers:
@@ -3580,7 +3954,12 @@ Observed property values from the capture:
 - `fw1`: `521-00005-r06-v08.13.01`
 - `fw2`: `549-00071-r01-v08.13.01`, `549-00047-r01-v08.13.01`
 
+<a id="api-2-14"></a>
+
 ### 2.14 Inverter Production by Date Range
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/inverter_data_x/energy.json?start_date=<YYYY-MM-DD>&end_date=<YYYY-MM-DD>
 Headers:
@@ -3624,7 +4003,12 @@ Observed structure:
 - Inverter keys are stable numeric IDs represented as strings in JSON.
 - Values are energy totals in Wh for the requested period (single-day windows produce small daily totals; long windows return cumulative totals).
 
+<a id="api-2-15"></a>
+
 ### 2.15 Inverter Status Map (ID to Serial/Device Mapping)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/inverter_status_x.json
 Headers:
@@ -3675,7 +4059,12 @@ Observed property values from the capture:
 - `issi.level`: `0`; observed `issi.sig_str` values included `52`, `54`, `64`
 - `rssi.level`: `4`; observed `rssi.sig_str` values included `94`, `96`
 
+<a id="api-2-15-1"></a>
+
 ### 2.15.1 Site Array Layout
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/site_array_layout_x
 Headers:
@@ -3729,7 +4118,12 @@ Observed structure:
 - The observed capture exposed one array with 24 modules, `rotation=0`, `azimuth=180`, and `has_iq8d=false`.
 - `haiku` is decorative display text rather than telemetry.
 
+<a id="api-2-15-2"></a>
+
 ### 2.15.2 Jellyfish Initializer (HTML/JS Bootstrap)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/jellyfish_initializer?range=<range>&view=<view>
 Headers:
@@ -3788,9 +4182,18 @@ Observed behavior:
 - The initializer advertises the related microinverter endpoints and the stat query names `ACV`, `ACHZ`, `DCV`, `DCA`, and `TMPI`.
 - The observed capture used `range=today` and `view=energy_production`; the exported browser text showed `amp;view` in the query-parameter dump, which is an HTML-escaping artifact rather than a separate API parameter.
 
+<a id="api-2-e"></a>
+
 ### 2.E Site Battery Runtime Status
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-2-16"></a>
+
 ### 2.16 Battery Status (Site Battery Card)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /pv/settings/<site_id>/battery_status.json
 Headers:
@@ -3903,7 +4306,11 @@ Observed battery LED legend:
 - Red One-Second Flash: Rapid Shutdown mode
 - Off: Not operating. Refer `Troubleshooting`
 
+<a id="api-2-f"></a>
+
 ### 2.F HEMS (IQ Energy Router / Heat Pump Monitoring)
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 The endpoints below are read-oriented HEMS/IQ Energy Router APIs observed in Enlighten web and mobile captures for sites with paired router + heat-pump accessories.
 
@@ -3911,7 +4318,12 @@ Implementation note:
 - The current client treats HEMS as a bearer-preferred family. It builds requests with bearer auth first, then adds shared Enlighten headers/cookies plus `requestId` and `username` when a JWT-derived user id is available.
 - Heat-pump runtime preflights `system_dashboard_summary`, caches `is_hems`, and suppresses HEMS runtime/daily/power calls when the site is known unsupported.
 
+<a id="api-2-17"></a>
+
 ### 2.17 HEMS Device Inventory (Router + Heat Pump Stack)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices?include-retired=true
@@ -4038,7 +4450,12 @@ Observed structure:
 - Router/gateway members may expose network-local metadata such as `ip-address`; redact concrete LAN addresses when documenting captures.
 - For the captured site, device types present were `IQ_ENERGY_ROUTER`, `IQ_GATEWAY`, `SG_READY_GATEWAY`, `ENERGY_METER`, and `HEAT_PUMP`.
 
+<a id="api-2-17-1"></a>
+
 ### 2.17.1 HEMS Heat Pump Runtime State (Per Heat Pump UID)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/heatpump/<device_uid>/state?timezone=<iana_tz>
 Headers:
@@ -4093,7 +4510,12 @@ Observed structure:
 Inference:
 - This endpoint is a better candidate for the user-visible "running vs not running" state than `hems-devices.statusText`, which appears to describe device health/reporting (`Normal`, `Warning`, etc.) rather than runtime activity.
 
+<a id="api-2-17-2"></a>
+
 ### 2.17.2 HEMS Daily Device Energy Consumption
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/energy-consumption?from=<iso8601>&to=<iso8601>&timezone=<iana_tz>&step=P1D
 Headers:
@@ -4146,7 +4568,12 @@ Inference:
 - A later idle browser capture returned `details: [3]` while runtime-state still reported `IDLE`, which suggests this payload may carry a small instantaneous or near-live device reading rather than a strict zeroed idle state.
 - Running-state browser captures are still inconsistent: some observations align with current watts-style values, while others resemble larger day-accumulating totals. Consumers should therefore treat the semantics of `details[]` as observed-but-not-fully-stable and verify behavior against runtime-state and UI captures when changing parsing logic.
 
+<a id="api-2-17-3"></a>
+
 ### 2.17.3 HEMS Supported Models Catalog
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET https://hems-integration.enphaseenergy.com/api/v1/hems/list-supported-models?deviceType=<device_type>
 Headers:
@@ -4187,7 +4614,12 @@ Observed structure:
 - Empty arrays are meaningful and should be preserved; the capture showed known brands with no discovered models rather than omitting them.
 - Manufacturer keys are case-sensitive and mixed-style (`iDM`, `alpha innotec`, `Stiebel Eltron`), so clients should not normalize them.
 
+<a id="api-2-18"></a>
+
 ### 2.18 HEMS Power Timeseries (Heat Pump Consumption)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/hems_power_timeseries
 GET /systems/<site_id>/hems_power_timeseries?device-uid=<site_id>_HEAT_PUMP_1
@@ -4212,7 +4644,12 @@ Observed structure:
 - The variant with `device-uid` returned the same key shape as the unfiltered call.
 - The endpoint remains implemented for diagnostics/research, but current heat-pump power sensors derive watts from deltas in HEMS daily split energy (`/energy-consumption`) rather than from this timeseries payload.
 
+<a id="api-2-19"></a>
+
 ### 2.19 HEMS Lifetime Consumption (Heat Pump / EV / Water Heater)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/hems_consumption_lifetime
 Headers:
@@ -4241,7 +4678,12 @@ Observed structure:
 - `heatpump` can be populated even when generic `/pv/systems/<site_id>/lifetime_energy` previously returned it as empty.
 - Values are numeric bucket totals; arrays align by index across flow types.
 
+<a id="api-2-20"></a>
+
 ### 2.20 HEMS Device Event/Graph Views (Per Device UID)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /systems/<site_id>/iq_er/<device_uid>/events
 GET /systems/<site_id>/iq_er/<device_uid>/events.json
@@ -4255,7 +4697,12 @@ Observed usage:
 - In captured traces these were read-only page/data fetches; no corresponding control endpoint was observed for heat-pump actuation.
 - The integration fetches the `.json` variants for runtime diagnostics only; payloads are redacted and summarized instead of exposed as entities.
 
+<a id="api-2-21"></a>
+
 ### 2.21 HEMS Live Stream Status Toggle (Monitoring Transport)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PUT https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/live-stream/status
 Headers:
@@ -4273,7 +4720,12 @@ Observed behavior:
 - A later mobile-app capture also showed `{"livestream-enabled": false}` returning `"data": {"enable": false}`.
 - No heat-pump mode/setpoint/relay control payloads were observed in the same session; this endpoint appears transport-oriented rather than device-actuation control.
 
+<a id="api-2-21-1"></a>
+
 ### 2.21.1 HEMS Live Stream Vitals Toggle
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PUT https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/live-stream/vitals
 Headers:
@@ -4302,9 +4754,18 @@ Observed behavior:
 - A later capture also showed disable semantics: request body `{"livestream-enabled": false}` returned `"data": {"enable": false}`.
 - Treat the endpoint as transport control, not device actuation.
 
+<a id="api-2-g"></a>
+
 ### 2.G Mobile/Web Shared Constants
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-2-22"></a>
+
 ### 2.22 Shared Constants Payload
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET https://enlighten-mobile-38d22.firebaseio.com/enho_constants.json
 ```
@@ -4348,7 +4809,12 @@ Integration relevance:
 - The document appears useful as a reference for feature-gating and catalog discovery, but not for live EV charger control/state.
 - Because the payload is shared/global and not site-scoped, any future use in the integration should treat it as cacheable static metadata.
 
+<a id="api-2-22-1"></a>
+
 ### 2.22.1 App Shell and Feature-Gating Endpoints
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 These Browser-capture-only endpoints were observed alongside normal mobile/web site loads. They help explain app-shell behavior and feature gates, but they are not part of the current runtime surface.
 
 #### Customer support metadata
@@ -4414,7 +4880,12 @@ Example response:
 }
 ```
 
+<a id="api-2-23"></a>
+
 ### 2.23 Runtime Firmware Catalog
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/firmware-catalog/catalog/v1/runtime_catalog.json
 ```
@@ -4429,11 +4900,20 @@ Implementation notes:
 
 ---
 
+<a id="api-3"></a>
+
 ## 3. EV Charger Control Operations
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 Observed request variants differ across regions. All payloads shown below are the canonical request.
 
+<a id="api-3-1"></a>
+
 ### 3.1 Start Charging / Set Amps
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/evse_controller/<site_id>/ev_chargers/<sn>/start_charging
 Body: { "chargingLevel": 32, "connectorId": 1 }
@@ -4453,7 +4933,12 @@ Typical response:
 { "status": "accepted", "chargingLevel": 32 }
 ```
 
+<a id="api-3-2"></a>
+
 ### 3.2 Stop Charging
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PUT /service/evse_controller/<site_id>/ev_chargers/<sn>/stop_charging
 ```
@@ -4463,7 +4948,12 @@ Fallbacks: `POST`, singular path `/ev_charger/`.
 ```
 Implementation note: backend `400`, `404`, `409`, or `422` responses are treated as benign no-op `{ "status": "not_active" }`, and the working variant is cached.
 
+<a id="api-3-3"></a>
+
 ### 3.3 Trigger OCPP Message
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/evse_controller/<site_id>/ev_charger/<sn>/trigger_message
 Body: { "requestedMessage": "MeterValues" }
@@ -4482,11 +4972,20 @@ Replies vary by backend. Common shape:
 
 ---
 
+<a id="api-4"></a>
+
 ## 4. EV Scheduler (Charge Mode) API
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 Separate Enlighten service requiring bearer tokens in addition to the cookie headers.
 
+<a id="api-4-1"></a>
+
 ### 4.1 Read Preferred Charge Mode
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_scheduler/api/v1/iqevc/charging-mode/<site_id>/<sn>/preference
 Headers: Authorization: Bearer <token>
@@ -4553,7 +5052,12 @@ Notes:
 - The current implementation resolves this bearer from the `enlighten_manager_token_production` cookie first, then falls back to the stored access token.
 - Scheduler calls are sent on top of the normal session-cookie/base EV headers; the bearer is the additional requirement that makes this family distinct from simple EV status reads.
 
+<a id="api-4-2"></a>
+
 ### 4.2 Set Charge Mode
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PUT /service/evse_scheduler/api/v1/iqevc/charging-mode/<site_id>/<sn>/preference
 Body: { "mode": "MANUAL_CHARGING" }
@@ -4567,7 +5071,12 @@ Observed mode values include `MANUAL_CHARGING`, `SCHEDULED_CHARGING`,
 Notes:
 - The bearer source matches `4.1`: manager-token cookie first, stored access token second.
 
+<a id="api-4-3"></a>
+
 ### 4.3 Green Charging Settings (Battery Support)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_scheduler/api/v1/iqevc/charging-mode/GREEN_CHARGING/<site_id>/<sn>/settings
 Headers: Authorization: Bearer <token>
@@ -4622,7 +5131,12 @@ Notes:
 - Captured requests sent `loader=false`; the API accepts payloads without the `loader` key.
 - As with other scheduler endpoints, the current implementation derives bearer auth from the manager-token cookie first and otherwise falls back to the stored access token.
 
+<a id="api-4-4"></a>
+
 ### 4.4 List Schedules
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/evse_scheduler/api/v1/iqevc/charging-mode/SCHEDULED_CHARGING/<site_id>/<sn>/schedules
 Headers: Authorization: Bearer <token>
@@ -4690,7 +5204,12 @@ Notes:
 - Observed: editing a schedule time in Enlighten auto-enables the slot and populates `reminderTimeUtc`.
 - Auth matches the rest of the scheduler family: `Authorization: Bearer <token>` from manager-token cookie first, stored access token second.
 
+<a id="api-4-5"></a>
+
 ### 4.5 Update Schedules
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PATCH /service/evse_scheduler/api/v1/iqevc/charging-mode/SCHEDULED_CHARGING/<site_id>/<sn>/schedules
 Headers: Authorization: Bearer <token>
@@ -4709,7 +5228,11 @@ Notes:
 - Auth matches the rest of the scheduler family: `Authorization: Bearer <token>` from manager-token cookie first, stored access token second.
 ---
 
+<a id="api-5"></a>
+
 ## 5. BatteryConfig APIs (System Profile and Battery Controls)
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 The BatteryConfig service exposes system profile and EV charging mode endpoints.
 
@@ -4728,7 +5251,11 @@ Observed shared requirements:
 - Write flows acquire a fresh `BP-XSRF-Token` first, then send `X-XSRF-Token` on both the `isValid` preflight and the follow-up write.
 - `GET /batterySettings/<site_id>` uses `source=enlm`; writes still use `source=enho`.
 
+<a id="api-5-0"></a>
+
 ### 5.0 AC Battery cloud UI routes
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 Legacy AC Battery systems expose runtime discovery, telemetry, and sleep-mode control through the Enlighten web UI rather than the JSON BatteryConfig service.
 
@@ -4803,7 +5330,12 @@ Observed usage:
 - Returns HTML event/history content for the target battery.
 - The current integration only uses this route for diagnostics; it does not expose event/history entities.
 
+<a id="api-5-1"></a>
+
 ### 5.1 MQTT Signed URL / Authorizer Bootstrap
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/mqttSignedUrl/<site_id>
 ```
@@ -4830,7 +5362,12 @@ Observed usage:
 - The returned `topic` is treated as the response stream subscription topic before issuing the matching battery-settings `PUT`.
 - A 60-second local probe subscribed to the returned `v1/server/response-stream/<stream_id>` topic without issuing a paired write and received no passive telemetry. Use `2.9.2.a` for the separate web-app Live Status telemetry stream.
 
+<a id="api-5-2"></a>
+
 ### 5.2 Site Settings
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>
 ```
@@ -4945,7 +5482,12 @@ Observed field behavior:
 - `acceptedGICDisclaimer=true` and `isChangePending=false` were observed together on a site with active DTG/RBD schedules.
 - `featureDetails` mixes opaque rollout keys with readable flags such as `HEMS_EV_Custom_Schedule` and `Disable_Storm_Guard_Grid_Charging`; preserve unknown keys verbatim and record new values instead of filtering them out.
 
+<a id="api-5-3"></a>
+
 ### 5.3 Profile Details (System + EVSE)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/profile/<site_id>?source=enho&userId=<user_id>&locale=<locale>
 GET /service/batteryConfig/api/v1/profile/<site_id>?userId=<user_id>
@@ -5044,7 +5586,12 @@ Observed field behavior:
 - `dtgControl.startTime=960` and `dtgControl.endTime=1140` indicate minute-of-day scheduling windows.
 - `cfgControl.forceScheduleSupported=true` and `cfgControl.forceScheduleOpted=true` were both present in the same payload.
 
+<a id="api-5-4"></a>
+
 ### 5.4 System Profile Updates (Site Profile)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PUT /service/batteryConfig/api/v1/profile/<site_id>?userId=<user_id>
 Headers: X-XSRF-Token: <token>
@@ -5162,7 +5709,12 @@ Example response:
 { "message": "success" }
 ```
 
+<a id="api-5-5"></a>
+
 ### 5.5 Battery Settings (Battery Details)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/batterySettings/<site_id>?source=enlm&userId=<user_id>
 ```
@@ -5416,7 +5968,12 @@ Notes:
   - `startTime` / `endTime` are minute-of-day integers derived from the current DTG control window
 - When a DTG schedule already exists, the integration still uses the same battery-settings toggle family for on/off writes and leaves schedule create/update/delete to the `/battery/sites/<site_id>/schedules` endpoints.
 
+<a id="api-5-5-1"></a>
+
 ### 5.5.1 Dry Contact Settings
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /pv/settings/<site_id>/dry_contacts
 ```
@@ -5427,7 +5984,12 @@ Implementation notes:
 - Payloads are normalized from nested objects/lists into dry-contact entries and matched back to inventory dry-contact members when possible.
 - Recognized fields include identity, override state, control mode, polling interval, SOC threshold bounds, and schedule windows; unmatched entries are retained for diagnostics.
 
+<a id="api-5-6"></a>
+
 ### 5.6 Storm Guard Alert Status, Opt-Out, and Toggle
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/stormGuard/<site_id>/stormAlert
 ```
@@ -5505,7 +6067,12 @@ Notes:
 - Once enabled, the profile automatically switches to Full Backup during severe weather alerts and reserves full battery capacity.
 - The current client sends this write with the same BatteryConfig write flow as other mutations: acquire XSRF first, then send the official-web BatteryConfig shape plus `X-XSRF-Token`, using the primary `e-auth-token` + `requestid` variant first and the lean fallback after `403`.
 
+<a id="api-5-7"></a>
+
 ### 5.7 Third-Party Control Settings
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/<site_id>/thirdPartyControlSettings
 ```
@@ -5523,7 +6090,12 @@ Example response (anonymized):
 Observed structure:
 - The captured site returned an empty `data` object, so field semantics remain unknown.
 
+<a id="api-5-8"></a>
+
 ### 5.8 Battery Schedules
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 GET /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules
 ```
@@ -5601,7 +6173,12 @@ Observed structure:
 - `scheduleStatus` and per-entry `isEnabled` are separate flags; preserve both rather than collapsing them.
 - Live verification on the affected site showed that `/schedules` entry `isEnabled` is not authoritative for disabled families: temporary CFG/DTG/RBD schedules created with `isEnabled: false` were still echoed back as `isEnabled: true` while the corresponding family control in `batterySettings` stayed disabled.
 
+<a id="api-5-8-1"></a>
+
 ### 5.8.1 Create Battery Schedule
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules
 Headers: X-XSRF-Token: <token>
@@ -5631,7 +6208,12 @@ Observed behavior:
 - `startTime` and `endTime` are `HH:MM` strings, while `days` uses the same numeric weekday array returned by `GET /schedules`.
 - The current integration treats the create response body as opaque JSON and reconciles authoritative state from the subsequent `GET /schedules` refresh.
 
+<a id="api-5-8-2"></a>
+
 ### 5.8.2 Delete / Soft-Delete Variants
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 Two delete patterns were observed:
 
 ```
@@ -5661,7 +6243,12 @@ Observed behavior:
 - The current integration treats the `/delete` alias response as opaque JSON and confirms the deletion via the follow-up `GET /schedules` refresh.
 - For CFG specifically, deleting the final saved schedule does not by itself prove the schedule-family toggle is off. Live local verification for issue `#634` confirmed clients should send the paired `PUT /batterySettings/<site_id>` disable write and should allow that settings payload to omit `chargeBeginTime` / `chargeEndTime` when no CFG schedule window remains.
 
+<a id="api-5-9"></a>
+
 ### 5.9 Battery Schedule Validation
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/isValid
 Body: { "scheduleType": "cfg", "forceScheduleOpted": true }
@@ -5714,7 +6301,12 @@ Observed behavior:
 - External client source matches the CFG-only `forceScheduleOpted` rule: it documents `forceScheduleOpted` only for CFG validation and omits it for DTG validation.
 - Compatibility note: the current integration should not treat `forceScheduleOpted` as a universal BatteryConfig validation field.
 
+<a id="api-5-10"></a>
+
 ### 5.10 Update Battery Schedule (In-Place PUT)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 PUT /service/batteryConfig/api/v1/battery/sites/<site_id>/schedules/<schedule_id>
 Body: {
@@ -5826,7 +6418,12 @@ Observed behavior:
   - schedule creation, time edits, and deletes use `/battery/sites/<site_id>/schedules`
 - Live verification on 2026-04-19 showed that overlapping temporary schedule creates can be rejected with misleading cross-family `409` statuses such as `CONFLICTING_SCHEDULE_CFG` even when the attempted write was DTG. The current integration now performs local overlap validation against the cached battery schedule inventory before calling create/update so users see a deterministic conflict message.
 
+<a id="api-5-11"></a>
+
 ### 5.11 ITC Disclaimer Acknowledgement
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST /service/batteryConfig/api/v1/batterySettings/acceptDisclaimer/<site_id>
 Body: { "disclaimer-type": "itc" }
@@ -5849,9 +6446,18 @@ Observed behavior:
 
 ---
 
+<a id="api-6"></a>
+
 ## 6. Authentication Flow (Shared Across Services)
 
+<p align="right"><a href="#top">Back to top</a></p>
+
+<a id="api-6-1"></a>
+
 ### 6.1 Login (Enlighten Web)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST https://enlighten.enphaseenergy.com/login/login.json
 ```
@@ -5901,7 +6507,12 @@ Indicators:
 
 Other observed response shapes include `success: false` and `isBlocked: true`.
 
+<a id="api-6-2"></a>
+
 ### 6.2 MFA OTP Validation
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST https://enlighten.enphaseenergy.com/app-api/validate_login_otp
 Content-Type: application/x-www-form-urlencoded
@@ -5948,7 +6559,12 @@ Blocked (defensive case):
 }
 ```
 
+<a id="api-6-3"></a>
+
 ### 6.3 MFA OTP Resend
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 ```
 POST https://enlighten.enphaseenergy.com/app-api/generate_mfa_login_otp
 Content-Type: application/x-www-form-urlencoded
@@ -5968,7 +6584,12 @@ Success response (OTP queued):
 The server rotates `login_otp_nonce` via `Set-Cookie` but does not return `session_id` or `manager_token`.
 The config flow sends one OTP automatically when entering the MFA step and locally throttles user-triggered resends for 30 seconds. An empty resend response is accepted as success, and existing cookies are reused if no updated cookie map is returned.
 
+<a id="api-6-4"></a>
+
 ### 6.4 Token Retrieval Used by the Current Client
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 Current implementation path:
 ```
 POST https://entrez.enphaseenergy.com/tokens
@@ -6028,7 +6649,12 @@ Observed behavior:
 - `auth_ms_enho/api/v1/session/token` is a useful fallback when the primary endpoint fails but the authenticated `_enlighten_4_session` cookie is present.
 - Clients can decode the JWT locally and refresh it roughly one hour before expiry.
 
+<a id="api-6-5"></a>
+
 ### 6.5 Access Token
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 The current implementation does not use `https://entrez.enphaseenergy.com/access_token`.
 
 Instead:
@@ -6036,7 +6662,12 @@ Instead:
 - scheduler/control requests often prefer the JWT found in the `enlighten_manager_token_production` cookie when present;
 - timeseries requests derive `e-auth-token` from the JWT `session_id` claim rather than reusing the raw bearer token.
 
+<a id="api-6-5-1"></a>
+
 ### 6.5.1 Runtime Auth Refresh
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 The integration can refresh stored credentials after setup.
 
 Implementation behavior:
@@ -6047,7 +6678,12 @@ Implementation behavior:
 - Too-many-active-sessions responses set a 86400-second auth block.
 - Successful refresh updates the client cookie/`e-auth-token` state and persists new tokens.
 
+<a id="api-6-6"></a>
+
 ### 6.6 Headers Required by API Client
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 There is no single universal header set; the implementation varies headers by endpoint family:
 
 | Endpoint family | Auth/header strategy in current client |
@@ -6092,7 +6728,11 @@ There is no single universal header set; the implementation varies headers by en
 
 ---
 
+<a id="api-7"></a>
+
 ## 7. Response Field Reference
+
+<p align="right"><a href="#top">Back to top</a></p>
 
 | Field | Description |
 | --- | --- |
@@ -6195,12 +6835,22 @@ There is no single universal header set; the implementation varies headers by en
 
 ---
 
+<a id="api-8"></a>
+
 ## 8. Error Handling & Rate Limiting
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 - HTTP 401 — credentials expired or invalid.
 - HTTP 400/404/409/422 during control operations — validation failure or charger not ready/not plugged.
 - Rate limiting presents as HTTP 429.
 
+<a id="api-8-1"></a>
+
 ### 8.1 Cloud status codes (from the official v4 control API)
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 Enphase’s public “EV Charger Control” reference (https://developer-v4.enphase.com/docs.html) documents the same backend actions behind a `/api/v4/systems/{system_id}/ev_charger/{serial_no}/…` surface. The status codes it lists match the JSON payloads observed on the cloud endpoints documented here. The most relevant responses are:
 
 | HTTP | Status / message | Meaning |
@@ -6218,7 +6868,12 @@ Enphase’s public “EV Charger Control” reference (https://developer-v4.enph
 
 When these conditions occur against the `/service/evse_controller/...` paths, the response often uses an analogous JSON envelope with `"status": "error"` and the same `message`/`details`.
 
+<a id="api-8-2"></a>
+
 ### 8.2 Implementation Diagnostics
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 The integration exposes diagnostics and system-health data for endpoint behavior rather than raw API payloads.
 
 Implementation notes:
@@ -6227,7 +6882,12 @@ Implementation notes:
 
 ---
 
+<a id="api-9"></a>
+
 ## 9. Known Variations & Open Questions
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 Endpoint-specific variations are documented in the affected sections so implementation notes stay near the parser or control path they affect.
 
 Cross-cutting unresolved items:
@@ -6237,5 +6897,10 @@ Cross-cutting unresolved items:
 
 ---
 
+<a id="api-10"></a>
+
 ## 10. References
+
+<p align="right"><a href="#top">Back to top</a></p>
+
 - Reverse-engineered from Enlighten mobile/web network traces (2024–2026).

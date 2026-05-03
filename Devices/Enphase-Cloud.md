@@ -1,4 +1,19 @@
+<img src="images/banners/enphase-cloud.svg" alt="Enphase Cloud Device banner" width="100%">
+
 The **Enphase Cloud** device is always created. It hosts cloud connectivity diagnostics plus site-level energy-flow and live power sensors.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Controls](#controls)
+- [Sensors](#sensors)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Notes](#notes)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **Enphase Cloud**.
 
 ## Controls
 
@@ -46,3 +61,9 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 - Site tariff sensors and editable tariff-rate numbers normally attach to the **IQ Gateway** device. On site-only entries without a gateway type device, the same tariff entities can attach here instead; see [IQ Gateway Device](IQ-Gateway#tariff-entities).
 - Downloaded diagnostics include refresh performance summaries with per-stage timing, slowest-stage, over-budget-stage, and cloud-call counts for steady and fast polling.
 - When cloud/site-energy endpoints are unavailable, integration polling backs off, unaffected entities keep working, and a Repair issue is raised (for example `cloud_unreachable`, `cloud_dns_resolution`, `cloud_service_unavailable`, `site_energy_unavailable`, `rate_limited`). See [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
+
+## Related pages
+
+- [Using the Integration](Using-the-Integration)
+- [Troubleshooting and Support](Troubleshooting-and-Support)
+- [Service Status History](Service-Status-History)

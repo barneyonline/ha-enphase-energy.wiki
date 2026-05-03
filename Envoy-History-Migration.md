@@ -1,8 +1,20 @@
+<img src="images/banners/envoy-history-migration.svg" alt="Envoy History Migration banner" width="100%">
+
 The integration includes an optional **Migrate Envoy history** assistant in the Options flow.
 
 Use it when you want Enphase Energy site totals to reuse existing Energy dashboard `entity_id` values so long-term Home Assistant statistics continue under this integration.
 
 The flow is anchored to an Enphase Envoy source entry, but the mapping step can also include other compatible cumulative energy sensors, such as template sensors, when they already exist in Home Assistant.
+
+## Contents
+
+- [Before you start](#before-you-start)
+- [Run the migration assistant](#run-the-migration-assistant)
+- [How it works](#how-it-works)
+- [When to use it](#when-to-use-it)
+- [Recommended checks after migration](#recommended-checks-after-migration)
+- [Rollback](#rollback)
+- [Related pages](#related-pages)
 
 ## Before you start
 
@@ -58,5 +70,5 @@ Restoring the Home Assistant backup taken before migration is the safest rollbac
 
 ## Related pages
 
-- [Using the Integration](Using-the-Integration#energy-dashboard)
-- [Troubleshooting and Support](Troubleshooting-and-Support)
+- [Getting Started](Getting-Started)
+- [Using the Integration](Using-the-Integration)

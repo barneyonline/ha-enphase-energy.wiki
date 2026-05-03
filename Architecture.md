@@ -1,4 +1,22 @@
+<img src="images/banners/architecture.svg" alt="Architecture banner" width="100%">
+
+Use this page as a contributor map for how the integration is wired internally.
+
 This document is a contributor map for the Enphase Energy integration. It explains where behavior lives and how the main pieces interact. For domain terms, see the [Glossary](Glossary).
+
+## Contents
+
+- [Runtime Shape](#runtime-shape)
+- [Setup And Authentication](#setup-and-authentication)
+- [Coordinator And Refresh Flow](#coordinator-and-refresh-flow)
+- [Cloud Client](#cloud-client)
+- [Runtime Managers](#runtime-managers)
+- [Inventory And Entity Gating](#inventory-and-entity-gating)
+- [Diagnostics, Redaction, And Repairs](#diagnostics-redaction-and-repairs)
+- [Schedule Editing And Sync](#schedule-editing-and-sync)
+- [Adding New Behavior](#adding-new-behavior)
+- [Testing Pointers](#testing-pointers)
+- [Related pages](#related-pages)
 
 ## Runtime Shape
 
@@ -132,3 +150,9 @@ Keep tests close to the changed behavior under `tests/components/enphase_ev/`.
 - Diagnostics and redaction: `test_diagnostics*.py`, `test_log_redaction.py`, `test_payload_debug.py`.
 
 Use the pinned Docker commands from `CONTRIBUTING.md` for validation.
+
+## Related pages
+
+- [Technical API Reference](Technical-API-Reference)
+- [Glossary](Glossary)
+- [Development Environment](Development-Environment)

@@ -9,8 +9,9 @@
 - [Troubleshooting and Support](Troubleshooting-and-Support)
 - [Service Status History](Service-Status-History)
 
-## Features and devices
+## Operate
 
+- [Using the Integration](Using-the-Integration)
 - [Enphase Cloud Device](Enphase-Cloud)
 - [IQ Gateway Device](IQ-Gateway)
 - [IQ Battery Device](IQ-Battery)
@@ -19,12 +20,6 @@
 - [IQ Microinverters Device](IQ-Microinverters)
 - [Heat Pump Device](Heat-Pump)
 - [Generator Device](Generator)
-- [Battery and Grid Controls](Battery-and-Grid-Controls)
-- [Battery Controls Overview](Battery-Controls-Overview)
-- [Battery Backup History](Battery-Backup-History)
-- [Battery Scheduler](Battery-Scheduler)
-- [Charge From Grid Schedule](Charge-From-Grid-Schedule)
-- [Grid Control OTP Workflow](Grid-Control-OTP)
 - [Automation Examples](Automation-Examples)
 
 ## Technical and development
@@ -33,4 +28,4 @@
 - [Technical API Reference](Technical-API-Reference)
 - [Glossary](Glossary)
 - [Technical Research Notes](Technical-Research-Notes)
-- [Development and References](Development-and-References)
+- [Development Environment](Development-Environment)

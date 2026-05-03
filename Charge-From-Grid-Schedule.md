@@ -1,4 +1,14 @@
+<img src="images/banners/charge-from-grid-schedule.svg" alt="Charge From Grid Schedule banner" width="100%">
+
+Use this page when you only need to adjust the existing charge-from-grid schedule window or limit.
+
 Use `enphase_ev.update_cfg_schedule` when you want to change the charge-from-grid window and charge limit together in one write.
+
+## Contents
+
+- [Action example](#action-example)
+- [Notes](#notes)
+- [Related pages](#related-pages)
 
 ## Action example
 
@@ -24,4 +34,3 @@ data:
 
 - [IQ Battery Device](IQ-Battery)
 - [Battery Scheduler](Battery-Scheduler)
-- [Battery Controls Overview](Battery-Controls-Overview)

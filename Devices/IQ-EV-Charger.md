@@ -1,4 +1,28 @@
+<img src="images/banners/iq-ev-charger.svg" alt="IQ EV Charger Device banner" width="100%">
+
 One **IQ EV Charger** device is created per charger serial when EV chargers are enabled/present.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Controls](#controls)
+- [EV charger scheduler editor controls](#ev-charger-scheduler-editor-controls)
+- [Sensors](#sensors)
+- [Connector status reference](#connector-status-reference)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Firmware update entity](#firmware-update-entity)
+- [Notes](#notes)
+- [Runtime behavior](#runtime-behavior)
+- [Storm Guard and green charging](#storm-guard-and-green-charging)
+- [Charger authentication](#charger-authentication)
+- [Scheduler workflow](#scheduler-workflow)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> your **IQ EV Charger** device.
+
+> **Safe-limit behavior:** An `8 A` value alone does not prove safe mode. Check the `Set Amps` attributes `safe_limit_active` and `safe_limit_state`.
 
 ## Controls
 
@@ -160,3 +184,9 @@ The schedule selector lists existing Enphase `CUSTOM` slots using labels like `0
 - If charger schedules do not appear, confirm **EV Charger Scheduler** is enabled and wait for a cycle.
 - Open the charger device and look for `Schedule`, `Schedule Save`, and weekday entities; the integration no longer creates Home Assistant `schedule` helpers for charger schedules.
 - If Enphase returns a login page while schedule data is being fetched, the integration treats it as an authentication failure. Check Repairs for `reauth_required` or `auth_blocked` before retrying repeatedly.
+
+## Related pages
+
+- [Using the Integration](Using-the-Integration#services-actions)
+- [Automation Examples](Automation-Examples)
+- [Troubleshooting and Support](Troubleshooting-and-Support#charging-at-8a-safe-mode)

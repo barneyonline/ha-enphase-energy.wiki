@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">IQ Battery Device</title>
+  <desc id="desc">Battery controls, schedules, telemetry, and backup history</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#386641"/>
+      <stop offset="0.58" stop-color="#386641"/>
+      <stop offset="1" stop-color="#f2e8cf"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="80%" cy="18%" r="65%">
+      <stop offset="0" stop-color="#a7c957" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#a7c957" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#a7c957" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0v48" fill="none" stroke="white" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" rx="26" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="26" fill="url(#grid)"/>
+  <rect width="1200" height="300" rx="26" fill="url(#glow)"/>
+  <path d="M0 235C130 202 210 245 337 219C495 187 554 89 707 103C839 115 903 206 1200 158V300H0Z" fill="white" opacity="0.08"/>
+  <path d="M0 268C185 226 300 276 470 246C628 218 695 172 832 184C956 194 1032 249 1200 219V300H0Z" fill="#a7c957" opacity="0.16"/>
+  <g opacity="0.98"><rect x="705" y="96" width="185" height="105" rx="18" fill="none" stroke="white" stroke-width="10"/><rect x="890" y="126" width="22" height="44" rx="6" fill="white" opacity=".9"/><rect x="724" y="116" width="92" height="65" rx="10" fill="white" opacity=".22"/><path d="M786 256l42-72h-52l35-72" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="72" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="48" font-weight="700" fill="white">IQ Battery Device</text>
+  <text x="75" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="white" opacity="0.86">Battery controls, schedules, telemetry, and backup history</text>
+  <rect x="76" y="214" width="128" height="6" rx="3" fill="#a7c957"/>
+  <rect x="214" y="214" width="56" height="6" rx="3" fill="#f2e8cf" opacity="0.88"/>
+</svg>

@@ -1,3 +1,7 @@
+<img src="images/banners/troubleshooting-and-support.svg" alt="Troubleshooting and Support banner" width="100%">
+
+Use this page to diagnose authentication, missing entities, degraded cloud services, repairs, and support requests.
+
 ## Contents
 
 - [Troubleshooting and FAQ](Troubleshooting-and-Support#troubleshooting-and-faq)
@@ -206,3 +210,9 @@ logger:
 - Site IDs, serials, account identifiers, network identifiers, auth headers, cookies, tokens, and known Enphase endpoint paths are redacted from downloadable diagnostics and integration debug logs where practical.
 - Polling is cloud-based and rate-limit aware.
 - Enlighten session headers/tokens are refreshed automatically when password storage is enabled.
+
+## Related pages
+
+- [Getting Started](Getting-Started)
+- [Service Status History](Service-Status-History)
+- [Using the Integration](Using-the-Integration)

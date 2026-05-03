@@ -1,3 +1,5 @@
+<img src="images/banners/ac-battery.svg" alt="AC Battery Device banner" width="100%">
+
 The **AC Battery** device was added in **v2.7.5** and is currently **BETA**.
 
 This device only appears when:
@@ -6,6 +8,21 @@ This device only appears when:
 - the **AC Battery** category is enabled during setup or in integration options
 
 Sleep-mode controls only appear when the account has confirmed owner or installer battery write access.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Controls](#controls)
+- [Sensors](#sensors)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Notes](#notes)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **AC Battery**.
+
+> **Beta device surface:** AC Battery entities only appear when the site reports `BatteryConfig.hasAcb=true` and the **AC Battery** category is enabled.
 
 ## Controls
 
@@ -43,3 +60,9 @@ Sleep-mode controls only appear when the account has confirmed owner or installe
 - `AC Battery Target State of Charge` exposes `selected_sleep_min_soc`. If AC Battery sleep mode is already on or pending, changing the selector re-sends the sleep request with the new target.
 - `AC Battery Overall Status` exposes diagnostic attributes such as `battery_count`, `worst_storage_key`, `worst_status`, `sleep_state`, `sleep_state_map`, `sleep_state_raw`, and `last_command`.
 - Per-battery charge sensors also expose helpful attributes such as `battery_id`, `part_number`, `phase`, `status_text`, and `sleep_state`.
+
+## Related pages
+
+- [IQ Battery Device](IQ-Battery)
+- [Getting Started](Getting-Started#device-selection)
+- [Troubleshooting and Support](Troubleshooting-and-Support)

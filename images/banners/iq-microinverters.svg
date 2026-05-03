@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">IQ Microinverters Device</title>
+  <desc id="desc">Microinverter inventory, status, and production telemetry</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#023047"/>
+      <stop offset="0.58" stop-color="#023047"/>
+      <stop offset="1" stop-color="#8ecae6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="80%" cy="18%" r="65%">
+      <stop offset="0" stop-color="#ffb703" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#ffb703" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffb703" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0v48" fill="none" stroke="white" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" rx="26" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="26" fill="url(#grid)"/>
+  <rect width="1200" height="300" rx="26" fill="url(#glow)"/>
+  <path d="M0 235C130 202 210 245 337 219C495 187 554 89 707 103C839 115 903 206 1200 158V300H0Z" fill="white" opacity="0.08"/>
+  <path d="M0 268C185 226 300 276 470 246C628 218 695 172 832 184C956 194 1032 249 1200 219V300H0Z" fill="#ffb703" opacity="0.16"/>
+  <g opacity="0.98"><g stroke="white" stroke-width="8" fill="none"><rect x="705" y="86" width="84" height="84" rx="12"/><rect x="815" y="86" width="84" height="84" rx="12"/><rect x="705" y="196" width="84" height="84" rx="12"/><rect x="815" y="196" width="84" height="84" rx="12"/><path d="M747 86v194M857 86v194M705 128h194M705 238h194" opacity=".38"/></g></g>
+  <text x="72" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="48" font-weight="700" fill="white">IQ Microinverters Device</text>
+  <text x="75" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="500" fill="white" opacity="0.86">Microinverter inventory, status, and production telemetry</text>
+  <rect x="76" y="214" width="128" height="6" rx="3" fill="#ffb703"/>
+  <rect x="214" y="214" width="56" height="6" rx="3" fill="#8ecae6" opacity="0.88"/>
+</svg>

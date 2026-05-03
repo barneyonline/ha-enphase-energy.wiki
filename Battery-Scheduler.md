@@ -1,4 +1,18 @@
+<img src="images/banners/battery-scheduler.svg" alt="Battery Scheduler banner" width="100%">
+
+Use this page to enable and operate the battery schedule editor exposed on the IQ Battery device.
+
 Battery schedule editing is optional and independent from EV charger schedule sync.
+
+> **Requires write access:** Battery schedule actions require the same confirmed owner or installer battery write access as other battery write helpers.
+
+## Contents
+
+- [Enable scheduler](#enable-scheduler)
+- [Use the editor](#use-the-editor)
+- [Automation actions](#automation-actions)
+- [Notes](#notes)
+- [Related pages](#related-pages)
 
 ## Enable scheduler
 
@@ -44,4 +58,3 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 
 - [IQ Battery Device](IQ-Battery)
 - [Charge From Grid Schedule](Charge-From-Grid-Schedule)
-- [Battery Controls Overview](Battery-Controls-Overview)

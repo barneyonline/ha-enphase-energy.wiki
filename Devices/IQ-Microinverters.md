@@ -1,6 +1,22 @@
+<img src="images/banners/iq-microinverters.svg" alt="IQ Microinverters Device banner" width="100%">
+
 The shared **IQ Microinverters** device appears when microinverters are enabled and detected.
 
 This page also covers inventory diagnostics that used to live on the separate **Device Inventory and Microinverters** page.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Controls](#controls)
+- [Inventory diagnostics](#inventory-diagnostics)
+- [Sensors](#sensors)
+- [Diagnostic sensors](#diagnostic-sensors)
+- [Notes](#notes)
+- [Related pages](#related-pages)
+
+## Where to find it
+
+Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **IQ Microinverters**.
 
 ## Controls
 
@@ -48,3 +64,9 @@ Key attributes:
 - Inventory attributes for active-count sensor include model/firmware/array summaries when available.
 
 ![Microinverters device with sensors](images/microinverters-device-sensors.png)
+
+## Related pages
+
+- [Enphase Cloud Device](Enphase-Cloud)
+- [Getting Started](Getting-Started#device-selection)
+- [Troubleshooting and Support](Troubleshooting-and-Support#missing-entities-or-controls)
