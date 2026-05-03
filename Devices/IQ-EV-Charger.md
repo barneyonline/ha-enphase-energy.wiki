@@ -30,9 +30,9 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 | View | Screenshot |
 | --- | --- |
-| **Controls** show charging, mode, current-limit, authentication, Storm Guard, and battery-assisted charging controls. | [<img src="images/iq-ev-charger-controls.png" alt="IQ EV Charger controls" width="360">](images/iq-ev-charger-controls.png) |
-| **Sensors** show connector state, charging state, session energy, lifetime energy, and charger status. | [<img src="images/iq-ev-charger-sensors.png" alt="IQ EV Charger sensors" width="360">](images/iq-ev-charger-sensors.png) |
-| **Diagnostic** shows charger health, connectivity, electrical phase, firmware status, and last report time. | [<img src="images/iq-ev-charger-diagnostic.png" alt="IQ EV Charger diagnostic sensors" width="360">](images/iq-ev-charger-diagnostic.png) |
+| **Controls** show charging, mode, current-limit, authentication, Storm Guard, and battery-assisted charging controls. | <a href="images/iq-ev-charger-controls.png" target="_blank" rel="noopener"><img src="images/iq-ev-charger-controls.png" alt="IQ EV Charger controls" width="360"></a> |
+| **Sensors** show connector state, charging state, session energy, lifetime energy, and charger status. | <a href="images/iq-ev-charger-sensors.png" target="_blank" rel="noopener"><img src="images/iq-ev-charger-sensors.png" alt="IQ EV Charger sensors" width="360"></a> |
+| **Diagnostic** shows charger health, connectivity, electrical phase, firmware status, and last report time. | <a href="images/iq-ev-charger-diagnostic.png" target="_blank" rel="noopener"><img src="images/iq-ev-charger-diagnostic.png" alt="IQ EV Charger diagnostic sensors" width="360"></a> |
 
 ## Controls
 
@@ -185,9 +185,9 @@ Enable charger schedule editing from integration options:
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | [<img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420">](images/options-bottom.png) |
-| 2. Enable **EV Charger Scheduler**. | [<img src="images/options-scheduler-enabled.png" alt="EV Charger Scheduler enabled" width="420">](images/options-scheduler-enabled.png) |
-| 3. Save and wait for sync. | [<img src="images/options-saved-success.png" alt="Options saved successfully" width="420">](images/options-saved-success.png) |
+| 1. Open integration options for **Enphase Energy**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"></a> |
+| 2. Enable **EV Charger Scheduler**. | <a href="images/options-scheduler-enabled.png" target="_blank" rel="noopener"><img src="images/options-scheduler-enabled.png" alt="EV Charger Scheduler enabled" width="420"></a> |
+| 3. Save and wait for sync. | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="420"></a> |
 
 When enabled, each supported **IQ EV Charger** device gets an on-device schedule editor. The current surface is:
 
@@ -203,7 +203,7 @@ The schedule selector lists existing Enphase `CUSTOM` slots using labels like `0
 
 | Step | Screenshot |
 | --- | --- |
-| 1. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save. | [<img src="images/evse-schedule-editor.png" alt="EV charger schedule editor" width="420">](images/evse-schedule-editor.png) |
+| 1. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save. | <a href="images/evse-schedule-editor.png" target="_blank" rel="noopener"><img src="images/evse-schedule-editor.png" alt="EV charger schedule editor" width="420"></a> |
 
 ### Editing notes
 

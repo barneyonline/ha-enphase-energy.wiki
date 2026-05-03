@@ -35,11 +35,11 @@ Use this page for first install, authentication, device-category selection, opti
 
 | Step | Screenshot |
 | --- | --- |
-| 1. In Home Assistant, open HACS -> Integrations and search for **Enphase Energy**. | [<img src="images/hacs-search.png" alt="HACS search results showing the integration" width="420">](images/hacs-search.png) |
-| 2. Open the integration listing. | [<img src="images/hacs-repo-page.png" alt="HACS integration page" width="420">](images/hacs-repo-page.png) |
-| 3. Click Download/Install. | [<img src="images/hacs-download-dialog.png" alt="HACS download dialog" width="420">](images/hacs-download-dialog.png) |
-| 4. Restart Home Assistant when HACS prompts you. | [<img src="images/hacs-restart-required-list.png" alt="HACS restart required repair card" width="420">](images/hacs-restart-required-list.png) |
-| 5. Confirm the restart, then go to Settings -> Devices and Services -> + Add Integration -> **Enphase Energy** and follow the prompts. | [<img src="images/hacs-restart-required-modal.png" alt="HACS restart required dialog" width="420">](images/hacs-restart-required-modal.png) |
+| 1. In Home Assistant, open HACS -> Integrations and search for **Enphase Energy**. | <a href="images/hacs-search.png" target="_blank" rel="noopener"><img src="images/hacs-search.png" alt="HACS search results showing the integration" width="420"></a> |
+| 2. Open the integration listing. | <a href="images/hacs-repo-page.png" target="_blank" rel="noopener"><img src="images/hacs-repo-page.png" alt="HACS integration page" width="420"></a> |
+| 3. Click Download/Install. | <a href="images/hacs-download-dialog.png" target="_blank" rel="noopener"><img src="images/hacs-download-dialog.png" alt="HACS download dialog" width="420"></a> |
+| 4. Restart Home Assistant when HACS prompts you. | <a href="images/hacs-restart-required-list.png" target="_blank" rel="noopener"><img src="images/hacs-restart-required-list.png" alt="HACS restart required repair card" width="420"></a> |
+| 5. Confirm the restart, then go to Settings -> Devices and Services -> + Add Integration -> **Enphase Energy** and follow the prompts. | <a href="images/hacs-restart-required-modal.png" target="_blank" rel="noopener"><img src="images/hacs-restart-required-modal.png" alt="HACS restart required dialog" width="420"></a> |
 
 ### Alternative: Manual copy
 
@@ -54,11 +54,11 @@ Use this page for first install, authentication, device-category selection, opti
 
 | Step | Screenshot |
 | --- | --- |
-| 1. In Home Assistant, go to Settings -> Devices and Services -> + Add Integration and pick **Enphase Energy**. | [<img src="images/add-integration-select-brand.png" alt="Add integration selection" width="420">](images/add-integration-select-brand.png) |
-| 2. Enter the Enlighten email address and password you use at <https://enlighten.enphaseenergy.com/>. | [<img src="images/add-integration-login.png" alt="Enlighten login screen" width="420">](images/add-integration-login.png) |
-| 3. Optional: Enable Remember password if you want Home Assistant to re-use it for future re-authentication. | [<img src="images/add-integration-login.png" alt="Enlighten login screen showing Remember password" width="420">](images/add-integration-login.png) |
-| 4. If prompted, enter the one-time code from the Enphase MFA challenge (email or SMS); use resend if needed. | [<img src="images/add-integration-mfa.png" alt="MFA code prompt" width="420">](images/add-integration-mfa.png) |
-| 5. Optional: Select your site if prompted. The integration automatically continues when it can determine the site from your account. | [<img src="images/add-integration-select-site.png" alt="Select site" width="420">](images/add-integration-select-site.png) |
+| 1. In Home Assistant, go to Settings -> Devices and Services -> + Add Integration and pick **Enphase Energy**. | <a href="images/add-integration-select-brand.png" target="_blank" rel="noopener"><img src="images/add-integration-select-brand.png" alt="Add integration selection" width="420"></a> |
+| 2. Enter the Enlighten email address and password you use at <https://enlighten.enphaseenergy.com/>. | <a href="images/add-integration-login.png" target="_blank" rel="noopener"><img src="images/add-integration-login.png" alt="Enlighten login screen" width="420"></a> |
+| 3. Optional: Enable Remember password if you want Home Assistant to re-use it for future re-authentication. | <a href="images/add-integration-login.png" target="_blank" rel="noopener"><img src="images/add-integration-login.png" alt="Enlighten login screen showing Remember password" width="420"></a> |
+| 4. If prompted, enter the one-time code from the Enphase MFA challenge (email or SMS); use resend if needed. | <a href="images/add-integration-mfa.png" target="_blank" rel="noopener"><img src="images/add-integration-mfa.png" alt="MFA code prompt" width="420"></a> |
+| 5. Optional: Select your site if prompted. The integration automatically continues when it can determine the site from your account. | <a href="images/add-integration-select-site.png" target="_blank" rel="noopener"><img src="images/add-integration-select-site.png" alt="Select site" width="420"></a> |
 
 ## Device selection
 
@@ -84,8 +84,8 @@ To open options, go to Settings -> Devices and Services -> **Enphase Energy**, o
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **Enphase Energy** integration entry and click the site gear icon. | [<img src="images/integration-entry.png" alt="Enphase Energy integration entry with site gear icon" width="360">](images/integration-entry.png) |
-| 2. Select **Settings** from the options dialog. | [<img src="images/envoy-migration-options.png" alt="Enphase Energy options dialog with Settings" width="360">](images/envoy-migration-options.png) |
+| 1. Open the **Enphase Energy** integration entry and click the site gear icon. | <a href="images/integration-entry.png" target="_blank" rel="noopener"><img src="images/integration-entry.png" alt="Enphase Energy integration entry with site gear icon" width="360"></a> |
+| 2. Select **Settings** from the options dialog. | <a href="images/envoy-migration-options.png" target="_blank" rel="noopener"><img src="images/envoy-migration-options.png" alt="Enphase Energy options dialog with Settings" width="360"></a> |
 
 - **Gateway**, **Battery**, **AC Battery**, **EV Chargers**, **Heat Pump**, **Microinverters**: Enable or disable device categories after setup.
 - **Fast poll interval (s)** and **Slow poll interval (s)**: Configure fast (charging/streaming) and slow (idle) polling intervals.
@@ -99,10 +99,10 @@ To open options, go to Settings -> Devices and Services -> **Enphase Energy**, o
 
 | View | Screenshot |
 | --- | --- |
-| Polling, timeout, and voltage settings | [<img src="images/options-top.png" alt="Options dialog showing polling and voltage settings" width="360">](images/options-top.png) |
-| Category toggles and scheduler options | [<img src="images/options-bottom.png" alt="Options dialog showing category toggles and scheduler options" width="360">](images/options-bottom.png) |
-| Scheduler support enabled | [<img src="images/options-scheduler-enabled.png" alt="Scheduler support enabled" width="360">](images/options-scheduler-enabled.png) |
-| Options saved successfully | [<img src="images/options-saved-success.png" alt="Options saved successfully" width="360">](images/options-saved-success.png) |
+| Polling, timeout, and voltage settings | <a href="images/options-top.png" target="_blank" rel="noopener"><img src="images/options-top.png" alt="Options dialog showing polling and voltage settings" width="360"></a> |
+| Category toggles and scheduler options | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing category toggles and scheduler options" width="360"></a> |
+| Scheduler support enabled | <a href="images/options-scheduler-enabled.png" target="_blank" rel="noopener"><img src="images/options-scheduler-enabled.png" alt="Scheduler support enabled" width="360"></a> |
+| Options saved successfully | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="360"></a> |
 
 ## Reconfigure
 
@@ -111,7 +111,7 @@ To open options, go to Settings -> Devices and Services -> **Enphase Energy**, o
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open **Reconfigure** to update device categories and scan interval for the current site. | [<img src="images/reconfigure-options.png" alt="Reconfigure options" width="420">](images/reconfigure-options.png) |
+| 1. Open **Reconfigure** to update device categories and scan interval for the current site. | <a href="images/reconfigure-options.png" target="_blank" rel="noopener"><img src="images/reconfigure-options.png" alt="Reconfigure options" width="420"></a> |
 
 - Reconfigure remains bound to the original site; to move to another site/account, remove and add a new integration entry.
 - **Gateway**, **Battery**, **AC Battery**, **EV Chargers**, **Heat Pump**, **Microinverters**: Enable or disable device categories for the current site. Available categories depend on what the site reports.
@@ -149,8 +149,8 @@ If you need to roll back:
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the integration in HACS and select Redownload. | [<img src="images/hacs-rollback-version-dropdown.png" alt="HACS Redownload dialog showing the Need a different version dropdown" width="420">](images/hacs-rollback-version-dropdown.png) |
-| 2. Expand the Need a different version? section, choose a previous release from the dropdown, then restart Home Assistant. | [<img src="images/hacs-rollback-version-dropdown.png" alt="HACS version dropdown" width="420">](images/hacs-rollback-version-dropdown.png) |
+| 1. Open the integration in HACS and select Redownload. | <a href="images/hacs-rollback-version-dropdown.png" target="_blank" rel="noopener"><img src="images/hacs-rollback-version-dropdown.png" alt="HACS Redownload dialog showing the Need a different version dropdown" width="420"></a> |
+| 2. Expand the Need a different version? section, choose a previous release from the dropdown, then restart Home Assistant. | <a href="images/hacs-rollback-version-dropdown.png" target="_blank" rel="noopener"><img src="images/hacs-rollback-version-dropdown.png" alt="HACS version dropdown" width="420"></a> |
 
 ## Related pages
 

@@ -21,8 +21,8 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 | View | Screenshot |
 | --- | --- |
-| **Sensors** show site energy totals, current power values, and cloud reachability. | [<img src="images/enphase-cloud-sensors.png" alt="Enphase Cloud sensors" width="360">](images/enphase-cloud-sensors.png) |
-| **Diagnostic** shows cloud polling health, latency, error, and backoff status. | [<img src="images/enphase-cloud-diagnostic.png" alt="Enphase Cloud diagnostic sensors" width="360">](images/enphase-cloud-diagnostic.png) |
+| **Sensors** show site energy totals, current power values, and cloud reachability. | <a href="images/enphase-cloud-sensors.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-sensors.png" alt="Enphase Cloud sensors" width="360"></a> |
+| **Diagnostic** shows cloud polling health, latency, error, and backoff status. | <a href="images/enphase-cloud-diagnostic.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-diagnostic.png" alt="Enphase Cloud diagnostic sensors" width="360"></a> |
 
 ## Controls
 

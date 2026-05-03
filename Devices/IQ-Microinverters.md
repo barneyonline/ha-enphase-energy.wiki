@@ -24,7 +24,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 | View | Screenshot |
 | --- | --- |
-| **Sensors** show active microinverter summary data plus per-inverter lifetime production energy. | [<img src="images/iq-microinverters-sensors.png" alt="IQ Microinverters sensors" width="360">](images/iq-microinverters-sensors.png) |
+| **Sensors** show active microinverter summary data plus per-inverter lifetime production energy. | <a href="images/iq-microinverters-sensors.png" target="_blank" rel="noopener"><img src="images/iq-microinverters-sensors.png" alt="IQ Microinverters sensors" width="360"></a> |
 
 ## Controls
 

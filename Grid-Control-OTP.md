@@ -17,16 +17,16 @@ For full entity state definitions and guard meanings, see [IQ Gateway Device](IQ
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Add the **Request Grid Toggle OTP** button entity to a dashboard. | [<img src="images/request-grid-toggle-otp-button.png" alt="Request Grid Toggle OTP button" width="420">](images/request-grid-toggle-otp-button.png) |
-| 2. Import blueprint `blueprints/script/enphase_ev/grid_mode_otp.yaml`, create one script from that blueprint, then add a dashboard button that opens `more-info` for the script entity. | [<img src="images/grid-mode-otp-script-dialog.png" alt="Grid mode OTP script run dialog" width="420">](images/grid-mode-otp-script-dialog.png) |
+| 1. Add the **Request Grid Toggle OTP** button entity to a dashboard. | <a href="images/request-grid-toggle-otp-button.png" target="_blank" rel="noopener"><img src="images/request-grid-toggle-otp-button.png" alt="Request Grid Toggle OTP button" width="420"></a> |
+| 2. Import blueprint `blueprints/script/enphase_ev/grid_mode_otp.yaml`, create one script from that blueprint, then add a dashboard button that opens `more-info` for the script entity. | <a href="images/grid-mode-otp-script-dialog.png" target="_blank" rel="noopener"><img src="images/grid-mode-otp-script-dialog.png" alt="Grid mode OTP script run dialog" width="420"></a> |
 
 ## Runtime flow
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Check `Grid Control Status` before requesting an OTP. | [<img src="images/grid-control-status-sensor.png" alt="Grid Control Status sensor attributes" width="420">](images/grid-control-status-sensor.png) |
-| 2. Tap **Request OTP**, then receive OTP by email/SMS. | [<img src="images/request-grid-toggle-otp-button.png" alt="Request Grid Toggle OTP button" width="420">](images/request-grid-toggle-otp-button.png) |
-| 3. Tap the script button, choose `on_grid` or `off_grid`, enter OTP, then tap **Run**. | [<img src="images/grid-mode-otp-script-dialog.png" alt="Grid mode OTP script run dialog" width="420">](images/grid-mode-otp-script-dialog.png) |
+| 1. Check `Grid Control Status` before requesting an OTP. | <a href="images/grid-control-status-sensor.png" target="_blank" rel="noopener"><img src="images/grid-control-status-sensor.png" alt="Grid Control Status sensor attributes" width="420"></a> |
+| 2. Tap **Request OTP**, then receive OTP by email/SMS. | <a href="images/request-grid-toggle-otp-button.png" target="_blank" rel="noopener"><img src="images/request-grid-toggle-otp-button.png" alt="Request Grid Toggle OTP button" width="420"></a> |
+| 3. Tap the script button, choose `on_grid` or `off_grid`, enter OTP, then tap **Run**. | <a href="images/grid-mode-otp-script-dialog.png" target="_blank" rel="noopener"><img src="images/grid-mode-otp-script-dialog.png" alt="Grid mode OTP script run dialog" width="420"></a> |
 
 Replace example entity IDs below with your actual Home Assistant entity IDs.
 

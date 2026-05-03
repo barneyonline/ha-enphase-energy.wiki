@@ -43,9 +43,9 @@ These entities appear only when the site reports compatible battery or system-co
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **IQ Battery** device and review **Controls** for battery reserve, charge-from-grid, and schedule toggles. | [<img src="images/iq-battery-controls.png" alt="IQ Battery controls" width="360">](images/iq-battery-controls.png) |
-| 2. Review **Sensors** for battery state, available energy and power, operating mode, and backup-history state. | [<img src="images/iq-battery-sensors.png" alt="IQ Battery sensors" width="360">](images/iq-battery-sensors.png) |
-| 3. Review **Diagnostic** for schedule inventory, last reported time, overall status, and per-battery diagnostics. | [<img src="images/iq-battery-diagnostic.png" alt="IQ Battery diagnostic sensors" width="360">](images/iq-battery-diagnostic.png) |
+| 1. Open the **IQ Battery** device and review **Controls** for battery reserve, charge-from-grid, and schedule toggles. | <a href="images/iq-battery-controls.png" target="_blank" rel="noopener"><img src="images/iq-battery-controls.png" alt="IQ Battery controls" width="360"></a> |
+| 2. Review **Sensors** for battery state, available energy and power, operating mode, and backup-history state. | <a href="images/iq-battery-sensors.png" target="_blank" rel="noopener"><img src="images/iq-battery-sensors.png" alt="IQ Battery sensors" width="360"></a> |
+| 3. Review **Diagnostic** for schedule inventory, last reported time, overall status, and per-battery diagnostics. | <a href="images/iq-battery-diagnostic.png" target="_blank" rel="noopener"><img src="images/iq-battery-diagnostic.png" alt="IQ Battery diagnostic sensors" width="360"></a> |
 
 Use [IQ Gateway Device](IQ-Gateway) for system profile, storm, and grid-control entities.
 
@@ -87,7 +87,7 @@ Backup-history calendar events are exposed when Enphase returns backup or outage
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **IQ Battery** device and select the **Backup History** calendar entity. | [<img src="images/battery-backup-history-calendar.png" alt="Backup History calendar events" width="420">](images/battery-backup-history-calendar.png) |
+| 1. Open the **IQ Battery** device and select the **Backup History** calendar entity. | <a href="images/battery-backup-history-calendar.png" target="_blank" rel="noopener"><img src="images/battery-backup-history-calendar.png" alt="Backup History calendar events" width="420"></a> |
 
 Notes:
 
@@ -167,9 +167,9 @@ Battery scheduler support is optional and independent from EV charger schedule s
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | [<img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420">](images/options-bottom.png) |
-| 2. Enable **Battery Scheduler**. | [<img src="images/options-bottom.png" alt="Battery Scheduler option" width="420">](images/options-bottom.png) |
-| 3. Save and wait for the next refresh. | [<img src="images/options-saved-success.png" alt="Options saved successfully" width="420">](images/options-saved-success.png) |
+| 1. Open integration options for **Enphase Energy**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"></a> |
+| 2. Enable **Battery Scheduler**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Battery Scheduler option" width="420"></a> |
+| 3. Save and wait for the next refresh. | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="420"></a> |
 
 When enabled on supported battery sites, the **IQ Battery** device gains the shared schedule editor and schedule inventory sensors listed above.
 
