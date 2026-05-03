@@ -1,22 +1,13 @@
-<img src="images/banners/service-status-history.svg" alt="Service Status History banner" width="100%">
-
-Use this page to review recent synthetic Enphase cloud endpoint checks and incident windows.
+# Service Status History
 
 - Current status: **Fully Operational**
-- Last updated: `2026-05-03 02:49 UTC`
+- Last updated: `2026-05-03 05:58 UTC`
 - Failed checks in latest run: `1`
 - Latest failed checks: battery_config
 - Retained hourly samples: `498`
 - Incident windows in last 30 days: `7`
 
 This page is generated from hourly synthetic checks against Enphase cloud endpoints. It may miss incidents that begin and recover between checks.
-
-## Contents
-
-- [Incident Timeline](#incident-timeline)
-- [Incident Summary](#incident-summary)
-- [Raw Artifacts](#raw-artifacts)
-- [Related pages](#related-pages)
 
 ## Incident Timeline
 
@@ -25,8 +16,8 @@ gantt
     title Enphase Service Status Incident Timeline (Last 30 Days)
     dateFormat  YYYY-MM-DDTHH:mm:ss
     axisFormat  %b %d
-    Window start :vert, window-start, 2026-04-03T02:49:02, 0ms
-    Window end :vert, window-end, 2026-05-03T02:49:02, 0ms
+    Window start :vert, window-start, 2026-04-03T05:58:32, 0ms
+    Window end :vert, window-end, 2026-05-03T05:58:32, 0ms
     section Down
     Down 1 (2026-04-14 0901 UTC) :crit, down-1, 2026-04-14T09:01:13, 60m
     Down 2 (2026-04-18 2234 UTC) :crit, down-2, 2026-04-18T22:34:13, 60m
@@ -42,13 +33,13 @@ gantt
 
 | Status | Started (UTC) | Ended (UTC) | Duration | Failed checks |
 | --- | --- | --- | --- | --- |
-| Degraded | 2026-05-01 17:00 UTC | Unknown after last seen 2026-05-01 17:00 UTC | Observed 0m | battery_config, evse_scheduler, site_live |
-| Degraded | 2026-04-21 12:13 UTC | Unknown after last seen 2026-04-21 12:13 UTC | Observed 0m | battery_config, battery_runtime, discovery, evse_scheduler, inventory, microinverters, site_energy, site_live |
-| Down | 2026-04-18 22:34 UTC | 2026-04-18 23:33 UTC | 59m | battery_config, evse_runtime, evse_scheduler |
-| Down | 2026-04-14 09:01 UTC | Unknown after last seen 2026-04-14 09:01 UTC | Observed 0m | battery_config, evse_runtime, evse_scheduler |
-| Degraded | 2026-04-06 07:42 UTC | 2026-04-06 09:08 UTC | 1h 25m | battery_config, session_history |
-| Degraded | 2026-04-04 20:30 UTC | 2026-04-04 21:30 UTC | 59m | battery_config, evse_scheduler |
 | Degraded | 2026-04-04 16:35 UTC | 2026-04-04 17:28 UTC | 53m | battery_config, evse_scheduler, inventory, site_energy |
+| Degraded | 2026-04-04 20:30 UTC | 2026-04-04 21:30 UTC | 59m | battery_config, evse_scheduler |
+| Degraded | 2026-04-06 07:42 UTC | 2026-04-06 09:08 UTC | 1h 25m | battery_config, session_history |
+| Down | 2026-04-14 09:01 UTC | Unknown after last seen 2026-04-14 09:01 UTC | Observed 0m | battery_config, evse_runtime, evse_scheduler |
+| Down | 2026-04-18 22:34 UTC | 2026-04-18 23:33 UTC | 59m | battery_config, evse_runtime, evse_scheduler |
+| Degraded | 2026-04-21 12:13 UTC | Unknown after last seen 2026-04-21 12:13 UTC | Observed 0m | battery_config, battery_runtime, discovery, evse_scheduler, inventory, microinverters, site_energy, site_live |
+| Degraded | 2026-05-01 17:00 UTC | Unknown after last seen 2026-05-01 17:00 UTC | Observed 0m | battery_config, evse_scheduler, site_live |
 
 ## Raw Artifacts
 
@@ -56,7 +47,3 @@ gantt
 - [30-day history.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/history.json)
 - [30-day incidents.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/incidents.json)
 
-## Related pages
-
-- [Troubleshooting and Support](Troubleshooting-and-Support)
-- [Enphase Cloud Device](Enphase-Cloud)
