@@ -5,6 +5,7 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 ## Contents
 
 - [Where to find it](#where-to-find-it)
+- [Device views](#device-views)
 - [Controls](#controls)
 - [Sensors](#sensors)
 - [Diagnostic sensors](#diagnostic-sensors)
@@ -15,6 +16,13 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 ## Where to find it
 
 Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **Enphase Cloud**.
+
+## Device views
+
+| View | Screenshot |
+| --- | --- |
+| **Sensors** show site energy totals, current power values, and cloud reachability. | [<img src="images/enphase-cloud-sensors.png" alt="Enphase Cloud sensors" width="360">](images/enphase-cloud-sensors.png) |
+| **Diagnostic** shows cloud polling health, latency, error, and backoff status. | [<img src="images/enphase-cloud-diagnostic.png" alt="Enphase Cloud diagnostic sensors" width="360">](images/enphase-cloud-diagnostic.png) |
 
 ## Controls
 

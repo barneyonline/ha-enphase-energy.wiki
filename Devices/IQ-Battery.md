@@ -43,7 +43,9 @@ These entities appear only when the site reports compatible battery or system-co
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **IQ Battery** device to review battery controls and schedule-related entities. | [<img src="images/battery-controls-device-overview.png" alt="Battery controls on IQ Battery device" width="420">](images/battery-controls-device-overview.png) |
+| 1. Open the **IQ Battery** device and review **Controls** for battery reserve, charge-from-grid, and schedule toggles. | [<img src="images/iq-battery-controls.png" alt="IQ Battery controls" width="360">](images/iq-battery-controls.png) |
+| 2. Review **Sensors** for battery state, available energy and power, operating mode, and backup-history state. | [<img src="images/iq-battery-sensors.png" alt="IQ Battery sensors" width="360">](images/iq-battery-sensors.png) |
+| 3. Review **Diagnostic** for schedule inventory, last reported time, overall status, and per-battery diagnostics. | [<img src="images/iq-battery-diagnostic.png" alt="IQ Battery diagnostic sensors" width="360">](images/iq-battery-diagnostic.png) |
 
 Use [IQ Gateway Device](IQ-Gateway) for system profile, storm, and grid-control entities.
 

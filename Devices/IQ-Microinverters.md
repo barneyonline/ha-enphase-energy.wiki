@@ -7,6 +7,7 @@ This page also covers inventory diagnostics that used to live on the separate **
 ## Contents
 
 - [Where to find it](#where-to-find-it)
+- [Device views](#device-views)
 - [Controls](#controls)
 - [Inventory diagnostics](#inventory-diagnostics)
 - [Sensors](#sensors)
@@ -18,6 +19,12 @@ This page also covers inventory diagnostics that used to live on the separate **
 ## Where to find it
 
 Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **IQ Microinverters**.
+
+## Device views
+
+| View | Screenshot |
+| --- | --- |
+| **Sensors** show active microinverter summary data plus per-inverter lifetime production energy. | [<img src="images/iq-microinverters-sensors.png" alt="IQ Microinverters sensors" width="360">](images/iq-microinverters-sensors.png) |
 
 ## Controls
 
@@ -70,8 +77,6 @@ Type inventory sensors are exposed for applicable non-device-specific inventory 
 - Microinverter, IQ Battery, AC Battery, IQ EV Charger, Heat Pump, and IQ Gateway type-inventory sensors are not created.
 - Use the dedicated device pages and diagnostics for those device families.
 - Inventory attributes for the active-count sensor include model, firmware, and array summaries when available.
-
-![Microinverters device with sensors](images/microinverters-device-sensors.png)
 
 ## Related pages
 

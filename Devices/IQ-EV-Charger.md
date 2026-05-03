@@ -5,6 +5,7 @@ One **IQ EV Charger** device is created per charger serial when EV chargers are 
 ## Contents
 
 - [Where to find it](#where-to-find-it)
+- [Device views](#device-views)
 - [Controls](#controls)
 - [EV charger scheduler editor controls](#ev-charger-scheduler-editor-controls)
 - [Sensors](#sensors)
@@ -24,6 +25,14 @@ One **IQ EV Charger** device is created per charger serial when EV chargers are 
 Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> your **IQ EV Charger** device.
 
 > **Safe mode:** Safe mode is a charger-side protection or load-management state reported by Enphase through `safe_limit_state`. It is only surfaced for charger configurations where Enphase returns safe-limit state and dynamic current-limit metadata, such as installations with charger-side load management or protection behavior. When safe mode is active during charging, the integration reports the effective charger limit on `Charging Amps` and `Set Amps`, but it does not save that limited value as the desired charging setpoint. Check `safe_limit_active`, `safe_limit_state`, and `min_amp` on `Set Amps` to confirm the state and limit being reported.
+
+## Device views
+
+| View | Screenshot |
+| --- | --- |
+| **Controls** show charging, mode, current-limit, authentication, Storm Guard, and battery-assisted charging controls. | [<img src="images/iq-ev-charger-controls.png" alt="IQ EV Charger controls" width="360">](images/iq-ev-charger-controls.png) |
+| **Sensors** show connector state, charging state, session energy, lifetime energy, and charger status. | [<img src="images/iq-ev-charger-sensors.png" alt="IQ EV Charger sensors" width="360">](images/iq-ev-charger-sensors.png) |
+| **Diagnostic** shows charger health, connectivity, electrical phase, firmware status, and last report time. | [<img src="images/iq-ev-charger-diagnostic.png" alt="IQ EV Charger diagnostic sensors" width="360">](images/iq-ev-charger-diagnostic.png) |
 
 ## Controls
 
