@@ -4,7 +4,6 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 
 ## Contents
 
-- [Troubleshooting and FAQ](Troubleshooting-and-Support#troubleshooting-and-faq)
 - [Authentication and session issues](Troubleshooting-and-Support#authentication-and-session-issues)
 - [Missing entities or controls](Troubleshooting-and-Support#missing-entities-or-controls)
 - [Update frequency and rate limits](Troubleshooting-and-Support#update-frequency-and-rate-limits)
@@ -22,7 +21,7 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 - [Support and issue reporting](Troubleshooting-and-Support#support-and-issue-reporting)
 - [Privacy and rate limits](Troubleshooting-and-Support#privacy-and-rate-limits)
 
-## Troubleshooting and FAQ
+## Troubleshooting
 
 ### Authentication and session issues
 

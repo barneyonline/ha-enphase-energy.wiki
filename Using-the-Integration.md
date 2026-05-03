@@ -34,12 +34,6 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 - [Heat Pump Device](Heat-Pump)
 - [Generator Device](Generator)
 
-| View | Screenshot |
-| --- | --- |
-| Controls | <img src="images/controls-card.png" alt="Controls card" width="420"> |
-| Sensors | <img src="images/sensors-card.png" alt="Sensors card" width="420"> |
-| Diagnostic sensors | <img src="images/diagnostic-card.png" alt="Diagnostic card" width="420"> |
-
 ### Services (actions)
 
 Use these from Developer Tools -> Actions, scripts, automations, or dashboard actions. Prefer selecting the relevant Enphase entity/device as the target; use `site_id` or `config_entry_id` only when an action needs an explicit site and no target is available.

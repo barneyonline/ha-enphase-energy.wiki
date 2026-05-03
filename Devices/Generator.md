@@ -9,6 +9,7 @@ If generator members are exposed by the site inventory, a generator inventory se
 - [Controls](#controls)
 - [Sensors](#sensors)
 - [Diagnostic sensors](#diagnostic-sensors)
+- [Attributes](#attributes)
 - [Notes](#notes)
 - [Related pages](#related-pages)
 
@@ -18,23 +19,31 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 ## Controls
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| None | - | No controls are exposed. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| None | - | No controls are exposed. | - | - |
 
 ## Sensors
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| None | - | No non-diagnostic generator sensor is currently exposed. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| None | - | No non-diagnostic generator sensor is currently exposed. | - | - |
 
 ## Diagnostic sensors
 
-| Entity | Type | Description |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Generator Inventory | `Sensor` | Generator inventory summary showing the active member count plus device, model, and status metadata in attributes. | <code>sensor.<wbr>generator_<wbr>inventory</code> | <code>type_key</code><br><code>type_label</code><br><code>device_count</code><br><code>devices</code><br><code>status_counts</code><br><code>model_summary</code> |
+
+## Attributes
+
+| Attribute(s) | Applies to | Description |
 | --- | --- | --- |
-| `sensor.generator_inventory` | `Sensor` | Generator inventory summary showing the active member count plus device, model, and status metadata in attributes. |
+| `type_key`, `type_label`, `device_count`, `devices`, `status_counts`, `model_summary` | Generator Inventory | Generator inventory bucket details and fleet summary. |
 
 ## Notes
+
+### Availability
 
 - The generator inventory sensor appears only when generator inventory exists for the linked site and the device type is selected.
 

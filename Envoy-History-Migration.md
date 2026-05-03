@@ -27,13 +27,13 @@ The flow is anchored to an Enphase Envoy source entry, but the mapping step can 
 
 | Step | Screenshot |
 | --- | --- |
-| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Enphase Energy** integration entry. | <img src="images/integration-entry.png" alt="Enphase Energy integration entry" width="420"> |
-| 2. Open **Options**, then choose **Migrate Envoy history**. | <img src="images/envoy-migration-options.png" alt="Enphase Energy Options menu with Migrate Envoy history" width="420"> |
-| 3. If more than one Envoy source is available, choose the Enphase Envoy entry to migrate from. | Screenshot pending: `images/envoy-migration-source.png` |
-| 4. Confirm that you have a recent Home Assistant backup. | Screenshot pending: `images/envoy-migration-intro.png` |
-| 5. Review the suggested mappings and keep only sensors that represent the same cumulative energy total. Blank fields are skipped. | Screenshot pending: `images/envoy-migration-mapping.png` |
-| 6. Confirm the selected entity ID reassignment and choose whether to disable archived source sensors after migration. | Screenshot pending: `images/envoy-migration-confirm.png` |
-| 7. After the assistant completes, verify the Energy dashboard and Developer Tools -> Statistics after the next refresh. | <img src="images/site-energy-sensors.png" alt="Site energy sensors" width="420"> |
+| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Enphase Energy** integration entry. | [<img src="images/integration-entry.png" alt="Enphase Energy integration entry" width="420">](images/integration-entry.png) |
+| 2. Open **Options**, then choose **Migrate Envoy history**. | [<img src="images/envoy-migration-options.png" alt="Enphase Energy Options menu with Migrate Envoy history" width="420">](images/envoy-migration-options.png) |
+| 3. If more than one Envoy source is available, choose the Enphase Envoy entry to migrate from. | Screenshot unavailable. |
+| 4. Confirm that you have a recent Home Assistant backup. | [<img src="images/envoy-migration-intro.png" alt="Envoy migration backup confirmation" width="420">](images/envoy-migration-intro.png) |
+| 5. Review the suggested mappings and keep only sensors that represent the same cumulative energy total. Blank fields are skipped. | [<img src="images/envoy-migration-mapping.png" alt="Envoy migration mapping review" width="420">](images/envoy-migration-mapping.png) |
+| 6. Confirm the selected entity ID reassignment and choose whether to disable archived source sensors after migration. | [<img src="images/envoy-migration-confirm.png" alt="Envoy migration final confirmation" width="420">](images/envoy-migration-confirm.png) |
+| 7. After the assistant completes, verify the Energy dashboard and Developer Tools -> Statistics after the next refresh. | [<img src="images/site-energy-sensors.png" alt="Site energy sensors" width="420">](images/site-energy-sensors.png) |
 
 ## How it works
 

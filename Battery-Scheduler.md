@@ -18,9 +18,9 @@ Battery schedule editing is optional and independent from EV charger schedule sy
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | <img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"> |
-| 2. Enable **Battery Scheduler**. | <img src="images/options-bottom.png" alt="Battery Scheduler option" width="420"> |
-| 3. Save and wait for the next refresh. | <img src="images/options-saved-success.png" alt="Options saved successfully" width="420"> |
+| 1. Open integration options for **Enphase Energy**. | [<img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420">](images/options-bottom.png) |
+| 2. Enable **Battery Scheduler**. | [<img src="images/options-bottom.png" alt="Battery Scheduler option" width="420">](images/options-bottom.png) |
+| 3. Save and wait for the next refresh. | [<img src="images/options-saved-success.png" alt="Options saved successfully" width="420">](images/options-saved-success.png) |
 
 ## Use the editor
 
@@ -34,8 +34,8 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **IQ Battery** device and use the shared schedule editor to select, create, edit, save, or delete a battery schedule. | <img src="images/battery-schedule-editor.png" alt="Battery schedule editor" width="420"> |
-| 2. Review the schedule summary sensors for schedule IDs and full schedule details. | <img src="images/battery-schedule-summary-sensors.png" alt="Battery schedule summary sensors" width="420"> |
+| 1. Open the **IQ Battery** device and use the shared schedule editor to select, create, edit, save, or delete a battery schedule. | [<img src="images/battery-schedule-editor.png" alt="Battery schedule editor" width="420">](images/battery-schedule-editor.png) |
+| 2. Review the schedule summary sensors for schedule IDs and full schedule details. | [<img src="images/battery-schedule-summary-sensors.png" alt="Battery schedule summary sensors" width="420">](images/battery-schedule-summary-sensors.png) |
 
 ## Automation actions
 

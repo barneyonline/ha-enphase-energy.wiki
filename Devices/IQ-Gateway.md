@@ -10,6 +10,7 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Tariff entities](#tariff-entities)
 - [Firmware update entity](#firmware-update-entity)
+- [Attributes](#attributes)
 - [Notes](#notes)
 - [Related pages](#related-pages)
 
@@ -21,39 +22,45 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 ## Controls
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `switch.enphase_site_<site_id>_storm_guard` | `Switch` | Enables or disables site-level Storm Guard behavior. |
-| `select.enphase_site_<site_id>_system_profile` | `Select` | Chooses the active Enphase battery profile. Common options are `Self-Consumption`, `Savings`, and `Full Backup`, with site-specific additions when exposed. |
-| `button.enphase_site_<site_id>_cancel_pending_profile_change` | `Button` | Cancels a pending battery profile update. |
-| `button.enphase_site_<site_id>_storm_alert_opt_out` | `Button` | Opts out all currently active storm alerts for the site. |
-| `button.enphase_site_<site_id>_request_grid_toggle_otp` | `Button` | Requests OTP delivery by email or SMS for a later grid mode change. |
-| `number.enphase_site_<site_id>_tariff_import_rate_<rate_key>` | `Number` | Editable import tariff rate value when Enphase returns a writable tariff locator. |
-| `number.enphase_site_<site_id>_tariff_export_rate_<rate_key>` | `Number` | Editable export tariff rate value when Enphase returns a writable tariff locator. |
-| `enphase_ev.request_grid_toggle_otp` | `Service` | Service equivalent of the OTP request button for the selected site. |
-| `enphase_ev.set_grid_mode` | `Service` | Changes site grid mode using OTP validation. Requires `mode` (`on_grid` or `off_grid`) and a 4-digit `otp`. |
-| `enphase_ev.update_tariff` | `Service` | Updates billing-cycle fields, tariff structures, and one or more existing import/export rate values. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Storm Guard | `Switch` | Enables or disables site-level Storm Guard behavior. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>guard</code> | - |
+| System Profile | `Select` | Chooses the active Enphase battery profile. Common options are `Self-Consumption`, `Savings`, and `Full Backup`, with site-specific additions when exposed. | <code>select.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile</code> | - |
+| Cancel Pending Profile Change | `Button` | Cancels a pending battery profile update. | <code>button.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>cancel_<wbr>pending_<wbr>profile_<wbr>change</code> | - |
+| Storm Alert Opt Out | `Button` | Opts out all currently active storm alerts for the site. | <code>button.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert_<wbr>opt_<wbr>out</code> | - |
+| Request Grid Toggle OTP | `Button` | Requests OTP delivery by email or SMS for a later grid mode change. | <code>button.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>request_<wbr>grid_<wbr>toggle_<wbr>otp</code> | - |
+| Tariff Import Rate | `Number` | Editable import tariff rate value when Enphase returns a writable tariff locator. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>tariff_<wbr>import_<wbr>rate_<wbr>&lt;rate_<wbr>key&gt;</code> | <code>rate</code><br><code>formatted_rate</code><br><code>tariff_locator</code><br><code>season_id</code><br><code>period_type</code> |
+| Tariff Export Rate | `Number` | Editable export tariff rate value when Enphase returns a writable tariff locator. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>tariff_<wbr>export_<wbr>rate_<wbr>&lt;rate_<wbr>key&gt;</code> | <code>rate</code><br><code>formatted_rate</code><br><code>tariff_locator</code><br><code>season_id</code><br><code>period_type</code> |
+| Request Grid Toggle OTP | `Service` | Service equivalent of the OTP request button for the selected site. | <code>enphase_<wbr>ev.<wbr>request_<wbr>grid_<wbr>toggle_<wbr>otp</code> | - |
+| Set Grid Mode | `Service` | Changes site grid mode using OTP validation. Requires `mode` (`on_grid` or `off_grid`) and a 4-digit `otp`. | <code>enphase_<wbr>ev.<wbr>set_<wbr>grid_<wbr>mode</code> | - |
+| Update Tariff | `Service` | Updates billing-cycle fields, tariff structures, and one or more existing import/export rate values. | <code>enphase_<wbr>ev.<wbr>update_<wbr>tariff</code> | - |
+
+![IQ Gateway controls](images/iq-gateway-controls.png)
 
 ## Sensors
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `sensor.enphase_site_<site_id>_storm_alert` | `Sensor` | Site storm alert state. `active` means one or more non-opted-out alerts are active; `inactive` means none are active. |
-| `sensor.enphase_site_<site_id>_system_profile_status` | `Sensor` | Effective or pending battery profile state. Shows `Updating...` while a profile write is pending, otherwise the current profile label. |
-| `sensor.enphase_site_<site_id>_grid_mode` | `Sensor` | Effective site grid mode: `on_grid`, `off_grid`, or `unknown` for mixed or unsupported raw states. |
-| `sensor.enphase_site_<site_id>_grid_control_status` | `Sensor` | Grid-toggle readiness state. Common values are `ready`, `blocked`, `pending`, `unknown`, or `unavailable`, with `blocked_reasons` attributes for guard failures. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Storm Alert | `Sensor` | Site storm alert state. `active` means one or more non-opted-out alerts are active; `inactive` means none are active. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert</code> | <code>storm_alert_active</code><br><code>critical_alert_override</code><br><code>storm_alert_count</code><br><code>storm_alerts</code> |
+| System Profile Status | `Sensor` | Effective or pending battery profile state. Shows `Updating...` while a profile write is pending, otherwise the current profile label. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile_<wbr>status</code> | <code>effective_profile</code><br><code>configured_profile</code><br><code>requested_profile</code><br><code>pending</code><br><code>available_profile_keys</code> |
+| Grid Mode | `Sensor` | Effective site grid mode: `on_grid`, `off_grid`, or `unknown` for mixed or unsupported raw states. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>mode</code> | <code>raw_states</code><br><code>grid_control_supported</code><br><code>grid_toggle_allowed</code> |
+| Grid Control Status | `Sensor` | Grid-toggle readiness state. Common values are `ready`, `blocked`, `pending`, `unknown`, or `unavailable`, with `blocked_reasons` attributes for guard failures. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>control_<wbr>status</code> | <code>grid_toggle_pending</code><br><code>blocked_reasons</code><br><code>active_download</code><br><code>grid_outage_check</code> |
+
+![IQ Gateway sensors](images/iq-gateway-sensors.png)
 
 ## Diagnostic sensors
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `sensor.enphase_site_<site_id>_gateway_status` | `Sensor` | Overall gateway fleet connectivity summary: `Online`, `Offline`, `Degraded`, or `Unknown`. |
-| `sensor.enphase_site_<site_id>_gateway_last_reported` | `Timestamp sensor` | Most recent telemetry report time across gateway inventory members. |
-| `sensor.enphase_site_<site_id>_production_meter` | `Sensor` | Production-meter diagnostic status sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. |
-| `sensor.enphase_site_<site_id>_consumption_meter` | `Sensor` | Consumption-meter diagnostic status sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. |
-| `sensor.enphase_site_<site_id>_system_controller` | `Sensor` | System-controller diagnostic summary sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. |
-| `sensor.enphase_site_<site_id>_dry_contacts` | `Sensor` | Optional aggregated dry-contact diagnostics with per-contact metadata in attributes. |
-| `sensor.enphase_site_<site_id>_gateway_iq_energy_router_<member_key>` | `Sensor` | Optional per-member IQ Energy Router diagnostic sensor exposed from compatible HEMS or gateway inventory payloads. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Gateway Status | `Sensor` | Overall gateway fleet connectivity summary: `Online`, `Offline`, `Degraded`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>status</code> | <code>total_devices</code><br><code>connected_devices</code><br><code>status_counts</code><br><code>model_summary</code><br><code>firmware_summary</code> |
+| Gateway Last Reported | `Timestamp sensor` | Most recent telemetry report time across gateway inventory members. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>last_<wbr>reported</code> | <code>latest_reported_device</code><br><code>without_last_report_count</code><br><code>total_devices</code><br><code>status_summary</code> |
+| Production Meter | `Sensor` | Production-meter diagnostic status sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>production_<wbr>meter</code> | <code>meter_name</code><br><code>meter_type</code><br><code>serial_number</code><br><code>connected</code><br><code>meter_attributes</code> |
+| Consumption Meter | `Sensor` | Consumption-meter diagnostic status sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>consumption_<wbr>meter</code> | <code>meter_name</code><br><code>meter_type</code><br><code>serial_number</code><br><code>connected</code><br><code>meter_attributes</code> |
+| System Controller | `Sensor` | System-controller diagnostic summary sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>controller</code> | <code>name</code><br><code>status_text</code><br><code>connected</code><br><code>serial_number</code><br><code>terminal_descriptions</code> |
+| Dry Contacts | `Sensor` | Optional aggregated dry-contact diagnostics with per-contact metadata in attributes. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>dry_<wbr>contacts</code> | <code>members</code><br><code>contacts</code><br><code>unmatched_settings</code><br><code>last_reported_utc</code> |
+| Gateway IQ Energy Router | `Sensor` | Optional per-member IQ Energy Router diagnostic sensor exposed from compatible HEMS or gateway inventory payloads. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>iq_<wbr>energy_<wbr>router_<wbr>&lt;member_<wbr>key&gt;</code> | <code>name</code><br><code>status_text</code><br><code>device_uid</code><br><code>model</code><br><code>last_reported_utc</code> |
+
+![IQ Gateway diagnostics](images/iq-gateway-diagnostics.png)
 
 ## Tariff entities
 
@@ -69,25 +76,50 @@ Tariff entities are exposed on the **IQ Gateway** device when Enphase returns ta
 
 Use `enphase_ev.update_tariff` to update these entities or tariff structures. See [Update tariff action](Using-the-Integration#update-tariff-action).
 
+![IQ Gateway tariff configuration](images/iq-gateway-configuration.png)
+
 ## Firmware update entity
 
 | Entity | Type | Description |
 | --- | --- | --- |
 | `update.enphase_site_<site_id>_gateway_firmware` | `Update entity` | Advisory firmware version status with locale-aware release-note links when catalog metadata is available. |
 
+## Attributes
+
+| Attribute(s) | Applies to | Description |
+| --- | --- | --- |
+| `storm_alert_active`, `critical_alert_override`, `storm_alert_count`, `storm_alerts` | Storm Alert | Active alert state and sanitized alert metadata. |
+| `effective_profile`, `configured_profile`, `requested_profile`, `pending`, `available_profile_keys` | System Profile Status | Current, selected, and pending battery profile state plus available options. |
+| `raw_states`, `grid_control_supported`, `grid_toggle_allowed` | Grid Mode | Raw backend grid states and whether grid toggling is currently possible. |
+| `grid_toggle_pending`, `blocked_reasons`, `active_download`, `grid_outage_check` | Grid Control Status | OTP/grid-control readiness and guardrail details. |
+| `total_devices`, `connected_devices`, `status_counts`, `model_summary`, `firmware_summary` | Gateway Status | Gateway inventory health and fleet summary. |
+| `meter_name`, `meter_type`, `serial_number`, `connected`, `meter_attributes` | Production Meter, Consumption Meter | Meter identity, connectivity, and normalized source payload metadata. |
+| `terminal_descriptions` and terminal values | System Controller | System-controller terminal diagnostics when Enphase exposes them. |
+| `members`, `contacts`, `unmatched_settings`, `last_reported_utc` | Dry Contacts | Aggregated dry-contact members, settings matches, and reporting metadata. |
+| `rate`, `formatted_rate`, `tariff_locator`, `season_id`, `period_type` | Tariff rate entities | Tariff value, display metadata, and the locator used for edits. |
+
 ## Notes
 
+### Controls and access
+
 - `System Profile` availability depends on battery capability, profile options, and confirmed owner or installer write access exposed by Enphase.
-- Site-level Storm Guard control also stays hidden for read-only accounts even if inventory indicates battery support.
-- `sensor.enphase_site_<site_id>_grid_control_status` exposes guard attributes such as `blocked_reasons`, `active_download`, `sunlight_backup_system_check`, and `grid_outage_check`.
+- Site-level Storm Guard control stays hidden for read-only accounts even if inventory indicates battery support.
 - If grid-control capability is stale or unsupported, related entities become unavailable.
-- Dry-contact metadata can also appear in IQ Gateway diagnostic attributes when provided by backend inventory payloads.
+
+### Diagnostics
+
+- `Grid Control Status` exposes guard attributes such as `blocked_reasons`, `active_download`, `sunlight_backup_system_check`, and `grid_outage_check`.
+- Dry-contact metadata can appear in IQ Gateway diagnostic attributes when provided by backend inventory payloads.
 - Retired IQ Energy Router inventory members are skipped and do not create diagnostic entities.
 - System-controller inventory health is exposed through `sensor.enphase_site_<site_id>_system_controller`.
-- Tariff entities attach to the **IQ Gateway** device when gateway inventory is enabled. On site-only entries without a gateway type device, they can attach to the cloud/site device instead.
-- Current export-rate data can use Enphase's dated tariff-rates endpoint when export buyback/NEM rates are not present in the main tariff payload. Unsupported regional dated-rate endpoints back off without marking the main tariff refresh failed.
 - Legacy standalone dry-contact and system-controller documentation is normalized back onto the **IQ Gateway** page for current installs.
-- Firmware update entities are status-only. Home Assistant install requests are rejected with a clear error because Enphase firmware rollout is controlled by Enphase.
+
+### Tariffs and firmware
+
+- Tariff entities attach to the **IQ Gateway** device when gateway inventory is enabled. On site-only entries without a gateway type device, they can attach to the cloud/site device instead.
+- Current export-rate data can use Enphase's dated tariff-rates endpoint when export buyback/NEM rates are not present in the main tariff payload.
+- Unsupported regional dated-rate endpoints back off without marking the main tariff refresh failed.
+- Firmware update entities are status-only. Home Assistant install requests are rejected because Enphase controls firmware rollout.
 
 ## Related pages
 

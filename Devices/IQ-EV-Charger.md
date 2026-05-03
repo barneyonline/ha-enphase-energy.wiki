@@ -11,6 +11,7 @@ One **IQ EV Charger** device is created per charger serial when EV chargers are 
 - [Connector status reference](#connector-status-reference)
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Firmware update entity](#firmware-update-entity)
+- [Attributes](#attributes)
 - [Notes](#notes)
 - [Runtime behavior](#runtime-behavior)
 - [Storm Guard and green charging](#storm-guard-and-green-charging)
@@ -22,49 +23,49 @@ One **IQ EV Charger** device is created per charger serial when EV chargers are 
 
 Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> your **IQ EV Charger** device.
 
-> **Safe-limit behavior:** An `8 A` value alone does not prove safe mode. Check the `Set Amps` attributes `safe_limit_active` and `safe_limit_state`.
+> **Safe mode:** Safe mode is a charger-side protection or load-management state reported by Enphase through `safe_limit_state`. It is only surfaced for charger configurations where Enphase returns safe-limit state and dynamic current-limit metadata, such as installations with charger-side load management or protection behavior. When safe mode is active during charging, the integration reports the effective charger limit on `Charging Amps` and `Set Amps`, but it does not save that limited value as the desired charging setpoint. Check `safe_limit_active`, `safe_limit_state`, and `min_amp` on `Set Amps` to confirm the state and limit being reported.
 
 ## Controls
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `switch.<charger_name>_charging` | `Switch` | Main start/stop control for charging sessions. `on` requests charging; `off` stops charging. |
-| `button.<charger_name>_start_charging` | `Button` | Explicit start action using the current mode and configured amps. |
-| `button.<charger_name>_stop_charging` | `Button` | Explicit stop action for the active session. |
-| `select.<charger_name>_charge_mode` | `Select` | Chooses charger behavior. Options include `Manual`, `Scheduled`, and a solar-led third mode shown as `Green` or `Smart` depending on site context. |
-| `number.<charger_name>_charging_amps` | `Number` | Requested charge-current setpoint. Uses dynamic charger limits with `1A` steps. |
-| `switch.<charger_name>_storm_guard_evse_charge` | `Switch` | Enables or disables the charger-side Storm Guard EV full-charge preference. |
-| `switch.<charger_name>_use_battery_for_ev_charging` | `Switch` | Allows Green mode to supplement solar charging with battery power when supported. |
-| `switch.<charger_name>_auth_via_app` | `Switch` | Requires Enphase app authentication before charging when the charger and auth-settings endpoint support it. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Charging | `Switch` | Main start/stop control for charging sessions. `on` requests charging; `off` stops charging. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging</code> | - |
+| Start Charging | `Button` | Explicit start action using the current mode and configured amps. | <code>button.<wbr>&lt;charger_<wbr>name&gt;_<wbr>start_<wbr>charging</code> | - |
+| Stop Charging | `Button` | Explicit stop action for the active session. | <code>button.<wbr>&lt;charger_<wbr>name&gt;_<wbr>stop_<wbr>charging</code> | - |
+| Charge Mode | `Select` | Chooses charger behavior. Options include `Manual`, `Scheduled`, and a solar-led third mode shown as `Green` or `Smart` depending on site context. | <code>select.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | - |
+| Charging Amps | `Number` | Requested charge-current setpoint. Uses dynamic charger limits with `1A` steps. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging_<wbr>amps</code> | - |
+| Storm Guard EVSE Charge | `Switch` | Enables or disables the charger-side Storm Guard EV full-charge preference. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard_<wbr>evse_<wbr>charge</code> | - |
+| Use Battery for EV Charging | `Switch` | Allows Green mode to supplement solar charging with battery power when supported. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>use_<wbr>battery_<wbr>for_<wbr>ev_<wbr>charging</code> | - |
+| Auth Via App | `Switch` | Requires Enphase app authentication before charging when the charger and auth-settings endpoint support it. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>auth_<wbr>via_<wbr>app</code> | - |
 
 ## EV charger scheduler editor controls
 
 These entities appear when **EV Charger Scheduler** is enabled and Enphase exposes editable charger schedules.
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `select.<charger_name>_schedule` | `Select` | Picks an existing Enphase `CUSTOM` schedule slot or switches the editor into `Create new schedule` mode. |
-| `time.<charger_name>_schedule_start_time` | `Time` | Start boundary for the selected or new slot in local `HH:MM` time. |
-| `time.<charger_name>_schedule_end_time` | `Time` | End boundary for the selected or new slot in local `HH:MM` time. |
-| `switch.<charger_name>_schedule_monday` through `switch.<charger_name>_schedule_sunday` | `Switch` | Weekday flags for the selected or new slot. Turn a day on to include it. |
-| `button.<charger_name>_schedule_refresh` | `Button` | Reloads charger schedule slots from Enphase after app or cloud changes. |
-| `button.<charger_name>_schedule_save` | `Button` | Creates or updates the currently selected `CUSTOM` slot. |
-| `button.<charger_name>_schedule_delete` | `Button` | Removes the selected slot and is unavailable in create mode. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Schedule | `Select` | Picks an existing Enphase `CUSTOM` schedule slot or switches the editor into `Create new schedule` mode. | <code>select.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule</code> | - |
+| Schedule Start Time | `Time` | Start boundary for the selected or new slot in local `HH:MM` time. | <code>time.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>start_<wbr>time</code> | - |
+| Schedule End Time | `Time` | End boundary for the selected or new slot in local `HH:MM` time. | <code>time.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>end_<wbr>time</code> | - |
+| Schedule Weekdays | `Switch` | Weekday flags for the selected or new slot. Turn a day on to include it. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>monday</code> through <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>sunday</code> | - |
+| Schedule Refresh | `Button` | Reloads charger schedule slots from Enphase after app or cloud changes. | <code>button.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>refresh</code> | - |
+| Schedule Save | `Button` | Creates or updates the currently selected `CUSTOM` slot. | <code>button.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>save</code> | - |
+| Schedule Delete | `Button` | Removes the selected slot and is unavailable in create mode. | <code>button.<wbr>&lt;charger_<wbr>name&gt;_<wbr>schedule_<wbr>delete</code> | - |
 
 ## Sensors
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `binary_sensor.<charger_name>_plugged_in` | `Binary sensor` | Vehicle connection state. `on` means the connector is plugged into the EV. |
-| `binary_sensor.<charger_name>_charging` | `Binary sensor` | Active charging state. `on` means the charger is delivering power. |
-| `sensor.<charger_name>_connector_status` | `Sensor` | Raw connector or session status for automation and diagnostics. Common values include `AVAILABLE`, `CHARGING`, `FINISHING`, `SUSPENDED`, `FAULTED`, and connected or unplugged variants. |
-| `sensor.<charger_name>_charge_mode` | `Sensor` | Effective charger mode reported by cloud payloads and cached mode logic. Common values include `MANUAL_CHARGING`, `SCHEDULED_CHARGING`, `GREEN_CHARGING`, `SMART_CHARGING`, `IMMEDIATE`, and `IDLE`. |
-| `sensor.<charger_name>_set_amps` | `Sensor` | Current effective amps setpoint, including charger constraints and safe-limit handling. |
-| `sensor.<charger_name>_power` | `Sensor` | Estimated active charging power in watts derived from lifetime-energy deltas. |
-| `sensor.<charger_name>_last_session` | `Sensor` | Last completed session or active realtime session energy summary, with detailed attributes. |
-| `sensor.<charger_name>_lifetime_energy` | `Sensor` | Monotonic lifetime charging energy total in `kWh`. |
-| `sensor.<charger_name>_storm_guard` | `Sensor` | Charger-side Storm Guard state. Shows `Updating` while a write is pending, otherwise `Enabled` or `Disabled`. |
-| `sensor.<charger_name>_charger_authentication` | `Sensor` | Whether app or RFID authentication is required for sessions. Usually `enabled`, `disabled`, `unknown`, or `unavailable`. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Plugged In | `Binary sensor` | Vehicle connection state. `on` means the connector is plugged into the EV. | <code>binary_<wbr>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>plugged_<wbr>in</code> | - |
+| Charging | `Binary sensor` | Active charging state. `on` means the charger is delivering power. | <code>binary_<wbr>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging</code> | - |
+| Connector Status | `Sensor` | Raw connector or session status for automation and diagnostics. Common values include `AVAILABLE`, `CHARGING`, `FINISHING`, `SUSPENDED`, `FAULTED`, and connected or unplugged variants. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>connector_<wbr>status</code> | <code>status_reason</code><br><code>connector_status_info</code> |
+| Charge Mode | `Sensor` | Effective charger mode reported by cloud payloads and cached mode logic. Common values include `MANUAL_CHARGING`, `SCHEDULED_CHARGING`, `GREEN_CHARGING`, `SMART_CHARGING`, `IMMEDIATE`, and `IDLE`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | <code>preferred_mode</code><br><code>effective_mode</code><br><code>schedule_status</code><br><code>schedule_days</code><br><code>green_battery_enabled</code> |
+| Set Amps | `Sensor` | Current effective amps setpoint, including charger constraints and safe-limit handling. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>set_<wbr>amps</code> | <code>min_amp</code><br><code>max_amp</code><br><code>safe_limit_state</code><br><code>safe_limit_active</code><br><code>default_charge_level</code> |
+| Power | `Sensor` | Estimated active charging power in watts derived from lifetime-energy deltas. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_lifetime_kwh</code><br><code>last_window_seconds</code><br><code>method</code><br><code>max_throughput_w</code> |
+| Last Session | `Sensor` | Last completed session or active realtime session energy summary, with detailed attributes. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>session</code> | <code>plugged_in_at</code><br><code>plugged_out_at</code><br><code>energy_consumed_kwh</code><br><code>session_cost</code><br><code>session_duration_min</code> |
+| Lifetime Energy | `Sensor` | Monotonic lifetime charging energy total in `kWh`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>lifetime_<wbr>energy</code> | <code>sampled_at_utc</code><br><code>last_reset_value</code><br><code>last_reset_at</code> |
+| Storm Guard | `Sensor` | Charger-side Storm Guard state. Shows `Updating` while a write is pending, otherwise `Enabled` or `Disabled`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard</code> | - |
+| Charger Authentication | `Sensor` | Whether app or RFID authentication is required for sessions. Usually `enabled`, `disabled`, `unknown`, or `unavailable`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charger_<wbr>authentication</code> | <code>app_auth_enabled</code><br><code>rfid_auth_enabled</code><br><code>app_auth_supported</code><br><code>plug_and_charge_supported</code> |
 
 ## Connector status reference
 
@@ -84,29 +85,53 @@ Other backend pass-through values can appear on some firmware versions.
 
 ## Diagnostic sensors
 
-| Entity | Type | Description |
-| --- | --- | --- |
-| `binary_sensor.<charger_name>_connectivity` | `Binary sensor` | Charger reachability state. `on` means connected or reachable. |
-| `sensor.<charger_name>_electrical_phase` | `Sensor` | Charger phase mode, usually `Single Phase` or `Three Phase`, with DLB and phase-switch attributes when available. |
-| `sensor.<charger_name>_last_reported` | `Timestamp sensor` | Last telemetry report time, with extra charger-config and preserved gateway-connectivity metadata when available. |
-| `sensor.<charger_name>_charger_status` | `Sensor` | Normalized charger status text such as `Normal`, `Faulted`, `Suspended`, or `Offline`. |
-| `sensor.ev_chargers_inventory` | `Sensor` | Inventory summary showing the active EV charger count plus member, model, and status metadata. |
+| Name | Type | Description | Entity | Attributes |
+| --- | --- | --- | --- | --- |
+| Connectivity | `Binary sensor` | Charger reachability state. `on` means connected or reachable. | <code>binary_<wbr>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>connectivity</code> | <code>connection</code><br><code>ip_address</code> |
+| Electrical Phase | `Sensor` | Charger phase mode, usually `Single Phase` or `Three Phase`, with DLB and phase-switch attributes when available. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>electrical_<wbr>phase</code> | <code>phase_mode_raw</code><br><code>phase_switch_config</code><br><code>dlb_enabled</code><br><code>dlb_active</code> |
+| Last Reported | `Timestamp sensor` | Last telemetry report time, with extra charger-config and preserved gateway-connectivity metadata when available. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>reported</code> | <code>reporting_interval</code><br><code>connection</code><br><code>ip_address</code><br><code>firmware_version</code><br><code>gateway_connectivity_details</code> |
+| Charger Status | `Sensor` | Normalized charger status text such as `Normal`, `Faulted`, `Suspended`, or `Offline`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charger_<wbr>status</code> | <code>offline_since</code><br><code>commissioned</code><br><code>charger_problem</code> |
+| EV Chargers Inventory | `Sensor` | Inventory summary showing the active EV charger count plus member, model, and status metadata. | <code>sensor.<wbr>ev_<wbr>chargers_<wbr>inventory</code> | <code>type_key</code><br><code>device_count</code><br><code>devices</code><br><code>status_counts</code><br><code>model_summary</code> |
 
 ## Firmware update entity
 
 - `update.<charger_name>_firmware`: `Update entity`. Advisory firmware version status with region-specific release-note links when Enphase firmware metadata and charger rollout flags are available.
 
+## Attributes
+
+| Attribute(s) | Applies to | Description |
+| --- | --- | --- |
+| `status_reason`, `connector_status_info` | Connector Status | Backend reason or detail text for the connector state. |
+| `preferred_mode`, `effective_mode`, `schedule_status`, `schedule_days`, `green_battery_enabled` | Charge Mode | Mode selection, active schedule context, and Green/Smart battery support. |
+| `min_amp`, `max_amp`, `safe_limit_state`, `safe_limit_active`, `default_charge_level` | Set Amps | Charger current limits and safe-limit state. |
+| `sampled_at_utc`, `last_lifetime_kwh`, `last_window_seconds`, `method`, `max_throughput_w` | Power | Lifetime-energy delta and throughput context used to estimate live power. |
+| `plugged_in_at`, `plugged_out_at`, `energy_consumed_kwh`, `session_cost`, `session_duration_min` | Last Session | Session timing, energy, cost, and duration metadata. |
+| `sampled_at_utc`, `last_reset_value`, `last_reset_at` | Lifetime Energy | Lifetime-energy sample and reset detection metadata. |
+| `connection`, `ip_address` | Connectivity | Charger network connection metadata. |
+| `phase_mode_raw`, `phase_switch_config`, `dlb_enabled`, `dlb_active` | Electrical Phase | Phase mode and dynamic load balancing details. |
+| `reporting_interval`, `firmware_version`, `gateway_connectivity_details` | Last Reported | Charger firmware, reporting, and preserved gateway connectivity metadata. |
+| `app_auth_enabled`, `rfid_auth_enabled`, `app_auth_supported`, `plug_and_charge_supported` | Charger Authentication | Authentication feature flags reported by Enphase. |
+
 ## Notes
+
+### Scheduler
 
 - Scheduler editor entities appear only when scheduler support is enabled and the Enphase schedule APIs are available.
 - The charger schedule editor works on Enphase `CUSTOM` slots only; `OFF_PEAK` slots are skipped.
 - The current editor does not expose a dedicated schedule-limit entity. Existing slot amp limits are preserved, and create mode seeds new slots from the charger's current/default charging amps.
+
+### Cloud refresh and diagnostics
+
 - Start/stop controls can return quickly while cloud state catches up; the integration runs fast refresh after toggles.
 - Charger energy refreshes request Enphase daily-energy data for the active site-local day explicitly, which restores updates on sites that reject daily timeseries requests without `start_date`.
 - Charger diagnostic attributes retain charger-config metadata, including phase-switch configuration, default charge level, and preserved gateway connectivity details, when Enphase exposes them.
-- Charger auth/config handling is more resilient to partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites instead of dropping out during transient backend differences.
-- Firmware update entities are status-only. Home Assistant install requests are rejected with a clear error because Enphase firmware rollout is controlled by Enphase.
-- If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised (for example `scheduler_unavailable`, `session_history_unavailable`, `auth_settings_unavailable`); see [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
+- Charger auth/config handling tolerates partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites.
+
+### Firmware and degraded services
+
+- Firmware update entities are status-only. Home Assistant install requests are rejected because Enphase controls firmware rollout.
+- If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised, for example `scheduler_unavailable`, `session_history_unavailable`, or `auth_settings_unavailable`.
+- See [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
 
 ## Runtime behavior
 
@@ -114,8 +139,8 @@ Other backend pass-through values can appear on some firmware versions.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
 - `Charge Mode` can surface `Green` or `Smart` as the third selectable mode depending on the site's current Enphase charging context.
 - Effective `Charge Mode` also considers Enphase charger status `mode` values, so manual override/status states do not get misreported as green charging when the preference payload lags behind.
-- Safe-limit mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`).
-- In safe-limit mode, `Charging Amps` / `Set Amps` report the charger-specific safe-limit current instead of assuming a fixed `8 A` value.
+- Safe mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`, and `min_amp`).
+- When safe mode is active and the charger is charging, `Charging Amps` and `Set Amps` report the charger-side limited current instead of the normal requested setpoint.
 - Start and stop actions require the EV to be plugged in.
 - Start failures trigger fast refresh so dashboard and switch state reverts quickly.
 - `enphase_ev.trigger_message` only accepts supported OCPP message names. Advanced diagnostic, firmware, or boot trigger messages require `confirm_advanced: true`.
@@ -151,9 +176,9 @@ Enable charger schedule editing from integration options:
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | <img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"> |
-| 2. Enable **EV Charger Scheduler**. | <img src="images/options-scheduler-enabled.png" alt="EV Charger Scheduler enabled" width="420"> |
-| 3. Save and wait for sync. | <img src="images/options-saved-success.png" alt="Options saved successfully" width="420"> |
+| 1. Open integration options for **Enphase Energy**. | [<img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420">](images/options-bottom.png) |
+| 2. Enable **EV Charger Scheduler**. | [<img src="images/options-scheduler-enabled.png" alt="EV Charger Scheduler enabled" width="420">](images/options-scheduler-enabled.png) |
+| 3. Save and wait for sync. | [<img src="images/options-saved-success.png" alt="Options saved successfully" width="420">](images/options-saved-success.png) |
 
 When enabled, each supported **IQ EV Charger** device gets an on-device schedule editor. The current surface is:
 
@@ -169,7 +194,7 @@ The schedule selector lists existing Enphase `CUSTOM` slots using labels like `0
 
 | Step | Screenshot |
 | --- | --- |
-| 1. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save. | <img src="images/evse-schedule-editor.png" alt="EV charger schedule editor" width="420"> |
+| 1. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save. | [<img src="images/evse-schedule-editor.png" alt="EV charger schedule editor" width="420">](images/evse-schedule-editor.png) |
 
 ### Editing notes
 
@@ -189,4 +214,4 @@ The schedule selector lists existing Enphase `CUSTOM` slots using labels like `0
 
 - [Using the Integration](Using-the-Integration#services-actions)
 - [Automation Examples](Automation-Examples)
-- [Troubleshooting and Support](Troubleshooting-and-Support#charging-at-8a-safe-mode)
+- [Troubleshooting and Support](Troubleshooting-and-Support)
