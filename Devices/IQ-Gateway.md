@@ -59,17 +59,21 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 Tariff entities are exposed on the **IQ Gateway** device when Enphase returns tariff or billing data for the site.
 
-- `sensor.enphase_site_<site_id>_tariff_billing_cycle`: `Sensor`. Billing-cycle metadata, including billing frequency, interval, and next billing date attributes when available.
-- `sensor.enphase_site_<site_id>_tariff_current_import_rate`: `Sensor`. Current import tariff rate selected from the active import tariff schedule.
-- `sensor.enphase_site_<site_id>_tariff_current_export_rate`: `Sensor`. Current export tariff rate selected from the active export tariff schedule.
-- `number.enphase_site_<site_id>_tariff_import_rate_<rate_key>`: `Number`. Editable import tariff rate value for a specific tariff period or tier.
-- `number.enphase_site_<site_id>_tariff_export_rate_<rate_key>`: `Number`. Editable export tariff rate value for a specific tariff period or tier.
+| Entity | Type | Description |
+| --- | --- | --- |
+| `sensor.enphase_site_<site_id>_tariff_billing_cycle` | `Sensor` | Billing-cycle metadata, including billing frequency, interval, and next billing date attributes when available. |
+| `sensor.enphase_site_<site_id>_tariff_current_import_rate` | `Sensor` | Current import tariff rate selected from the active import tariff schedule. |
+| `sensor.enphase_site_<site_id>_tariff_current_export_rate` | `Sensor` | Current export tariff rate selected from the active export tariff schedule. |
+| `number.enphase_site_<site_id>_tariff_import_rate_<rate_key>` | `Number` | Editable import tariff rate value for a specific tariff period or tier. |
+| `number.enphase_site_<site_id>_tariff_export_rate_<rate_key>` | `Number` | Editable export tariff rate value for a specific tariff period or tier. |
 
 Use `enphase_ev.update_tariff` to update these entities or tariff structures. See [Update tariff action](Using-the-Integration#update-tariff-action).
 
 ## Firmware update entity
 
-- `update.enphase_site_<site_id>_gateway_firmware`: `Update entity`. Advisory firmware version status with locale-aware release-note links when catalog metadata is available.
+| Entity | Type | Description |
+| --- | --- | --- |
+| `update.enphase_site_<site_id>_gateway_firmware` | `Update entity` | Advisory firmware version status with locale-aware release-note links when catalog metadata is available. |
 
 ## Notes
 
