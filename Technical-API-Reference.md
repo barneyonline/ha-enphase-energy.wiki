@@ -1,5 +1,3 @@
-# Technical API Reference
-
 This page mirrors the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 

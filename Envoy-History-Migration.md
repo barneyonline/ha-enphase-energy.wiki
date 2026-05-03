@@ -1,5 +1,3 @@
-# Envoy History Migration
-
 The integration includes an optional **Migrate Envoy history** assistant in the Options flow.
 
 Use it when you want Enphase Energy site totals to reuse existing Energy dashboard `entity_id` values so long-term Home Assistant statistics continue under this integration.
@@ -12,6 +10,18 @@ The flow is anchored to an Enphase Envoy source entry, but the mapping step can 
 - Confirm the Enphase Energy integration is already set up and its site energy sensors are available.
 - Keep the old Enphase Envoy entities in the entity registry.
 - If the Envoy integration is already unloaded, the assistant can still discover compatible Envoy sensors from existing recorder statistics.
+
+## Run the migration assistant
+
+| Step | Screenshot |
+| --- | --- |
+| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Enphase Energy** integration entry. | <img src="images/integration-entry.png" alt="Enphase Energy integration entry" width="420"> |
+| 2. Open **Options**, then choose **Migrate Envoy history**. | <img src="images/envoy-migration-options.png" alt="Enphase Energy Options menu with Migrate Envoy history" width="420"> |
+| 3. If more than one Envoy source is available, choose the Enphase Envoy entry to migrate from. | Screenshot pending: `images/envoy-migration-source.png` |
+| 4. Confirm that you have a recent Home Assistant backup. | Screenshot pending: `images/envoy-migration-intro.png` |
+| 5. Review the suggested mappings and keep only sensors that represent the same cumulative energy total. Blank fields are skipped. | Screenshot pending: `images/envoy-migration-mapping.png` |
+| 6. Confirm the selected entity ID reassignment and choose whether to disable archived source sensors after migration. | Screenshot pending: `images/envoy-migration-confirm.png` |
+| 7. After the assistant completes, verify the Energy dashboard and Developer Tools -> Statistics after the next refresh. | <img src="images/site-energy-sensors.png" alt="Site energy sensors" width="420"> |
 
 ## How it works
 
@@ -49,5 +59,4 @@ Restoring the Home Assistant backup taken before migration is the safest rollbac
 ## Related pages
 
 - [Using the Integration](Using-the-Integration#energy-dashboard)
-- [Device Model and Migration](Device-Model-and-Migration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)

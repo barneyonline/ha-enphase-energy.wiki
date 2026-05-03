@@ -1,5 +1,3 @@
-# Technical Research Notes
-
 Exploratory reverse-engineering notes and local-access observations.
 For stable cloud endpoint behavior, see [Technical API Reference](Technical-API-Reference).
 

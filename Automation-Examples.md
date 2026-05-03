@@ -1,6 +1,27 @@
-# Automation Examples
-
 Use the UI to select the target device or entity. Replace placeholders like `<device_id>` and example entity IDs with your own.
+
+## Contents
+
+- [Service call snippets](Automation-Examples#service-call-snippets)
+- [Start charging (stored amps)](Automation-Examples#start-charging-stored-amps)
+- [Start charging (explicit amps)](Automation-Examples#start-charging-explicit-amps)
+- [Stop charging](Automation-Examples#stop-charging)
+- [Trigger an OCPP message](Automation-Examples#trigger-an-ocpp-message)
+- [Start live stream](Automation-Examples#start-live-stream-short-burst-of-fast-updates)
+- [Automation recipes](Automation-Examples#automation-recipes)
+- [Simple time-based automation](Automation-Examples#simple-time-based-automation-start-at-2300)
+- [Start charging when price is extremely low and the EV is plugged in](Automation-Examples#start-charging-when-price-is-extremely-low-and-the-ev-is-plugged-in)
+- [Start charging when solar surplus exceeds a threshold](Automation-Examples#start-charging-when-solar-surplus-exceeds-a-threshold)
+- [Stop charging when price becomes high](Automation-Examples#stop-charging-when-price-becomes-high)
+- [Start charging when plugged in during off-peak window](Automation-Examples#start-charging-when-plugged-in-during-off-peak-window)
+- [Stop charging after a target energy amount](Automation-Examples#stop-charging-after-a-target-energy-amount-session-kwh)
+- [Stop charging after a fixed duration](Automation-Examples#stop-charging-after-a-fixed-duration)
+- [Switch to Green charge mode on solar surplus](Automation-Examples#switch-to-green-charge-mode-on-solar-surplus)
+- [Switch back to Scheduled charge mode when surplus ends](Automation-Examples#switch-back-to-scheduled-charge-mode-when-surplus-ends)
+- [Load shedding: stop charging on high home load](Automation-Examples#load-shedding-stop-charging-on-high-home-load)
+- [Load shedding: resume charging when load recovers](Automation-Examples#load-shedding-resume-charging-when-load-recovers)
+- [Energy dashboard trigger: daily grid import cap](Automation-Examples#energy-dashboard-trigger-daily-grid-import-cap)
+- [Energy dashboard trigger: daily solar production threshold](Automation-Examples#energy-dashboard-trigger-daily-solar-production-threshold)
 
 ## Service call snippets
 

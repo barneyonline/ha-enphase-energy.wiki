@@ -1,0 +1,47 @@
+Battery schedule editing is optional and independent from EV charger schedule sync.
+
+## Enable scheduler
+
+| Step | Screenshot |
+| --- | --- |
+| 1. Open integration options for **Enphase Energy**. | <img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"> |
+| 2. Enable **Battery Scheduler**. | <img src="images/options-bottom.png" alt="Battery Scheduler option" width="420"> |
+| 3. Save and wait for the next refresh. | <img src="images/options-saved-success.png" alt="Options saved successfully" width="420"> |
+
+## Use the editor
+
+When enabled on supported battery sites, the **IQ Battery** device exposes:
+
+- `Battery Schedule Summary` plus `Battery CFG Schedules`, `Battery DTG Schedules`, and `Battery RBD Schedules` diagnostic sensors with schedule IDs and full schedule objects in attributes.
+- A shared editor surface using `Battery Schedule`, `Battery Schedule Type`, `Battery Schedule Start Time`, `Battery Schedule End Time`, `Battery Schedule Limit`, weekday switches, and `Battery Schedule Save` / `Battery Schedule Delete`.
+- `Battery Schedule Refresh` for an immediate battery schedule refresh.
+
+The shared editor uses a single form with a `New schedule` option instead of separate create/edit entity sets.
+
+| Step | Screenshot |
+| --- | --- |
+| 1. Open the **IQ Battery** device and use the shared schedule editor to select, create, edit, save, or delete a battery schedule. | <img src="images/battery-schedule-editor.png" alt="Battery schedule editor" width="420"> |
+| 2. Review the schedule summary sensors for schedule IDs and full schedule details. | <img src="images/battery-schedule-summary-sensors.png" alt="Battery schedule summary sensors" width="420"> |
+
+## Automation actions
+
+| Action | Use it for |
+| --- | --- |
+| `enphase_ev.force_refresh` | Refresh battery schedule data from Enphase immediately. Optional fields: `site_id`, `config_entry_id`. |
+| `enphase_ev.add_schedule` | Create a battery schedule for `cfg`, `dtg`, or `rbd`. Requires `schedule_type`, `start_time`, `end_time`, `limit`, and `days`. |
+| `enphase_ev.update_schedule` | Update a battery schedule by ID. Requires `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, and `confirm`. |
+| `enphase_ev.delete_schedule` | Delete one or more battery schedules. Requires `confirm` plus `schedule_id` or `schedule_ids`. |
+| `enphase_ev.validate_schedule` | Check whether schedule editing is available for a battery schedule family. Requires `schedule_type`. |
+
+## Notes
+
+- `schedule_type` values are `cfg`, `dtg`, and `rbd`.
+- `days` uses weekday numbers with Monday=`1` through Sunday=`7`.
+- These actions require the same confirmed owner/installer battery write access as other battery write helpers.
+- `Battery Schedule Refresh` and `enphase_ev.force_refresh` refresh battery schedule data only; they do not modify schedules.
+
+## Related pages
+
+- [IQ Battery Device](IQ-Battery)
+- [Charge From Grid Schedule](Charge-From-Grid-Schedule)
+- [Battery Controls Overview](Battery-Controls-Overview)

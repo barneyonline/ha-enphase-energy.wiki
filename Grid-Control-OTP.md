@@ -1,0 +1,61 @@
+Grid control uses a strict two-step flow: request an OTP, then run a script with `mode` + `otp`.
+
+For full entity state definitions and guard meanings, see [IQ Gateway Device](IQ-Gateway).
+
+## Setup
+
+| Step | Screenshot |
+| --- | --- |
+| 1. Add the **Request Grid Toggle OTP** button entity to a dashboard. | <img src="images/request-grid-toggle-otp-button.png" alt="Request Grid Toggle OTP button" width="420"> |
+| 2. Import blueprint `blueprints/script/enphase_ev/grid_mode_otp.yaml`, create one script from that blueprint, then add a dashboard button that opens `more-info` for the script entity. | <img src="images/grid-mode-otp-script-dialog.png" alt="Grid mode OTP script run dialog" width="420"> |
+
+## Runtime flow
+
+| Step | Screenshot |
+| --- | --- |
+| 1. Check `Grid Control Status` before requesting an OTP. | <img src="images/grid-control-status-sensor.png" alt="Grid Control Status sensor attributes" width="420"> |
+| 2. Tap **Request OTP**, then receive OTP by email/SMS. | <img src="images/request-grid-toggle-otp-button.png" alt="Request Grid Toggle OTP button" width="420"> |
+| 3. Tap the script button, choose `on_grid` or `off_grid`, enter OTP, then tap **Run**. | <img src="images/grid-mode-otp-script-dialog.png" alt="Grid mode OTP script run dialog" width="420"> |
+
+Replace example entity IDs below with your actual Home Assistant entity IDs.
+
+## Example cards
+
+Request OTP button:
+
+```yaml
+type: button
+entity: button.<your_request_otp_entity>
+name: Request OTP
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.<your_request_otp_entity>
+```
+
+Grid mode script launcher:
+
+```yaml
+type: button
+entity: script.<your_grid_mode_script>
+name: Grid Control
+tap_action:
+  action: more-info
+```
+
+Example action call:
+
+```yaml
+service: enphase_ev.set_grid_mode
+data:
+  mode: off_grid
+  otp: "1234"
+```
+
+Blocked toggles usually map to `blocked_reasons` attributes like `active_download`, `grid_outage_check`, or `sunlight_backup_system_check`.
+
+## Related pages
+
+- [IQ Gateway Device](IQ-Gateway)
+- [Battery Controls Overview](Battery-Controls-Overview)

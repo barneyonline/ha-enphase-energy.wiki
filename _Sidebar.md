@@ -11,16 +11,26 @@
 
 ## Features and devices
 
-- [Devices](Devices)
-- [Battery and Grid Controls](Battery-and-Grid-Controls)
+- [Enphase Cloud Device](Enphase-Cloud)
+- [IQ Gateway Device](IQ-Gateway)
+- [IQ Battery Device](IQ-Battery)
+- [AC Battery Device](AC-Battery)
+- [IQ EV Charger Device](IQ-EV-Charger)
 - [IQ Microinverters Device](IQ-Microinverters)
+- [Heat Pump Device](Heat-Pump)
+- [Generator Device](Generator)
+- [Battery and Grid Controls](Battery-and-Grid-Controls)
+- [Battery Controls Overview](Battery-Controls-Overview)
+- [Battery Backup History](Battery-Backup-History)
+- [Battery Scheduler](Battery-Scheduler)
+- [Charge From Grid Schedule](Charge-From-Grid-Schedule)
+- [Grid Control OTP Workflow](Grid-Control-OTP)
 - [Automation Examples](Automation-Examples)
 
-Detailed device pages are linked from [Devices](Devices).
+## Technical and development
 
-## Technical
-
-- [Device Model and Migration](Device-Model-and-Migration)
-- [Envoy History Migration](Envoy-History-Migration)
-- [Technical Reference](Technical-Reference)
+- [Architecture](Architecture)
+- [Technical API Reference](Technical-API-Reference)
+- [Glossary](Glossary)
+- [Technical Research Notes](Technical-Research-Notes)
 - [Development and References](Development-and-References)

@@ -1,18 +1,15 @@
-# Using the Integration
-
 ## Common tasks
 
 - [Entities and services reference](Using-the-Integration#entities-and-services)
 - [Battery and grid controls](Battery-and-Grid-Controls)
-- [Device model and migration](Device-Model-and-Migration)
+- [Battery scheduler](Battery-Scheduler)
+- [Charge from grid schedule](Charge-From-Grid-Schedule)
+- [Grid control OTP workflow](Grid-Control-OTP)
 - [Envoy history migration](Envoy-History-Migration)
 - [Inventory and microinverters](IQ-Microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
-- [EV charger usage](Using-the-Integration#ev-charger-usage)
+- [IQ EV Charger](IQ-EV-Charger)
 - [Update tariff action](Using-the-Integration#update-tariff-action)
-- [Battery scheduler](Using-the-Integration#battery-scheduler)
-- [Degraded services and repair issues](Troubleshooting-and-Support#degraded-enphase-subservices)
-- [Automation examples](Automation-Examples)
 
 ## Entities and services
 
@@ -27,130 +24,43 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 - [Heat Pump Device](Heat-Pump)
 - [Generator Device](Generator)
 
+| View | Screenshot |
+| --- | --- |
+| Controls | <img src="images/controls-card.png" alt="Controls card" width="420"> |
+| Sensors | <img src="images/sensors-card.png" alt="Sensors card" width="420"> |
+| Diagnostic sensors | <img src="images/diagnostic-card.png" alt="Diagnostic card" width="420"> |
+
 ### Services (actions)
 
-- `enphase_ev.start_charging`: Starts charging on selected charger entity or device targets. Optional advanced fields: `charging_level`, `connector_id`.
-- `enphase_ev.stop_charging`: Stops charging on selected charger entity or device targets. No extra fields.
-- `enphase_ev.trigger_message`: Triggers an OCPP message on selected chargers. Requires `requested_message`; advanced diagnostic/firmware/boot messages also require `confirm_advanced: true`. `site_id` is optional.
-- `enphase_ev.clear_reauth_issue`: Clears auth-related repair issues after recovery, including `reauth_required` and `auth_blocked`. Optional field: `site_id`.
-- `enphase_ev.try_reauth_now`: Uses stored credentials to attempt Enphase reauthentication immediately for a selected site or device. Useful after clearing active Enphase sessions or waiting out an auth block.
-- `enphase_ev.start_live_stream`: Requests faster cloud updates for a short period. Optional field: `site_id`.
-- `enphase_ev.stop_live_stream`: Stops the requested cloud live-stream mode. Optional field: `site_id`.
-- `enphase_ev.update_tariff`: Updates billing-cycle details, guided tariff structures, and existing import/export tariff rate values. Optional targeting can use tariff rate entities, `site_id`, or `config_entry_id`.
-- `enphase_ev.sync_schedules`: Refreshes Enphase schedules and scheduler editor state. Optional field: `device_id`.
-- `enphase_ev.update_cfg_schedule`: Atomically updates charge-from-grid `start_time`, `end_time`, and/or `limit`. At least one is required; `site_id` is optional.
-- `enphase_ev.force_refresh`: Refreshes battery schedule data from Enphase immediately. Optional fields: `site_id`, `config_entry_id`.
-- `enphase_ev.add_schedule`: Creates a battery schedule for `cfg`, `dtg`, or `rbd`. Requires `schedule_type`, `start_time`, `end_time`, `limit`, and `days`; `site_id` or `config_entry_id` is optional.
-- `enphase_ev.update_schedule`: Updates an existing battery schedule by ID. Requires `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, and `confirm`; `site_id` or `config_entry_id` is optional.
-- `enphase_ev.delete_schedule`: Deletes one or more battery schedules. Requires `confirm` plus `schedule_id` or `schedule_ids`; `site_id` or `config_entry_id` is optional.
-- `enphase_ev.validate_schedule`: Checks whether battery schedule editing is available for a schedule family. Requires `schedule_type`; `site_id` or `config_entry_id` is optional.
-- `enphase_ev.request_grid_toggle_otp`: Requests one-time code delivery for grid changes. Optional field: `site_id`.
-- `enphase_ev.set_grid_mode`: Changes site grid mode using OTP validation. Requires `mode` and `otp`; `site_id` is optional.
+Use these from Developer Tools -> Actions, scripts, automations, or dashboard actions. Prefer selecting the relevant Enphase entity/device as the target; use `site_id` or `config_entry_id` only when an action needs an explicit site and no target is available.
 
-### Tariff entities
+| Action | Use it for | Required data | How to use it |
+| --- | --- | --- | --- |
+| `enphase_ev.start_charging` | Start an EV charging session on a selected charger. | None. | Target a charger start button/entity or charger device. Optional advanced fields: `charging_level` in amps (`6`-`40`) and `connector_id` (`1` or `2`). The charger still follows its configured mode and authentication requirements. |
+| `enphase_ev.stop_charging` | Stop an active EV charging session. | None. | Target the charger stop button/entity or charger device. Use this for manual stop buttons, automations, or emergency stop flows. |
+| `enphase_ev.trigger_message` | Ask a charger to send an OCPP message and return the cloud response. | `requested_message`. | Target a charger and choose one of `BootNotification`, `DiagnosticsStatusNotification`, `FirmwareStatusNotification`, `Heartbeat`, `MeterValues`, or `StatusNotification`. Diagnostic/firmware/boot requests may require `confirm_advanced: true`. |
+| `enphase_ev.clear_reauth_issue` | Clear auth-related Home Assistant repair issues after credentials or cloud access have recovered. | None. | Target an Enphase site/device or provide `site_id`. Use only after the underlying auth problem is resolved; it clears repair notifications such as `reauth_required` and `auth_blocked`. |
+| `enphase_ev.try_reauth_now` | Retry reauthentication immediately using stored credentials. | None. | Target an Enphase site/device or provide `site_id`. This only works when the password was stored and should not be looped aggressively while Enphase is blocking authentication. |
+| `enphase_ev.start_live_stream` | Temporarily request faster cloud status updates. | None. | Target any Enphase entity/device for the site or provide `site_id`. Useful before dashboards or automations need short-lived faster charger status updates. |
+| `enphase_ev.stop_live_stream` | Stop the live-stream fast-update request. | None. | Target any Enphase entity/device for the site or provide `site_id`. Use when a manual live-stream request is no longer needed. |
+| `enphase_ev.sync_schedules` | Refresh EV charger schedules and scheduler editor state from Enphase. | None. | Optionally pass one or more charger `device_id` values for a targeted sync. Use after editing schedules in Enphase or when the on-device editor looks stale. |
+| `enphase_ev.update_tariff` | Update IQ Gateway tariff rate entities, billing-cycle details, or tariff structures. | Depends on update type. | See [Update tariff action](Using-the-Integration#update-tariff-action) below. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities). |
+| `enphase_ev.update_cfg_schedule` | Update the existing Charge From Grid schedule in one cloud write. | At least one of `start_time`, `end_time`, or `limit`. | Target the battery/site or provide `site_id`. Omitted values are preserved from the current CFG schedule. This is the simplest automation path when you only need to adjust the existing CFG window or charge limit. |
+| `enphase_ev.force_refresh` | Refresh battery schedule data immediately. | None. | Target the battery/site or provide `site_id`/`config_entry_id`. This refreshes battery schedule inventory only; it does not change schedules. |
+| `enphase_ev.add_schedule` | Create a battery schedule for CFG, DTG, or RBD. | `schedule_type`, `start_time`, `end_time`, `limit`, `days`. | Use `schedule_type: cfg`, `dtg`, or `rbd`. `days` uses Monday=`1` through Sunday=`7`. Target the battery/site or provide `site_id`/`config_entry_id`. |
+| `enphase_ev.update_schedule` | Update a battery schedule by Enphase schedule ID. | `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, `confirm`. | Use schedule IDs from the battery schedule summary sensors. Set `confirm: true` to apply the update. Target the battery/site or provide `site_id`/`config_entry_id`. |
+| `enphase_ev.delete_schedule` | Delete one or more battery schedules by Enphase schedule ID. | `confirm` plus `schedule_id` or `schedule_ids`. | Use `schedule_id` for one schedule or `schedule_ids` for multiple IDs. Set `confirm: true`; blank or unconfirmed deletes are rejected. |
+| `enphase_ev.validate_schedule` | Check whether battery schedule editing is available for a schedule family. | `schedule_type`. | Use before creating automation-heavy schedule workflows. Returns whether the selected family (`cfg`, `dtg`, or `rbd`) is currently writable for the site/account. |
+| `enphase_ev.request_grid_toggle_otp` | Request the one-time code needed for grid mode changes. | None. | Target the gateway/site or provide `site_id`. Use only when `Grid Control Status` is ready; the OTP is sent by Enphase to the registered email/SMS destination. |
+| `enphase_ev.set_grid_mode` | Change grid mode after receiving the OTP. | `mode`, `otp`. | Use `mode: on_grid` or `off_grid` with the 4-digit OTP. Target the gateway/site or provide `site_id`. The action is blocked when grid-control guards are active. |
 
-When Enphase exposes site tariff data, the integration creates tariff entities on the **IQ Gateway** device when that device exists, otherwise on the cloud/site device:
+#### Update tariff action
 
-- `sensor.enphase_site_<site_id>_next_billing_date`: Next billing-cycle date with billing metadata attributes.
-- `sensor.enphase_site_<site_id>_import_rate` and `sensor.enphase_site_<site_id>_export_rate`: Summary sensors for configured import/export tariff structures.
-- `sensor.enphase_site_<site_id>_current_import_rate` and `sensor.enphase_site_<site_id>_current_export_rate`: Energy-dashboard-ready current price sensors. Time-of-use periods update at their next tariff boundary.
-- `number.enphase_site_<site_id>_import_rate_<detail>` and `number.enphase_site_<site_id>_export_rate_<detail>`: Editable rate values for individual import/export tariff periods when Enphase returns a writable tariff locator.
-
-Current export-rate data can come from Enphase's dated tariff-rates endpoint on sites where NEM/export buyback rates are not present in the main tariff payload. Unsupported regional tariff endpoints back off without degrading the main tariff refresh.
-
-### Notes
-
-- Integration display name is **Enphase Energy**; domain stays `enphase_ev`.
-- Type-device parenting can adjust as inventory refreshes.
-- Category toggles and migration behavior are documented in [Device Model and Migration](Device-Model-and-Migration).
-
-![Integration entry overview](images/integration-entry.png)
-
-## Battery and grid controls
-
-Use [Battery and Grid Controls](Battery-and-Grid-Controls) as the canonical guide for:
-
-- System Profile and Battery Reserve controls
-- Charge-from-grid scheduling plus battery schedule editor/supporting services
-- `Battery CFG Schedule Status`, battery schedule summary sensors, and atomic CFG schedule updates
-- Backup history calendar
-- OTP-gated grid mode actions
-
-## Inventory and microinverters
-
-Use [IQ Microinverters Device](IQ-Microinverters) for type-inventory diagnostics and microinverter behavior.
-
-## Behaviours
-
-Device-level state definitions are maintained on device pages:
-
-- [IQ EV Charger Device](IQ-EV-Charger): connector statuses, charge mode states, charger auth, Storm Guard EV state
-- [IQ Gateway Device](IQ-Gateway): storm alert, system-profile status, grid mode, and blocked-reason attributes
-- [AC Battery Device](AC-Battery): beta sleep-mode controls, target state-of-charge selector, telemetry sensors, and diagnostics
-- [Heat Pump Device](Heat-Pump): runtime state, connectivity status, SG-Ready mode/activity, HEMS-backed power telemetry, and daily-energy entities
-
-### Runtime notes
-
-- `Heat Pump Runtime Status` reflects runtime activity (`Idle`/`Running`), while `Heat Pump Connectivity Status` covers inventory health/reporting (`Normal`, `Warning`, `Not Reporting`, etc.).
-- `Heat Pump Daily Energy` reflects the current site-local day from `/pv/systems/<site>/today`. Optional daily grid/solar/battery breakdown sensors remain disabled-by-default diagnostics sourced from the HEMS daily-consumption endpoint.
-- `AC Battery` support is new in `v2.7.5` and currently **BETA**. The category appears only on sites where Enphase reports `BatteryConfig.hasAcb=true`.
-- AC Battery sleep-mode controls require confirmed owner or installer battery write access, the same as other battery write helpers.
-
-## Energy dashboard
-
-Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default.
-Existing installations are migrated to this placement automatically.
-
-If you are moving from the core Enphase Envoy integration and want to preserve long-term statistics under the existing Energy dashboard `entity_id` values, use the optional [Envoy History Migration](Envoy-History-Migration) assistant from the integration Options flow before remapping dashboard entities.
-
-In Settings -> Dashboards -> Energy, map:
-
-- Grid Consumption -> Site Grid Import
-- Return to Grid -> Site Grid Export
-- Solar Production -> Site Solar Production
-- Battery Charge / Discharge -> Site Battery Charge and Site Battery Discharge
-
-Site Consumption is available for total usage dashboards but is optional for Energy.
-
-For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
-
-- `Current Production Power`
-- `Current Grid Power`
-- `Current Battery Power`
-
-`Current Grid Power` is signed: positive means grid import and negative means grid export. `Current Battery Power` is also signed: positive means battery discharge and negative means battery charge.
-
-These live power sensors are informational and are not used for Energy Dashboard totals.  
-The derived grid/battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore, which avoids showing lifetime totals as instantaneous watts or impossible startup spikes. `Current Production Power` also keeps the last good live sample if the upstream live-power payload is temporarily malformed.
-
-Additional lifetime-energy sensors can appear when supported by your site payloads:
-
-- `Site EVSE Charging`
-- `Site Heat Pump Consumption`
-- `Site Water Heater Consumption`
-
-Optional Heat Pump and Water Heater lifetime entities are only created when those channels are present in the current lifetime-energy/HEMS payloads; unsupported channels are skipped and stale entities are removed.
-
-![Site energy sensors enabled](images/site-energy-sensors.png)
-
-## EV charger usage
-
-Use [IQ EV Charger Device](IQ-EV-Charger) as the canonical page for:
-
-- Charge mode, charging amps, connector status, charging controls, and charger diagnostics
-- Storm Guard EV Charge, Use Battery for EV Charging, Auth via App, and charger authentication
-- EV charger scheduler editor entities and schedule behavior
-- Charger-specific troubleshooting notes and state meanings
-
-Use [IQ Gateway Device](IQ-Gateway) for site-level Storm Guard, storm alerts, and profile status. Use [Battery and Grid Controls](Battery-and-Grid-Controls) for battery and grid workflows.
-
-## Update tariff action
-
-Open Home Assistant at **Developer Tools -> Actions** and choose **Enphase EV Charger: Update Tariff**.
+Open Home Assistant at **Developer Tools -> Actions** and choose **Enphase EV Charger: Update Tariff**. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities).
 
 The action can update billing details, existing rate entities, and full tariff structures. Combined writes are validated before the first write, but Enphase uses separate billing and tariff endpoints. A network failure after one endpoint succeeds can leave a partial remote update.
 
-### Simple rate edits
+##### Simple rate edits
 
 Use this when the tariff structure already exists and you only want to change a visible import/export tariff rate.
 
@@ -186,7 +96,7 @@ rates:
     rate: 0.08
 ```
 
-### Billing cycle
+##### Billing cycle
 
 If you provide any billing field, provide all three:
 
@@ -198,7 +108,7 @@ billing_interval_value: 1
 
 Valid billing frequencies are `MONTH` and `DAY`. Month intervals support `1..24`; day intervals support `1..100`.
 
-### Guided structural edits
+##### Guided structural edits
 
 Use these when changing the tariff shape. Start by enabling one or both toggles:
 
@@ -227,7 +137,7 @@ For export, choose the export plan:
 export_plan: netFit           # netFit, grossFit, nem
 ```
 
-### Flat tariff example
+##### Flat tariff example
 
 ```yaml
 site_id: "3381244"
@@ -241,7 +151,7 @@ export_plan: netFit
 export_flat_rate: 0.08
 ```
 
-### Time-of-use example
+##### Time-of-use example
 
 Use `*_periods` rows. Days are `1..7` for Monday through Sunday. Times can be `HH:MM` or minutes after midnight. Empty start/end means an all-day/default period.
 
@@ -269,44 +179,7 @@ import_periods:
     rate: 0.24
 ```
 
-### Advanced raw payloads
-
-Use raw payload fields only when you already know the Enphase tariff shape you want to send. `purchase_tariff` replaces the import tariff object, `buyback_tariff` replaces the export tariff object, and `tariff_payload` can contain one or both.
-
-```yaml
-site_id: "3381244"
-purchase_tariff:
-  typeKind: single
-  typeId: flat
-  source: manual
-  seasons:
-    - id: default
-      days:
-        - id: week
-          periods:
-            - id: off-peak
-              type: off-peak
-              rate: "0.25"
-              startTime: ""
-              endTime: ""
-buyback_tariff:
-  typeKind: single
-  typeId: flat
-  source: manual
-  exportPlan: netFit
-  seasons:
-    - id: default
-      days:
-        - id: week
-          periods:
-            - id: off-peak
-              type: off-peak
-              rate: "0.08"
-              startTime: ""
-              endTime: ""
-```
-
-### Seasonal TOU example
+##### Seasonal TOU example
 
 ```yaml
 configure_import_tariff: true
@@ -335,7 +208,7 @@ import_periods:
     rate: 0.16
 ```
 
-### Tiered tariff example
+##### Tiered tariff example
 
 Use `end_value: -1` for the final unbounded tier.
 
@@ -358,41 +231,48 @@ import_tiers:
     rate: 0.27
 ```
 
-## Battery scheduler
+##### Advanced raw payloads
 
-Scheduler support is optional and now splits into separate EV charger and battery surfaces.
+For exact control, use one of:
 
-1. Open integration options for **Enphase Energy**.
-2. Enable **Battery Scheduler**.
-3. Save and wait for the next refresh.
+```yaml
+purchase_tariff: {...}
+buyback_tariff: {...}
+tariff_payload: {...}
+```
 
-When enabled on supported battery sites, the **IQ Battery** device gains:
+`purchase_tariff` replaces only import, `buyback_tariff` replaces only export, and `tariff_payload` replaces the full tariff payload. These are powerful fields and should be used only when you know the Enphase payload shape.
 
-- `Battery Schedule Summary` plus per-family `Battery CFG Schedules`, `Battery DTG Schedules`, and `Battery RBD Schedules` diagnostic sensors.
-- A shared editor surface using `Battery Schedule`, `Battery Schedule Type`, `Battery Schedule Start Time`, `Battery Schedule End Time`, `Battery Schedule Limit`, weekday switches, and `Battery Schedule Save` / `Battery Schedule Delete`.
-- `Battery Schedule Refresh` for a targeted cloud refresh without waiting for the normal poll cycle.
-- Existing CFG/DTG/RBD schedule switches remain available; their current start/end/limit values are exposed as attributes on the schedule-family switch entities rather than as standalone time/limit helpers.
+## Energy dashboard
 
-For automations, use `enphase_ev.force_refresh`, `add_schedule`, `update_schedule`, `delete_schedule`, and `validate_schedule`. Weekdays use Monday=`1` through Sunday=`7`.
+Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default.
 
-Battery schedule support is documented in more detail on [Battery and Grid Controls](Battery-and-Grid-Controls).
+In Settings -> Dashboards -> Energy, map:
 
-### Battery scheduler troubleshooting
+- Grid Consumption -> Site Grid Import
+- Return to Grid -> Site Grid Export
+- Solar Production -> Site Solar Production
+- Battery Charge / Discharge -> Site Battery Charge and Site Battery Discharge
 
-- If battery schedule entities do not appear, confirm **Battery Scheduler** is enabled, the site exposes compatible battery schedule APIs, and the account has confirmed owner/installer battery write access.
-- `update_cfg_schedule` remains the simpler CFG-only helper when you want to update the existing charge-from-grid window without selecting a schedule ID.
-- Battery schedule CRUD supports the Enphase battery schedule families `cfg`, `dtg`, and `rbd`.
+Site Consumption is available for total usage dashboards but is optional for Energy.
 
-## Degraded services and repair issues
+For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
 
-Detailed behavior and repair issue mappings live on [Troubleshooting and Support](Troubleshooting-and-Support#degraded-enphase-subservices).
+- `Current Production Power`
+- `Current Grid Power`
+- `Current Battery Power`
 
-## Screenshots
+`Current Grid Power` is signed: positive means grid import and negative means grid export. `Current Battery Power` is also signed: positive means battery discharge and negative means battery charge.
 
-![Controls card](images/controls-card.png)
-![Sensors card](images/sensors-card.png)
-![Diagnostic card](images/diagnostic-card.png)
+These live power sensors are informational and are not used for Energy Dashboard totals.
+The derived grid/battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore, which avoids showing lifetime totals as instantaneous watts or impossible startup spikes. `Current Production Power` also keeps the last good live sample if the upstream live-power payload is temporarily malformed.
 
-## Automation examples
+Additional lifetime-energy sensors can appear when supported by your site payloads:
 
-Use [Automation Examples](Automation-Examples) for complete service-call snippets and automation recipes.
+- `Site EVSE Charging`
+- `Site Heat Pump Consumption`
+- `Site Water Heater Consumption`
+
+Optional Heat Pump and Water Heater lifetime entities are only created when those channels are present in the current lifetime-energy/HEMS payloads; unsupported channels are skipped and stale entities are removed.
+
+![Site energy sensors enabled](images/site-energy-sensors.png)

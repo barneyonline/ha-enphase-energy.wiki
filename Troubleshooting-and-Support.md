@@ -1,21 +1,80 @@
-# Troubleshooting and Support
+## Contents
 
-## Troubleshooting
+- [Troubleshooting and FAQ](Troubleshooting-and-Support#troubleshooting-and-faq)
+- [Authentication and session issues](Troubleshooting-and-Support#authentication-and-session-issues)
+- [Missing entities or controls](Troubleshooting-and-Support#missing-entities-or-controls)
+- [Update frequency and rate limits](Troubleshooting-and-Support#update-frequency-and-rate-limits)
+- [Cloud vs local endpoints](Troubleshooting-and-Support#cloud-vs-local-endpoints)
+- [Charging at 8A (safe mode)](Troubleshooting-and-Support#charging-at-8a-safe-mode)
+- [Charging paused after changing amps](Troubleshooting-and-Support#charging-paused-after-changing-amps)
+- [Automation targets stopped working](Troubleshooting-and-Support#automation-targets-stopped-working)
+- [Auth settings unavailable](Troubleshooting-and-Support#auth-settings-unavailable)
+- [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions)
+- [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
+- [Repair issues you may see](Troubleshooting-and-Support#repair-issues-you-may-see)
+- [Grid mode change is blocked](Troubleshooting-and-Support#grid-mode-change-is-blocked)
+- [Known limitations](Troubleshooting-and-Support#known-limitations)
+- [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
+- [Support and issue reporting](Troubleshooting-and-Support#support-and-issue-reporting)
+- [Privacy and rate limits](Troubleshooting-and-Support#privacy-and-rate-limits)
 
-- 401 Unauthorized: Open integration options and run **Start reauthentication**. If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
-- Too many active sessions: Disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions.
-- No entities after setup: Verify category toggles (Gateway/Battery/EV Chargers/Heat Pump/Microinverters) in setup/options and confirm hardware exists for selected categories.
-- Rate limiting: Increase polling intervals (fast/slow) and avoid frequent manual refresh loops.
-- `wrong_account` during reconfigure: Reconfigure stays tied to the original site. Remove and add a new entry to switch sites/accounts.
-- Missing battery/grid controls: Confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Battery Scheduler** is enabled and the account has confirmed owner/installer battery write access.
-- Missing Heat Pump or IQ Energy Router entities: Confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices.
-- Heat Pump / IQ Energy Router still missing on one site only: the integration now checks HEMS support earlier from the Enphase system-dashboard summary endpoint. If that site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
-- Missing microinverter entities: Reconfigure/options and enable the `Microinverters` category.
-- Automation/service targets stopped working: Re-select targets if they still point to legacy site-anchored devices (see [Device Model and Migration](Device-Model-and-Migration)).
+## Troubleshooting and FAQ
+
+### Authentication and session issues
+
+If you see **401 Unauthorized**, open integration options and run **Start reauthentication**.
+
+If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. Repeated retries can extend the lockout window. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
+
+If Enphase reports too many active sessions, disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions. See [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
+
+### Missing entities or controls
+
+If no entities appear after setup, verify the selected categories in setup/options and confirm the Enphase account/site exposes compatible hardware data for those categories.
+
+The integration can run without EV chargers. Disable **EV Chargers** and leave the categories you want enabled.
+
+For missing battery/grid controls, confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Battery Scheduler** is enabled and the account has confirmed owner/installer battery write access. See [Battery Scheduler](Battery-Scheduler) and [Grid Control OTP Workflow](Grid-Control-OTP).
+
+For missing Heat Pump or IQ Energy Router entities, confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices. The integration checks HEMS support from the Enphase system-dashboard summary endpoint; if a site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
+
+For missing microinverter entities, reconfigure the integration or open options and enable **Microinverters**.
+
+If reconfigure shows `wrong_account`, the existing entry is still tied to the original site. Remove the entry and add a new one to switch sites/accounts.
+
+### Update frequency and rate limits
+
+The default scan interval is 60 seconds at setup. Fast and slow polling behavior can be adjusted in integration options.
+
+If you see rate limiting, increase polling intervals and avoid frequent manual refresh loops.
+
+### Cloud vs local endpoints
+
+Owner accounts currently use Enphase cloud endpoints. Local endpoints are not currently available for owner-account operation. See [Future local path](Technical-Research-Notes#future-local-path).
 
 ### Charging at 8A (safe mode)
 
-If charging is restricted to 8A, the charger is in Dynamic Load Balancing safe mode. This can happen while stabilizing, after load-limit changes, or if charger/gateway connectivity is degraded.
+Do not treat 8A by itself as proof of Dynamic Load Balancing safe mode. The integration only reports safe-limit behavior when Enphase sends a non-zero `safeLimitState` / `safe_limit_state` for the charger.
+
+When safe limit is active and the charger is charging, the `Set Amps` entity shows the charger's reported `min_amp` when available, otherwise the integration's 8A safe-limit fallback. This is based on the charger status payload; the integration does not force safe mode and does not save the limited value as the desired amps setpoint.
+
+The `Set Amps` entity attributes include:
+
+- `safe_limit_state`: Raw normalized value from Enphase.
+- `safe_limit_active`: `true` when `safe_limit_state` is non-zero.
+- `min_amp`, `max_amp`, and `max_current`: Charger limits reported by Enphase when available.
+
+If `safe_limit_active` is `false`, an 8A value may simply be the charger minimum, the selected setpoint, or a fallback value. If `safe_limit_active` is `true`, the limit is coming from Enphase/charger-side protection or load-management behavior.
+
+### Charging paused after changing amps
+
+The integration may pause/restart charging to apply a new amps limit immediately.
+
+### Automation targets stopped working
+
+The integration uses typed devices for Gateway, Battery, EV Chargers, Heat Pump, Microinverters, and Generator when available. System-controller and grid-control entities are documented under **IQ Gateway**.
+
+Open the automation and re-select targets if they no longer resolve to the expected devices/entities.
 
 ### Auth settings unavailable
 
@@ -95,36 +154,6 @@ Use `Request Grid Toggle OTP` only when `Grid Control Status` is `ready`.
 - Cloud connectivity is required; local endpoints still require installer scope.
 - MFA may be required depending on Enlighten account settings.
 - Category-based gating hides entities for unselected or unsupported hardware categories.
-
-## FAQ
-
-### Why do I see a 401 Unauthorized error?
-
-Start reauthentication from integration options. If the repair issue says authentication is temporarily blocked, wait until the reported unblock time instead of retrying immediately. If Enphase reports too many active sessions, see [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
-
-### Why do I have no entities after setup?
-
-Check your category selection and verify the account/site exposes compatible hardware data.
-
-### How often does the integration update?
-
-Default scan interval is 60 seconds at setup; fast/slow polling behavior is configurable in options.
-
-### Can I use local endpoints instead of the cloud?
-
-Not currently for owner accounts. See [Future local path](Technical-Research-Notes#future-local-path).
-
-### Can I run without EV chargers?
-
-Yes. Disable `EV Chargers` and keep other categories enabled.
-
-### Why did charging pause after I changed amps?
-
-The integration may pause/restart charging to apply the new limit immediately.
-
-### Why did some automations stop working after updating?
-
-The integration now uses type devices (Gateway/Battery/EV Chargers/Heat Pump/Microinverters/Generator as available), with system-controller and grid-control entities documented under **IQ Gateway**. Open the automation and re-select targets if it still points to legacy site-anchored devices. See [Device Model and Migration](Device-Model-and-Migration).
 
 ## System health and diagnostics
 
