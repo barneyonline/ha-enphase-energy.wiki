@@ -138,6 +138,11 @@ See [Service Status History](Service-Status-History) for the last 30 days of hou
 Most availability-related issues clear automatically after successful recovery polling.  
 `reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
 
+Example site-energy service repair issue and details:
+
+![Site energy unavailable repair](images/site-energy-unavailable-repair.png)
+![Site energy unavailable repair details](images/site-energy-unavailable-details.png)
+
 ![Session history unavailable repair](images/session-history-unavailable-repair.png)
 ![Repair flow success](images/repair-success.png)
 
