@@ -112,14 +112,16 @@ After clearing other sessions or waiting for the account block to expire, use **
 
 ### Degraded Enphase subservices
 
-When scheduler/session-history/site-energy/auth-settings are degraded, the integration:
+When scheduler/session-history/site-energy/auth-settings/HEMS auth are degraded, the integration:
 
 - Keeps cached sensor values
 - Backs off affected service polling
 - Reports degraded states in System Health
-- Raises a Home Assistant Repair issue for the affected subservice
+- Raises a Home Assistant Repair issue for the affected subservice when **Enable degraded service repairs** is on
 
 See [Service Status History](Service-Status-History) for the last 30 days of hourly synthetic checks and incident timelines.
+
+You can turn off optional degraded-service Repair notifications from integration options by disabling **Enable degraded service repairs**. This clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, and `hems_auth_degraded`) for that integration entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues still remain active.
 
 #### Repair issues you may see
 
@@ -127,6 +129,7 @@ See [Service Status History](Service-Status-History) for the last 30 days of hou
 - `session_history_unavailable`: Triggered when the session history endpoint is unavailable. Last-session history enrichment falls back to cached or previous data.
 - `site_energy_unavailable`: Triggered when the lifetime-energy endpoint is unavailable. Site energy flow sensors keep their last cached values until recovery.
 - `auth_settings_unavailable`: Triggered when the charger auth-settings endpoint is unavailable. **Auth via App** and auth-related entities become temporarily unavailable.
+- `hems_auth_degraded`: Triggered when HEMS endpoints need separate auth recovery or are repeatedly refused. Heat Pump and IQ Energy Router runtime data may be degraded until recovery.
 - `cloud_unreachable`: Triggered by repeated network failures reaching the cloud. Global polling slows via backoff and entities retain prior state until success.
 - `cloud_dns_resolution`: Triggered by repeated DNS resolution failures. Same impact as `cloud_unreachable`, with DNS-specific guidance in Repairs.
 - `cloud_service_unavailable`: Triggered by repeated `5xx` cloud responses. Polling backs off and the integration retries automatically.
@@ -135,7 +138,7 @@ See [Service Status History](Service-Status-History) for the last 30 days of hou
 - `auth_blocked`: Triggered when Enphase temporarily blocks authentication after repeated rejected refresh attempts or login-wall responses. Wait until the repair card's `blocked_until` time before retrying reauthentication.
 - `battery_profile_pending`: Triggered when a battery profile write remains pending for more than 15 minutes. Warns that the battery profile update may be stalled in Enphase cloud.
 
-Most availability-related issues clear automatically after successful recovery polling.  
+Most availability-related issues clear automatically after successful recovery polling.
 `reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
 
 Example site-energy service repair issue and details:

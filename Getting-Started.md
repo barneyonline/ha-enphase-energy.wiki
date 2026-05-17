@@ -95,6 +95,7 @@ To open options, go to Settings -> Devices and Services -> **Enphase Energy**, o
 - **Session history interval (min)**: Minutes between cloud session-history fetches.
 - **Enable EV Charger Scheduler**: Expose the on-device charger schedule editor (`Schedule`, weekday switches, start/end time, refresh/save/delete) on supported chargers (see [Scheduler support](Using-the-Integration#scheduler-support)).
 - **Enable Battery Scheduler**: Expose battery schedule editor entities, battery schedule summary sensors, and battery schedule services on supported battery sites (see [Battery Scheduler](Battery-Scheduler)).
+- **Enable degraded service repairs**: Raise Home Assistant Repairs issues when optional Enphase services such as scheduler, session history, site energy, charger auth settings, or HEMS auth are degraded. Turn this off if you prefer to monitor those states through System Health and diagnostics instead of Repair notifications.
 - **Start reauthentication** and **Forget stored password**: Refresh credentials or remove the stored password.
 
 | View | Screenshot |

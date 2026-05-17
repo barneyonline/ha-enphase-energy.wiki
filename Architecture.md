@@ -11,6 +11,7 @@ This document is a contributor map for the Enphase Energy integration. It explai
 - [Coordinator And Refresh Flow](#coordinator-and-refresh-flow)
 - [Cloud Client](#cloud-client)
 - [Runtime Managers](#runtime-managers)
+- [Pure Helpers](#pure-helpers)
 - [Inventory And Entity Gating](#inventory-and-entity-gating)
 - [Diagnostics, Redaction, And Repairs](#diagnostics-redaction-and-repairs)
 - [Schedule Editing And Sync](#schedule-editing-and-sync)
@@ -69,7 +70,7 @@ The coordinator distinguishes core failures from optional endpoint failures:
 
 - Auth failures can trigger Home Assistant reauth or an auth-block repair issue.
 - Rate limits and cloud outages enter bounded backoff and expose diagnostic sensors.
-- Optional endpoint failures mark that family stale, preserve recent useful data where safe, and report repairs when needed.
+- Optional endpoint failures mark that family stale, preserve recent useful data where safe, and report degraded-service Repairs when the entry option `degraded_service_repair_issues` is enabled.
 
 ## Cloud Client
 
@@ -89,12 +90,21 @@ Keep new endpoint handling inside `api.py` or narrow parser/helper modules so co
 Runtime managers keep endpoint-family behavior out of the main coordinator:
 
 - `battery_runtime.py` handles BatteryConfig controls, profile state, schedules, pending writes, and battery diagnostics payloads.
-- `evse_runtime.py` handles charger commands, fast polling, streaming, charge-mode cache, auth settings, and EVSE control side effects.
+- `evse_runtime.py` handles charger commands, fast polling, streaming, charge-mode cache, auth settings, session-history cache shims, per-serial runtime pruning, and EVSE control side effects.
 - `inventory_runtime.py` handles topology, type buckets, HEMS inventory, and system-dashboard payloads.
 - `heatpump_runtime.py` handles HEMS heat-pump runtime state, daily consumption, and diagnostics snapshots.
 - `current_power_runtime.py`, `evse_feature_flags_runtime.py`, `auth_refresh_runtime.py`, and `ac_battery_runtime.py` handle smaller endpoint families.
 
 These managers should own cache lifetimes, stale data decisions, and endpoint-specific parsing for their family. The coordinator should expose their normalized state through properties and helper methods.
+
+## Pure Helpers
+
+Some behavior is intentionally kept out of both entities and the coordinator:
+
+- `evse_power.py` builds the derived EVSE power snapshot from the current charger entry, previous charger entry, previous power snapshot, and nominal-voltage setting. It handles timestamp parsing, active-charging detection, lifetime-energy deltas, reset detection, and topology-aware throughput caps.
+- `sensor_registry.py` centralizes sensor entity-registry setup and cleanup. It owns unique-ID helpers, known serial/type tracking, retired EVSE sensor pruning, and stale battery, AC Battery, microinverter, IQ Energy Router, and type-inventory cleanup.
+
+Keep these helpers side-effect-light where possible. `evse_power.py` should remain easy to unit test without Home Assistant, and sensor registry cleanup should continue to preserve user-customized entities unless the integration clearly owns and has retired the unique ID.
 
 ## Inventory And Entity Gating
 
@@ -105,11 +115,12 @@ Entity platforms under `sensor.py`, `binary_sensor.py`, `button.py`, `number.py`
 1. Add site-level entities that are supported by selected inventory types and permissions.
 2. Add charger or device entities for discovered serials/type members.
 3. Wait for inventory readiness before pruning managed entity registry entries.
-4. Use optimistic coordinator caches only when Enphase writes are known to settle asynchronously.
+4. Delegate sensor registry cleanup to `EnphaseSensorRegistrySetup` instead of duplicating unique-ID parsing in `sensor.py`.
+5. Use optimistic coordinator caches only when Enphase writes are known to settle asynchronously.
 
 ## Diagnostics, Redaction, And Repairs
 
-`diagnostics.py` builds Home Assistant config-entry and device diagnostics. `coordinator_diagnostics.py` builds coordinator health snapshots and manages repair issues. `log_redaction.py` and `runtime_helpers.redact_battery_payload` are the shared redaction helpers.
+`diagnostics.py` builds Home Assistant config-entry and device diagnostics. `coordinator_diagnostics.py` builds coordinator health snapshots and manages repair issues. Degraded-service Repairs are entry-scoped and can be suppressed with the `degraded_service_repair_issues` option; critical auth, cloud, DNS, rate-limit, and battery-profile pending Repairs remain independent. `log_redaction.py` and `runtime_helpers.redact_battery_payload` are the shared redaction helpers.
 
 Diagnostics may include raw or near-raw Enphase payloads after redaction. Any new diagnostics payload should be reviewed for:
 
@@ -144,9 +155,9 @@ Keep tests close to the changed behavior under `tests/components/enphase_ev/`.
 
 - Coordinator refresh and endpoint health: `test_coordinator_*.py`, `test_rate_limit_and_switch_kick.py`, `test_latency_and_connectivity.py`.
 - API client and parsers: `test_api_*.py`, `test_session_history_parsers.py`, `test_evse_timeseries.py`, `test_site_energy.py`.
-- Entity setup and cleanup: `test_entity_*.py`, `test_device_info.py`, `test_inventory_runtime.py`.
+- Entity setup and cleanup: `test_entity_*.py`, `test_device_info.py`, `test_inventory_runtime.py`, `test_sensor_registry.py`.
 - Battery controls and schedules: `test_battery_*.py`, `test_battery_schedule_editor_parity.py`.
-- EVSE controls and schedules: `test_evse_*.py`, `test_select_charge_mode.py`, `test_schedule_sync.py`.
+- EVSE controls, power, and schedules: `test_evse_*.py`, `test_evse_power.py`, `test_evse_runtime.py`, `test_select_charge_mode.py`, `test_schedule_sync.py`.
 - Diagnostics and redaction: `test_diagnostics*.py`, `test_log_redaction.py`, `test_payload_debug.py`.
 
 Use the pinned Docker commands from `CONTRIBUTING.md` for validation.

@@ -6878,6 +6878,9 @@ The integration exposes diagnostics and system-health data for endpoint behavior
 
 Implementation notes:
 - Diagnostics include multi-site health, endpoint-family cooldown/backoff state, payload health for EVSE summary/status, site-energy per-flow metadata, tariff health, heat-pump runtime diagnostics, and firmware catalog status.
+- EVSE live `Power` is derived integration state, not a raw Enphase response field. The coordinator attaches a per-charger derived snapshot after status normalization, using lifetime-energy deltas, previous samples, active connector state, nominal voltage, and charger topology/current-limit metadata.
+- EVSE charge-mode, green-battery, and app-auth writes route through the EVSE runtime so optimistic caches, pending toggle windows, degraded-service marking, and follow-up refreshes stay consistent across entity platforms.
+- Optional degraded-service Repair issues are controlled by the entry option `degraded_service_repair_issues`. When disabled, scheduler, session-history, site-energy, auth-settings, and HEMS-auth degraded states still appear in diagnostics/System Health, but their optional Repair issues are cleared and not recreated.
 - Sensitive identifiers, tokens, cookies, LAN addresses, emails, and raw payload snippets are redacted or summarized before inclusion.
 
 ---
