@@ -43,6 +43,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Stop Charging | `Button` | Explicit stop action for the active session. | <code>button.<wbr>&lt;charger_<wbr>name&gt;_<wbr>stop_<wbr>charging</code> | - |
 | Charge Mode | `Select` | Chooses charger behavior. Options include `Manual`, `Scheduled`, and a solar-led third mode shown as `Green` or `Smart` depending on site context. | <code>select.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | - |
 | Charging Amps | `Number` | Requested charge-current setpoint. Uses dynamic charger limits with `1A` steps. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging_<wbr>amps</code> | - |
+| Default Charge Level | `Number` | Persistent charger default current used by Enphase when the charger config endpoint exposes `DefaultChargeLevel`. Uses the charger's discovered amp limits and step size. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>default_<wbr>charge_<wbr>level</code> | <code>min_amp</code><br><code>max_amp</code><br><code>max_current</code><br><code>amp_granularity</code><br><code>charging_amps</code><br><code>default_charge_level_supported_source</code> |
 | Storm Guard EVSE Charge | `Switch` | Enables or disables the charger-side Storm Guard EV full-charge preference. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard_<wbr>evse_<wbr>charge</code> | - |
 | Use Battery for EV Charging | `Switch` | Allows Green mode to supplement solar charging with battery power when supported. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>use_<wbr>battery_<wbr>for_<wbr>ev_<wbr>charging</code> | - |
 | Auth Via App | `Switch` | Requires Enphase app authentication before charging when the charger and auth-settings endpoint support it. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>auth_<wbr>via_<wbr>app</code> | - |
@@ -105,6 +106,7 @@ Other backend pass-through values can appear on some firmware versions.
 ## Firmware update entity
 
 - `update.<charger_name>_firmware`: `Update entity`. Advisory firmware version status with region-specific release-note links when Enphase firmware metadata and charger rollout flags are available.
+- Firmware update attributes include `installed_version_history`, a bounded history of the last installed firmware versions observed for this charger.
 
 ## Attributes
 
@@ -112,6 +114,7 @@ Other backend pass-through values can appear on some firmware versions.
 | --- | --- | --- |
 | `status_reason`, `connector_status_info` | Connector Status | Backend reason or detail text for the connector state. |
 | `preferred_mode`, `effective_mode`, `schedule_status`, `schedule_days`, `green_battery_enabled` | Charge Mode | Mode selection, active schedule context, and Green/Smart battery support. |
+| `min_amp`, `max_amp`, `max_current`, `amp_granularity`, `charging_amps`, `default_charge_level_supported_source` | Default Charge Level | Persistent default-charge current bounds and the source that confirmed support. |
 | `min_amp`, `max_amp`, `safe_limit_state`, `safe_limit_active`, `default_charge_level` | Set Amps | Charger current limits and safe-limit state. |
 | `sampled_at_utc`, `last_lifetime_kwh`, `last_energy_ts`, `last_sample_ts`, `last_power_w`, `last_window_seconds`, `method`, `charging`, `actual_charging`, `operating_v`, `max_throughput_w`, `max_throughput_unbounded_w`, `max_throughput_source`, `max_throughput_amps`, `max_throughput_voltage`, `max_throughput_topology`, `max_throughput_phase_multiplier`, `last_reset_at` | Power | Lifetime-energy delta, active-charging state, reset detection, and topology-aware throughput context used to estimate live power. |
 | `plugged_in_at`, `plugged_out_at`, `energy_consumed_kwh`, `session_cost`, `session_duration_min` | Last Session | Session timing, energy, cost, and duration metadata. |
@@ -135,10 +138,12 @@ Other backend pass-through values can appear on some firmware versions.
 - Charger energy refreshes request Enphase daily-energy data for the active site-local day explicitly, which restores updates on sites that reject daily timeseries requests without `start_date`.
 - Charger diagnostic attributes retain charger-config metadata, including phase-switch configuration, default charge level, and preserved gateway connectivity details, when Enphase exposes them.
 - Charger auth/config handling tolerates partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites.
+- `Default Charge Level` appears only after Enphase returns the `DefaultChargeLevel` config key for the charger. It writes the stored charger default; use `Charging Amps` for the immediate/session charge-current request.
 
 ### Firmware and degraded services
 
 - Firmware update entities are status-only. Home Assistant install requests are rejected because Enphase controls firmware rollout.
+- Firmware update entities keep up to 10 installed-version history entries and add a Logbook entry when the observed installed firmware version changes.
 - If related endpoints are degraded, affected features continue with degraded behavior and a Repair issue is raised, for example `scheduler_unavailable`, `session_history_unavailable`, or `auth_settings_unavailable`.
 - See [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
 

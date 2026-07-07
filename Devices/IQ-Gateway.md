@@ -84,6 +84,8 @@ Use `enphase_ev.update_tariff` to update these entities or tariff structures. Se
 | --- | --- | --- |
 | `update.enphase_site_<site_id>_gateway_firmware` | `Update entity` | Advisory firmware version status with locale-aware release-note links when catalog metadata is available. |
 
+The entity is status-only. Home Assistant install requests are rejected because Enphase controls firmware rollout.
+
 ## Attributes
 
 | Attribute(s) | Applies to | Description |
@@ -97,6 +99,7 @@ Use `enphase_ev.update_tariff` to update these entities or tariff structures. Se
 | `terminal_descriptions` and terminal values | System Controller | System-controller terminal diagnostics when Enphase exposes them. |
 | `members`, `contacts`, `unmatched_settings`, `last_reported_utc` | Dry Contacts | Aggregated dry-contact members, settings matches, and reporting metadata. |
 | `rate`, `formatted_rate`, `tariff_locator`, `season_id`, `period_type` | Tariff rate entities | Tariff value, display metadata, and the locator used for edits. |
+| `catalog_source_scope`, `catalog_generated_at`, `catalog_last_error`, `installed_version_history` | Gateway Firmware | Firmware catalog selection metadata plus up to 10 observed installed-version history entries. |
 
 ## Notes
 
@@ -119,7 +122,8 @@ Use `enphase_ev.update_tariff` to update these entities or tariff structures. Se
 - Tariff entities attach to the **IQ Gateway** device when gateway inventory is enabled. On site-only entries without a gateway type device, they can attach to the cloud/site device instead.
 - Current export-rate data can use Enphase's dated tariff-rates endpoint when export buyback/NEM rates are not present in the main tariff payload.
 - Unsupported regional dated-rate endpoints back off without marking the main tariff refresh failed.
-- Firmware update entities are status-only. Home Assistant install requests are rejected because Enphase controls firmware rollout.
+- Gateway firmware catalog filtering excludes US commercial-only gateway release notes from residential and regional gateway update entities.
+- Firmware update entities keep up to 10 installed-version history entries and add a Logbook entry when the observed installed firmware version changes.
 
 ## Related pages
 

@@ -119,6 +119,8 @@ When scheduler/session-history/site-energy/auth-settings/HEMS auth are degraded,
 - Reports degraded states in System Health
 - Raises a Home Assistant Repair issue for the affected subservice when **Enable degraded service repairs** is on
 
+The service-status monitor treats expected `4xx` responses from optional probe endpoints as probe-compatible responses. Those ancillary endpoint responses can still indicate degraded feature families, but they no longer mark the whole Enphase cloud service down when Home Assistant's primary cloud checks are healthy.
+
 See [Service Status History](Service-Status-History) for the last 30 days of hourly synthetic checks and incident timelines.
 
 You can turn off optional degraded-service Repair notifications from integration options by disabling **Enable degraded service repairs**. This clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, and `hems_auth_degraded`) for that integration entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues still remain active.
