@@ -135,6 +135,7 @@ Other backend pass-through values can appear on some firmware versions.
 ### Cloud refresh and diagnostics
 
 - Start/stop controls can return quickly while cloud state catches up; the integration runs fast refresh after toggles.
+- If the first charger summary payload omits current-limit details, the integration forces an extra summary refresh and reuses previously known `min_amp`, `max_amp`, `max_current`, and step metadata where possible so `Charging Amps`, `Set Amps`, and `Default Charge Level` do not remain on fallback bounds.
 - Charger energy refreshes request Enphase daily-energy data for the active site-local day explicitly, which restores updates on sites that reject daily timeseries requests without `start_date`.
 - Charger diagnostic attributes retain charger-config metadata, including phase-switch configuration, default charge level, and preserved gateway connectivity details, when Enphase exposes them.
 - Charger auth/config handling tolerates partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites.

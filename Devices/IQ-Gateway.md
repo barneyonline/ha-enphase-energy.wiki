@@ -43,7 +43,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | --- | --- | --- | --- | --- |
 | Storm Alert | `Sensor` | Site storm alert state. `active` means one or more non-opted-out alerts are active; `inactive` means none are active. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert</code> | <code>storm_alert_active</code><br><code>critical_alert_override</code><br><code>storm_alert_count</code><br><code>storm_alerts</code> |
 | System Profile Status | `Sensor` | Effective or pending battery profile state. Shows `Updating...` while a profile write is pending, otherwise the current profile label. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile_<wbr>status</code> | <code>effective_profile</code><br><code>configured_profile</code><br><code>requested_profile</code><br><code>pending</code><br><code>available_profile_keys</code> |
-| Grid Mode | `Sensor` | Effective site grid mode: `on_grid`, `off_grid`, or `unknown` for mixed or unsupported raw states. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>mode</code> | <code>raw_states</code><br><code>grid_control_supported</code><br><code>grid_toggle_allowed</code> |
+| Grid Mode | `Sensor` | Effective site grid mode from gateway/battery grid-outage context: `on_grid`, `off_grid`, or `unknown` when context is unavailable. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>mode</code> | <code>source</code><br><code>raw_states</code><br><code>grid_outage_context_supported</code><br><code>is_grid_outage</code><br><code>show_grid_connect</code><br><code>has_battery</code><br><code>is_sunlight_backup</code><br><code>grid_control_supported</code><br><code>grid_toggle_allowed</code> |
 | Grid Control Status | `Sensor` | Grid-toggle readiness state. Common values are `ready`, `blocked`, `pending`, `unknown`, or `unavailable`, with `blocked_reasons` attributes for guard failures. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>control_<wbr>status</code> | <code>grid_toggle_pending</code><br><code>blocked_reasons</code><br><code>active_download</code><br><code>grid_outage_check</code> |
 
 ![IQ Gateway sensors](images/iq-gateway-sensors.png)
@@ -52,7 +52,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
-| Gateway Status | `Sensor` | Overall gateway fleet connectivity summary: `Online`, `Offline`, `Degraded`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>status</code> | <code>total_devices</code><br><code>connected_devices</code><br><code>status_counts</code><br><code>model_summary</code><br><code>firmware_summary</code> |
+| Gateway Status | `Sensor` | Overall gateway fleet connectivity summary: `Online`, `Offline`, `Degraded`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>status</code> | <code>total_devices</code><br><code>connected_devices</code><br><code>status_counts</code><br><code>model_summary</code><br><code>firmware_summary</code><br><code>ip_address</code> |
 | Gateway Last Reported | `Timestamp sensor` | Most recent telemetry report time across gateway inventory members. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>last_<wbr>reported</code> | <code>latest_reported_device</code><br><code>without_last_report_count</code><br><code>total_devices</code><br><code>status_summary</code> |
 | Production Meter | `Sensor` | Production-meter diagnostic status sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>production_<wbr>meter</code> | <code>meter_name</code><br><code>meter_type</code><br><code>serial_number</code><br><code>connected</code><br><code>meter_attributes</code> |
 | Consumption Meter | `Sensor` | Consumption-meter diagnostic status sourced from gateway inventory. Usually `Normal`, `Warning`, `Error`, `Not Reporting`, or `Unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>consumption_<wbr>meter</code> | <code>meter_name</code><br><code>meter_type</code><br><code>serial_number</code><br><code>connected</code><br><code>meter_attributes</code> |
@@ -92,9 +92,9 @@ The entity is status-only. Home Assistant install requests are rejected because 
 | --- | --- | --- |
 | `storm_alert_active`, `critical_alert_override`, `storm_alert_count`, `storm_alerts` | Storm Alert | Active alert state and sanitized alert metadata. |
 | `effective_profile`, `configured_profile`, `requested_profile`, `pending`, `available_profile_keys` | System Profile Status | Current, selected, and pending battery profile state plus available options. |
-| `raw_states`, `grid_control_supported`, `grid_toggle_allowed` | Grid Mode | Raw backend grid states and whether grid toggling is currently possible. |
+| `source`, `raw_states`, `grid_outage_context_supported`, `is_grid_outage`, `show_grid_connect`, `has_battery`, `is_sunlight_backup`, `grid_control_supported`, `grid_toggle_allowed` | Grid Mode | Gateway/battery grid-outage context and whether grid toggling is currently possible. |
 | `grid_toggle_pending`, `blocked_reasons`, `active_download`, `grid_outage_check` | Grid Control Status | OTP/grid-control readiness and guardrail details. |
-| `total_devices`, `connected_devices`, `status_counts`, `model_summary`, `firmware_summary` | Gateway Status | Gateway inventory health and fleet summary. |
+| `total_devices`, `connected_devices`, `status_counts`, `model_summary`, `firmware_summary`, `ip_address` | Gateway Status | Gateway inventory health and fleet summary, including the primary gateway LAN IP when Enphase exposes it. |
 | `meter_name`, `meter_type`, `serial_number`, `connected`, `meter_attributes` | Production Meter, Consumption Meter | Meter identity, connectivity, and normalized source payload metadata. |
 | `terminal_descriptions` and terminal values | System Controller | System-controller terminal diagnostics when Enphase exposes them. |
 | `members`, `contacts`, `unmatched_settings`, `last_reported_utc` | Dry Contacts | Aggregated dry-contact members, settings matches, and reporting metadata. |
@@ -112,6 +112,8 @@ The entity is status-only. Home Assistant install requests are rejected because 
 ### Diagnostics
 
 - `Grid Control Status` exposes guard attributes such as `blocked_reasons`, `active_download`, `sunlight_backup_system_check`, and `grid_outage_check`.
+- `Grid Mode` uses the gateway/battery grid-outage context endpoint. When `grid_outage_context_supported` is `true`, `is_grid_outage: true` maps to `off_grid` and `is_grid_outage: false` maps to `on_grid`.
+- `Gateway Status` can expose `ip_address` from gateway inventory or system-dashboard metadata. Treat it as sensitive LAN metadata when sharing screenshots or diagnostics.
 - Dry-contact metadata can appear in IQ Gateway diagnostic attributes when provided by backend inventory payloads.
 - Retired IQ Energy Router inventory members are skipped and do not create diagnostic entities.
 - System-controller inventory health is exposed through `sensor.enphase_site_<site_id>_system_controller`.

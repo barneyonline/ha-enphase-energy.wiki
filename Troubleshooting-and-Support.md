@@ -61,6 +61,8 @@ Do not treat 8A by itself as proof of Dynamic Load Balancing safe mode. The inte
 
 When safe limit is active and the charger is charging, the `Set Amps` entity shows the charger's reported `min_amp` when available, otherwise the integration's 8A safe-limit fallback. This is based on the charger status payload; the integration does not force safe mode and does not save the limited value as the desired amps setpoint.
 
+Current releases force an extra charger-summary refresh when Enphase's first summary payload omits current-limit details. If `Charging Amps` or `Set Amps` still stays on fallback bounds after a reload, download diagnostics and check whether the charger payload includes `min_amp`, `max_amp`, `max_current`, and `chargeLevelDetails`.
+
 The `Set Amps` entity attributes include:
 
 - `safe_limit_state`: Raw normalized value from Enphase.
@@ -161,6 +163,8 @@ If `Grid Control Status` reports `blocked`, check `blocked_reasons` attributes s
 - `disable_grid_control`
 
 Use `Request Grid Toggle OTP` only when `Grid Control Status` is `ready`.
+
+`Grid Mode` now reads gateway/battery grid-outage context. If it is `unknown`, check `grid_outage_context_supported` and `is_grid_outage` attributes before assuming the EV charger status payload is involved.
 
 ## Known limitations
 

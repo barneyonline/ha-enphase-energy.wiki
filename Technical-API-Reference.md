@@ -3885,6 +3885,8 @@ Example response (anonymized):
 }
 ```
 
+Implementation note: `is_grid_outage` is the current grid-mode context used by the integration for the Gateway `Grid Mode` sensor. `true` maps to `off_grid`, `false` maps to `on_grid`, and a missing or stale payload leaves grid mode unknown.
+
 <a id="api-2-12-6"></a>
 
 ### 2.12.6 Grid Toggle Request Sequence
