@@ -1,4 +1,4 @@
-# Service Status History
+<img src="images/banners/service-status-history.svg" alt="Service Status History banner" width="100%">
 
 - Current status: **Fully Operational**
 - Last updated: `2026-07-17 01:00 UTC`
@@ -132,4 +132,3 @@ gantt
 - [Current status.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/status.json)
 - [30-day history.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/history.json)
 - [30-day incidents.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/incidents.json)
-

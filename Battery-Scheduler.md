@@ -18,9 +18,8 @@ Battery schedule editing is optional and independent from EV charger schedule sy
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"></a> |
-| 2. Enable **Battery Scheduler**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Battery Scheduler option" width="420"></a> |
-| 3. Save and wait for the next refresh. | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="420"></a> |
+| 1. Open integration options for **Enphase Energy** and choose **Devices**. | <a href="images/options-v4-menu.png" target="_blank" rel="noopener"><img src="images/options-v4-menu.png" alt="Enphase Energy v4 options menu" width="420"></a> |
+| 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v4-devices.png" target="_blank" rel="noopener"><img src="images/options-v4-devices.png" alt="Device Features with Battery Scheduler enabled" width="420"></a> |
 
 ## Use the editor
 
@@ -53,6 +52,7 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 - `days` uses weekday numbers with Monday=`1` through Sunday=`7`.
 - These actions require the same confirmed owner/installer battery write access as other battery write helpers.
 - `Battery Schedule Refresh` and `enphase_ev.force_refresh` refresh battery schedule data only; they do not modify schedules.
+- In v4 the Battery Schedule Summary and CFG/DTG/RBD schedule sensors are removed from the entity registry whenever **Enable Battery Scheduler** is off. Re-enable the feature to restore the editor and those diagnostic sensors.
 
 ## Related pages
 

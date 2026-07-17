@@ -104,7 +104,7 @@ Notes:
 | Battery Available Energy | `Sensor` | Reported site battery available energy in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>available_<wbr>energy</code> | <code>sampled_at_utc</code> |
 | Battery Available Power | `Sensor` | Reported site battery available power in `kW`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>available_<wbr>power</code> | <code>sampled_at_utc</code> |
 | Battery Last Reported | `Timestamp sensor` | Most recent telemetry report time across battery members. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>last_<wbr>reported</code> | <code>latest_reported_device</code><br><code>without_last_report_count</code><br><code>total_batteries</code> |
-| Charge Level | `Sensor` | Per-battery state of charge for an individual storage member. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>charge_<wbr>level</code> | <code>serial_number</code><br><code>current_charge_pct</code><br><code>status_text</code><br><code>last_reported_at</code> |
+| Charge Level | `Sensor` | Per-battery state of charge for an individual storage member. High-cardinality device metadata was removed in v4. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>charge_<wbr>level</code> | <code>serial_number</code><br><code>status</code><br><code>sampled_at_utc</code> |
 
 ## Diagnostic sensors
 
@@ -132,7 +132,7 @@ Notes:
 | `latest_reported_device`, `without_last_report_count`, `total_batteries` | Battery Last Reported | Reporting summary for the battery fleet. |
 | `schedule_count`, `schedule_ids`, `schedules` | Battery schedule inventory sensors | Schedule inventory returned by Enphase, normalized into attributes. |
 | `state` | Per-battery Status | Raw numeric LED/runtime state behind the friendly status. |
-| `serial_number`, `current_charge_pct`, `status_text`, `last_reported_at` | Per-battery Charge Level | Common metadata from the normalized battery status payload. The charge sensor intentionally excludes raw `led_status`; use the Status sensor for that state. |
+| `serial_number`, `status`, `sampled_at_utc` | Per-battery Charge Level | Compact identity and operational sample status. Detailed device payloads remain in integration diagnostics, and these attributes are excluded from Recorder history. The charge sensor intentionally excludes raw `led_status`; use the Status sensor for that state. |
 
 ## Notes
 
@@ -160,6 +160,7 @@ Notes:
 
 - `sensor.<battery_serial>_charge_level` no longer exposes raw `led_status`.
 - Use `sensor.<battery_serial>_status` for the mapped runtime state and its raw numeric code.
+- v4 also removes high-cardinality battery device metadata from Charge Level state attributes. Download integration diagnostics when the complete device payload is needed.
 
 ## Scheduler workflow
 
@@ -167,9 +168,8 @@ Battery scheduler support is optional and independent from EV charger schedule s
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"></a> |
-| 2. Enable **Battery Scheduler**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Battery Scheduler option" width="420"></a> |
-| 3. Save and wait for the next refresh. | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="420"></a> |
+| 1. Open integration options for **Enphase Energy** and choose **Devices**. | <a href="images/options-v4-menu.png" target="_blank" rel="noopener"><img src="images/options-v4-menu.png" alt="Enphase Energy v4 options menu" width="420"></a> |
+| 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v4-devices.png" target="_blank" rel="noopener"><img src="images/options-v4-devices.png" alt="Device Features with Battery Scheduler enabled" width="420"></a> |
 
 When enabled on supported battery sites, the **IQ Battery** device gains the shared schedule editor and schedule inventory sensors listed above.
 

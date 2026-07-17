@@ -71,7 +71,7 @@ These entities appear when **EV Charger Scheduler** is enabled and Enphase expos
 | Connector Status | `Sensor` | Raw connector or session status for automation and diagnostics. Common values include `AVAILABLE`, `CHARGING`, `FINISHING`, `SUSPENDED`, `FAULTED`, and connected or unplugged variants. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>connector_<wbr>status</code> | <code>status_reason</code><br><code>connector_status_info</code> |
 | Charge Mode | `Sensor` | Effective charger mode reported by cloud payloads and cached mode logic. Common values include `MANUAL_CHARGING`, `SCHEDULED_CHARGING`, `GREEN_CHARGING`, `SMART_CHARGING`, `IMMEDIATE`, and `IDLE`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | <code>preferred_mode</code><br><code>effective_mode</code><br><code>schedule_status</code><br><code>schedule_days</code><br><code>green_battery_enabled</code> |
 | Set Amps | `Sensor` | Current effective amps setpoint, including charger constraints and safe-limit handling. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>set_<wbr>amps</code> | <code>min_amp</code><br><code>max_amp</code><br><code>safe_limit_state</code><br><code>safe_limit_active</code><br><code>default_charge_level</code> |
-| Power | `Sensor` | Estimated active charging power in watts derived from lifetime-energy deltas and capped by charger throughput metadata. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_lifetime_kwh</code><br><code>last_window_seconds</code><br><code>method</code><br><code>max_throughput_w</code><br><code>max_throughput_source</code><br><code>max_throughput_topology</code> |
+| Power | `Sensor` | Estimated active charging power in watts derived from lifetime-energy deltas and capped internally by charger throughput metadata. Internal baseline and stable charger metadata attributes were removed in v4 to reduce Recorder growth. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_window_seconds</code><br><code>method</code><br><code>actual_charging</code> |
 | Last Session | `Sensor` | Last completed session or active realtime session energy summary, with detailed attributes. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>session</code> | <code>plugged_in_at</code><br><code>plugged_out_at</code><br><code>energy_consumed_kwh</code><br><code>session_cost</code><br><code>session_duration_min</code> |
 | Lifetime Energy | `Sensor` | Monotonic lifetime charging energy total in `kWh`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>lifetime_<wbr>energy</code> | <code>sampled_at_utc</code><br><code>last_reset_value</code><br><code>last_reset_at</code> |
 | Storm Guard | `Sensor` | Charger-side Storm Guard state. Shows `Updating` while a write is pending, otherwise `Enabled` or `Disabled`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard</code> | - |
@@ -99,7 +99,7 @@ Other backend pass-through values can appear on some firmware versions.
 | --- | --- | --- | --- | --- |
 | Connectivity | `Binary sensor` | Charger reachability state. `on` means connected or reachable. | <code>binary_<wbr>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>connectivity</code> | <code>connection</code><br><code>ip_address</code> |
 | Electrical Phase | `Sensor` | Charger phase mode, usually `Single Phase` or `Three Phase`, with DLB and phase-switch attributes when available. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>electrical_<wbr>phase</code> | <code>phase_mode_raw</code><br><code>phase_switch_config</code><br><code>dlb_enabled</code><br><code>dlb_active</code> |
-| Last Reported | `Timestamp sensor` | Last telemetry report time, with extra charger-config and preserved gateway-connectivity metadata when available. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>reported</code> | <code>reporting_interval</code><br><code>connection</code><br><code>ip_address</code><br><code>firmware_version</code><br><code>gateway_connectivity_details</code> |
+| Last Reported | `Timestamp sensor` | Last telemetry report time with compact operational connectivity attributes. Stable charger, firmware, IP, and gateway metadata moved to integration diagnostics in v4. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>reported</code> | <code>reporting_interval</code><br><code>connection</code><br><code>is_connected</code> |
 | Charger Status | `Sensor` | Normalized charger status text such as `Normal`, `Faulted`, `Suspended`, or `Offline`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charger_<wbr>status</code> | <code>offline_since</code><br><code>commissioned</code><br><code>charger_problem</code> |
 | EV Chargers Inventory | `Sensor` | Inventory summary showing the active EV charger count plus member, model, and status metadata. | <code>sensor.<wbr>ev_<wbr>chargers_<wbr>inventory</code> | <code>type_key</code><br><code>device_count</code><br><code>devices</code><br><code>status_counts</code><br><code>model_summary</code> |
 
@@ -116,12 +116,12 @@ Other backend pass-through values can appear on some firmware versions.
 | `preferred_mode`, `effective_mode`, `schedule_status`, `schedule_days`, `green_battery_enabled` | Charge Mode | Mode selection, active schedule context, and Green/Smart battery support. |
 | `min_amp`, `max_amp`, `max_current`, `amp_granularity`, `charging_amps`, `default_charge_level_supported_source` | Default Charge Level | Persistent default-charge current bounds and the source that confirmed support. |
 | `min_amp`, `max_amp`, `safe_limit_state`, `safe_limit_active`, `default_charge_level` | Set Amps | Charger current limits and safe-limit state. |
-| `sampled_at_utc`, `last_lifetime_kwh`, `last_energy_ts`, `last_sample_ts`, `last_power_w`, `last_window_seconds`, `method`, `charging`, `actual_charging`, `operating_v`, `max_throughput_w`, `max_throughput_unbounded_w`, `max_throughput_source`, `max_throughput_amps`, `max_throughput_voltage`, `max_throughput_topology`, `max_throughput_phase_multiplier`, `last_reset_at` | Power | Lifetime-energy delta, active-charging state, reset detection, and topology-aware throughput context used to estimate live power. |
+| `sampled_at_utc`, `last_window_seconds`, `method`, `actual_charging` | Power | Compact sample/calculation status. Restore baselines and detailed throughput inputs are kept privately rather than published as frequently changing state attributes. |
 | `plugged_in_at`, `plugged_out_at`, `energy_consumed_kwh`, `session_cost`, `session_duration_min` | Last Session | Session timing, energy, cost, and duration metadata. |
 | `sampled_at_utc`, `last_reset_value`, `last_reset_at` | Lifetime Energy | Lifetime-energy sample and reset detection metadata. |
 | `connection`, `ip_address` | Connectivity | Charger network connection metadata. |
 | `phase_mode_raw`, `phase_switch_config`, `dlb_enabled`, `dlb_active` | Electrical Phase | Phase mode and dynamic load balancing details. |
-| `reporting_interval`, `firmware_version`, `gateway_connectivity_details` | Last Reported | Charger firmware, reporting, and preserved gateway connectivity metadata. |
+| `reporting_interval`, `connection`, `is_connected` | Last Reported | Compact reporting and connectivity status. Use integration diagnostics for complete charger metadata. |
 | `app_auth_enabled`, `rfid_auth_enabled`, `app_auth_supported`, `plug_and_charge_supported` | Charger Authentication | Authentication feature flags reported by Enphase. |
 
 ## Notes
@@ -135,10 +135,12 @@ Other backend pass-through values can appear on some firmware versions.
 ### Cloud refresh and diagnostics
 
 - Start/stop controls can return quickly while cloud state catches up; the integration runs fast refresh after toggles.
+- An isolated successful status response with an empty charger list is treated as inconclusive. Existing IQ EV Charger entities and their last good state are preserved instead of being removed immediately. Removal requires three consecutive empty status responses and conclusive device inventory confirming that the charger is absent; a non-empty response resets the confirmation count.
 - If the first charger summary payload omits current-limit details, the integration forces an extra summary refresh and reuses previously known `min_amp`, `max_amp`, `max_current`, and step metadata where possible so `Charging Amps`, `Set Amps`, and `Default Charge Level` do not remain on fallback bounds.
 - Charger energy refreshes request Enphase daily-energy data for the active site-local day explicitly, which restores updates on sites that reject daily timeseries requests without `start_date`.
 - Charger diagnostic attributes retain charger-config metadata, including phase-switch configuration, default charge level, and preserved gateway connectivity details, when Enphase exposes them.
 - Charger auth/config handling tolerates partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites.
+- Charger Authentication reports **Off** when Enphase returns a present authentication setting with null values, matching the Enphase app, and accepts literal `on`/`off` variants.
 - `Default Charge Level` appears only after Enphase returns the `DefaultChargeLevel` config key for the charger. It writes the stored charger default; use `Charging Amps` for the immediate/session charge-current request.
 
 ### Firmware and degraded services
@@ -156,6 +158,7 @@ Other backend pass-through values can appear on some firmware versions.
 - The power estimate is capped by resolved charger throughput. The cap prefers `session_charge_level`, then `charging_level`, then `max_amp`, then `max_current`; voltage comes from charger metadata or the configured nominal-voltage fallback, and three-phase chargers use topology metadata when available.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
 - `Charge Mode` can surface `Green` or `Smart` as the third selectable mode depending on the site's current Enphase charging context.
+- In Manual mode, `preferred_mode` remains the scheduler preference rather than being overwritten by the numeric runtime mode; fresh battery-profile preference is retained between profile refreshes.
 - Effective `Charge Mode` also considers Enphase charger status `mode` values, so manual override/status states do not get misreported as green charging when the preference payload lags behind.
 - Safe mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`, and `min_amp`).
 - When safe mode is active and the charger is charging, `Charging Amps` and `Set Amps` report the charger-side limited current instead of the normal requested setpoint.
@@ -194,9 +197,8 @@ Enable charger schedule editing from integration options:
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy**. | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing scheduler toggles" width="420"></a> |
-| 2. Enable **EV Charger Scheduler**. | <a href="images/options-scheduler-enabled.png" target="_blank" rel="noopener"><img src="images/options-scheduler-enabled.png" alt="EV Charger Scheduler enabled" width="420"></a> |
-| 3. Save and wait for sync. | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="420"></a> |
+| 1. Open integration options for **Enphase Energy** and choose **Devices**. | <a href="images/options-v4-menu.png" target="_blank" rel="noopener"><img src="images/options-v4-menu.png" alt="Enphase Energy v4 options menu" width="420"></a> |
+| 2. Under **Device Features**, enable **EV Charger Scheduler** and save. | <a href="images/options-v4-devices.png" target="_blank" rel="noopener"><img src="images/options-v4-devices.png" alt="Device Features with EV Charger Scheduler enabled" width="420"></a> |
 
 When enabled, each supported **IQ EV Charger** device gets an on-device schedule editor. The current surface is:
 

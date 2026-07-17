@@ -15,6 +15,7 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 - [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions)
 - [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
 - [Repair issues you may see](Troubleshooting-and-Support#repair-issues-you-may-see)
+- [Grid Profile Control is missing or delayed](Troubleshooting-and-Support#grid-profile-control-is-missing-or-delayed)
 - [Grid mode change is blocked](Troubleshooting-and-Support#grid-mode-change-is-blocked)
 - [Known limitations](Troubleshooting-and-Support#known-limitations)
 - [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
@@ -27,6 +28,8 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 
 If you see **401 Unauthorized**, open integration options and run **Start reauthentication**.
 
+In v4, reauthentication and password removal are under **Options -> Authentication**. **Start reauthentication** refreshes credentials/tokens without removing the entry. **Forget stored password** removes only the optional saved password and disables automatic password-based refresh; it does not remove the integration. Authentication uses Enphase's current first-party session-token endpoint and retains rotated session cookies; the retired Entrez token mint is no longer used.
+
 If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. Repeated retries can extend the lockout window. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
 
 If Enphase reports too many active sessions, disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions. See [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
@@ -37,11 +40,15 @@ If no entities appear after setup, verify the selected categories in setup/optio
 
 The integration can run without EV chargers. Disable **EV Chargers** and leave the categories you want enabled.
 
-For missing battery/grid controls, confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Battery Scheduler** is enabled and the account has confirmed owner/installer battery write access. See [Battery Scheduler](Battery-Scheduler) and [Grid Control OTP Workflow](Grid-Control-OTP).
+For missing battery/grid controls, confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Options -> Devices -> Device Features -> Enable Battery Scheduler** is on and the account has confirmed owner/installer battery write access. Turning it off now removes the schedule summary plus CFG/DTG/RBD sensors from the registry. See [Battery Scheduler](Battery-Scheduler).
+
+The **Grid Control Status** sensor and **Request Grid Toggle OTP** button were retired by PR #789 and are removed automatically during config-entry migration. Use **Configure -> Advanced -> Grid Mode** for the guided workflow. The read-only **Grid Mode** sensor remains available on supported sites.
+
+Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. Active System Events, Grid Profile, and per-inverter Power telemetry additionally require installer access and are created only after their installer endpoints succeed. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
 
 For missing Heat Pump or IQ Energy Router entities, confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices. The integration checks HEMS support from the Enphase system-dashboard summary endpoint; if a site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
 
-For missing microinverter entities, reconfigure the integration or open options and enable **Microinverters**.
+For missing microinverter entities, reconfigure the integration or open **Options -> Devices** and enable **Microinverters**. Installer parameter entities are named **Power**, appear under Sensors, and are disabled by default, so enable each required entity from the device page.
 
 If reconfigure shows `wrong_account`, the existing entry is still tied to the original site. Remove the entry and add a new one to switch sites/accounts.
 
@@ -119,13 +126,15 @@ When scheduler/session-history/site-energy/auth-settings/HEMS auth are degraded,
 - Keeps cached sensor values
 - Backs off affected service polling
 - Reports degraded states in System Health
-- Raises a Home Assistant Repair issue for the affected subservice when **Enable degraded service repairs** is on
+- Raises a Home Assistant Repair issue for the affected subservice when **Options -> Notifications -> Enable degraded service repairs** is on
 
 The service-status monitor treats expected `4xx` responses from optional probe endpoints as probe-compatible responses. Those ancillary endpoint responses can still indicate degraded feature families, but they no longer mark the whole Enphase cloud service down when Home Assistant's primary cloud checks are healthy.
 
 See [Service Status History](Service-Status-History) for the last 30 days of hourly synthetic checks and incident timelines.
 
-You can turn off optional degraded-service Repair notifications from integration options by disabling **Enable degraded service repairs**. This clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, and `hems_auth_degraded`) for that integration entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues still remain active.
+Optional degraded-service Repairs now default off for entries without a saved preference. Enable or disable them under **Options -> Notifications -> Enable degraded service repairs**. Disabling clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, and `hems_auth_degraded`) for that entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues remain active.
+
+**Enable System Event Repair Notifications**, on the same Notifications page, is also default off. When enabled, authoritative Enphase standing alarms create Repairs. A matching explicitly resolved event or confirmed recovery clears its Repair even if the standing-alarm endpoint briefly retains a stale copy. Disabling notifications suppresses Repair creation only: read-only System Dashboard event collection and the supported Active System Events diagnostic Problem sensor continue.
 
 #### Repair issues you may see
 
@@ -141,6 +150,7 @@ You can turn off optional degraded-service Repair notifications from integration
 - `reauth_required`: Triggered when session or credentials are no longer valid. Reauthentication is required to restore full cloud access.
 - `auth_blocked`: Triggered when Enphase temporarily blocks authentication after repeated rejected refresh attempts or login-wall responses. Wait until the repair card's `blocked_until` time before retrying reauthentication.
 - `battery_profile_pending`: Triggered when a battery profile write remains pending for more than 15 minutes. Warns that the battery profile update may be stalled in Enphase cloud.
+- `system_event_<event>`: Optional installer-only Repair for an authoritative active standing alarm. Controlled by **Enable System Event Repair Notifications** and cleared when Enphase explicitly resolves the matching event.
 
 Most availability-related issues clear automatically after successful recovery polling.
 `reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
@@ -153,39 +163,56 @@ Example site-energy service repair issue and details:
 ![Session history unavailable repair](images/session-history-unavailable-repair.png)
 ![Repair flow success](images/repair-success.png)
 
+### Grid Profile Control is missing or delayed
+
+- If **Options -> Advanced -> Grid Profile Control** is absent, installer Activation access was not confirmed or no country-scoped regions were returned. A temporary Activation outage can also make the option unavailable.
+- **Installer access required** means Enphase denied the Activation route for this account. **Grid profile control is unavailable** instead means the runtime or Activation data could not currently be loaded.
+- If no profiles match, switch between commonly used and all profiles, clear any search, or choose another offered region.
+- If a region/profile becomes invalid, restart the workflow and select from the current country-scoped catalog.
+- Applying requires Gateway metadata in the Activation record. A missing Gateway or failed cloud apply must be corrected before retrying.
+- If Enphase accepted the request but the Grid Profile sensor has not changed, wait up to five minutes, then refresh after the Activation/Gateway processing window.
+
+See [Grid Profile Control](Grid-Profile-Control#troubleshooting) for the complete error guide.
+
 ### Grid mode change is blocked
 
-If `Grid Control Status` reports `blocked`, check `blocked_reasons` attributes such as:
+Open **Configure -> Advanced -> Grid Mode**. The integration immediately refreshes the eligibility endpoint; if grid control is unavailable or blocked, the workflow stops before sending an OTP and displays localized reasons such as:
 
 - `active_download`
 - `sunlight_backup_system_check`
 - `grid_outage_check`
 - `disable_grid_control`
+- `pending`
 
-Use `Request Grid Toggle OTP` only when `Grid Control Status` is `ready`.
+There is no longer a persistent readiness sensor or OTP button. After you select a mode different from the current one, the workflow requests one OTP. Enter exactly four digits, select the confirmation checkbox, and submit. Eligibility is checked again before OTP validation and relay submission.
 
-`Grid Mode` now reads gateway/battery grid-outage context. If it is `unknown`, check `grid_outage_context_supported` and `is_grid_outage` attributes before assuming the EV charger status payload is involved.
+For advanced actions, confirm the caller is an administrator and pass a loaded Enphase `config_entry_id`. Device/entity targets and `site_id` are rejected. If a new code is needed after an invalid or expired OTP, restart the workflow to request another one.
+
+The accepted screen means Enphase accepted the cloud request; it does not mean the relay has already completed the transition.
+
+`Grid Mode` prefers the live-stream `meters.gridRelay` state and falls back to gateway/battery outage context. If it is `unknown`, check the `source`, `raw_states`, `grid_mode_status_supported`, `grid_relay`, `grid_outage_context_supported`, and `is_grid_outage` attributes.
+
+See [Grid Control OTP Workflow](Grid-Control-OTP#troubleshooting) for the complete workflow and validation guide.
 
 ## Known limitations
 
 - Cloud connectivity is required; local endpoints still require installer scope.
 - MFA may be required depending on Enlighten account settings.
 - Category-based gating hides entities for unselected or unsupported hardware categories.
+- Installer-only endpoints may remain unavailable to homeowner accounts without affecting owner-level features.
 
 ## System health and diagnostics
 
 ### System health
 
-Settings -> System -> Repairs -> System Health includes cloud reachability, backoff/latency, and subsystem availability (auth settings, scheduler, session history, site energy).
+Settings -> System -> Repairs -> System Health includes cloud reachability, backoff/latency, tariff status, degraded services, firmware catalog health, and subsystem availability (auth settings, scheduler, session history, site energy, events, and installer telemetry where supported).
 
 ### Diagnostics
 
 Downloaded JSON redacts sensitive credentials/headers.
 Downloaded diagnostics also redact known site IDs when they appear inside nested payload values, keys, URLs, endpoint labels, cache state, or error text.
 Cloud/system-health diagnostics include endpoint-level payload failure details such as the failing source/endpoint and whether stale cached data is currently being used.
-Refresh diagnostics include per-stage timing and cloud-call counts for steady and fast polling, and session-history diagnostics include cache-state counts for valid, stale-reused, and unavailable entries.
-
-![Site diagnostic sensors](images/site-diagnostic-sensors.png)
+Refresh diagnostics include setup/warmup milestones; successful, failed, and cancelled refresh counts; per-stage timing; request queue/network/parsing totals; and operation-scoped cloud-call counts. Session-history diagnostics include cache-state counts for valid, stale-reused, and unavailable entries.
 
 ## Support and issue reporting
 

@@ -15,6 +15,7 @@ This document is a contributor map for the Enphase Energy integration. It explai
 - [Inventory And Entity Gating](#inventory-and-entity-gating)
 - [Diagnostics, Redaction, And Repairs](#diagnostics-redaction-and-repairs)
 - [Schedule Editing And Sync](#schedule-editing-and-sync)
+- [Lifecycle And Concurrency](#lifecycle-and-concurrency)
 - [Adding New Behavior](#adding-new-behavior)
 - [Testing Pointers](#testing-pointers)
 - [Related pages](#related-pages)
@@ -32,8 +33,11 @@ flowchart TD
     D --> F["Runtime managers"]
     D --> G["InventoryView"]
     D --> H["Entity platforms"]
+    H --> W["Weather child coordinator"]
+    W --> E
     E --> I["Enphase cloud endpoints"]
-    F --> D
+    F --> L["Immutable runtime snapshots"]
+    L --> D
     G --> H
     H --> J["Home Assistant entities"]
     D --> K["Diagnostics and repairs"]
@@ -43,7 +47,13 @@ flowchart TD
 
 `config_flow.py` handles user login, MFA, site selection, device-category selection, reconfigure, and reauth entry updates. It stores the tokens and cookies needed for refreshes in the config entry. The password is stored only when the user opts into remembered credentials so the integration can attempt automatic token refresh.
 
-`__init__.py` handles config entry setup and unload. It creates the coordinator, starts schedule sync and platform setup, registers services, and keeps the Home Assistant device and entity registries aligned with current inventory. Registry cleanup is intentionally conservative and waits for inventory readiness so transient cloud discovery failures do not remove user-customized entities.
+The options flow also owns safety-sensitive guided workflows. PR #789 moves Grid Mode control into **Configure -> Advanced -> Grid Mode**: the flow refreshes eligibility, stages a target, requests the OTP, requires explicit confirmation, revalidates eligibility, submits the command, and reports acceptance without treating it as observed relay completion. Validation errors and blocking reasons remain translated flow results rather than entity state.
+
+`__init__.py` handles config entry setup and unload. It creates the coordinator and invokes its public bootstrap API. Coordinator-owned setup restores compact discovery state and starts independent power acquisition before the authoritative status refresh. Config-entry setup blocks only on that refresh before forwarding platforms; translation and version priming run concurrently, optional endpoint families warm up in feature-aware stages, and schedule sync and other long-running work start in the background.
+
+Device and entity registry cleanup remains intentionally conservative. Startup migrations run once per migration version, while normal reconciliation runs only after a topology change rather than every telemetry update. Cleanup waits for inventory readiness so transient cloud discovery failures do not remove user-customized entities.
+
+Config-entry schema migration is separate from ordinary registry reconciliation. Minor version 2 removes the retired `grid_toggle_enabled` option plus the integration-owned Grid Control Status sensor and Request Grid Toggle OTP button while preserving the read-only Grid Mode sensor.
 
 ## Coordinator And Refresh Flow
 
@@ -72,9 +82,19 @@ The coordinator distinguishes core failures from optional endpoint failures:
 - Rate limits and cloud outages enter bounded backoff and expose diagnostic sensors.
 - Optional endpoint failures mark that family stale, preserve recent useful data where safe, and report degraded-service Repairs when the entry option `degraded_service_repair_issues` is enabled.
 
+Grid-control eligibility is an explicit on-demand exception to scheduled refresh. It is force-refreshed only by the guided Grid Mode flow or advanced Grid Mode actions, including another check immediately before OTP validation and relay submission. This avoids persistent safety-control polling and prevents an earlier allowed response from bypassing a newly active Enphase guard.
+
+Runtime managers own their endpoint-family state and publish frozen, read-only snapshots. The coordinator combines those into an immutable `IntegrationSnapshot` used for update equality while `CoordinatorData` preserves the historical dictionary-shaped `coordinator.data` interface expected by entities and compatibility code. A manager whose observable state is not otherwise represented publishes a revision through the coordinator rather than notifying Home Assistant listeners directly.
+
 ## Cloud Client
 
-`api.py` is the HTTP boundary. It handles Enlighten login, MFA, credential refresh helpers, request headers, response parsing, invalid payload signatures, and endpoint-specific compatibility paths.
+`api.py` is the stable public compatibility facade for the HTTP boundary. It retains `EnphaseEVClient` and existing authentication and error imports used across the integration. Cohesive implementations are being migrated under `api_client/`:
+
+- `transport.py` owns authentication requests made through the injected Home Assistant `ClientSession` and common response handling.
+- `auth.py` owns login, MFA, cookie, and XSRF request shaping.
+- `site_surface.py` owns site telemetry and live-stream HTTP behavior.
+
+The facade remains intentionally thin for migrated slices. Internal modules receive the Home Assistant-provided `ClientSession`; they do not create or own a session. Compatibility exports remain in `api.py` while existing behavior is moved behind the internal boundary.
 
 Several Enphase surfaces behave like browser-backed applications rather than stable public APIs:
 
@@ -83,7 +103,13 @@ Several Enphase surfaces behave like browser-backed applications rather than sta
 - Scheduler and EVSE control endpoints can accept writes before read endpoints reflect the new state.
 - Some optional endpoints return HTML, login pages, or non-JSON success responses.
 
-Keep new endpoint handling inside `api.py` or narrow parser/helper modules so coordinator and entity code remain normalized.
+Keep new endpoint handling inside a cohesive `api_client/` surface or narrow parser module so coordinator and entity code remain normalized. Do not grow `api.py` with new implementation detail solely because it remains the public import facade.
+
+### Weather child coordinator
+
+Weather is the deliberate exception to the one-main-coordinator polling model. It is optional, discovered independently, and uses a 15-minute cadence that must not affect core integration availability. The weather platform therefore owns an `EnphaseWeatherCoordinator` child. Typed config-entry runtime data tracks both the child and its discovery task, unload explicitly cancels and releases them, and config-entry diagnostics report discovery and update health.
+
+Additional independent coordinators require similarly explicit lifecycle, cancellation, and diagnostics ownership.
 
 ## Runtime Managers
 
@@ -93,9 +119,13 @@ Runtime managers keep endpoint-family behavior out of the main coordinator:
 - `evse_runtime.py` handles charger commands, fast polling, streaming, charge-mode cache, auth settings, session-history cache shims, per-serial runtime pruning, and EVSE control side effects.
 - `inventory_runtime.py` handles topology, type buckets, HEMS inventory, and system-dashboard payloads.
 - `heatpump_runtime.py` handles HEMS heat-pump runtime state, daily consumption, and diagnostics snapshots.
-- `current_power_runtime.py`, `evse_feature_flags_runtime.py`, `auth_refresh_runtime.py`, and `ac_battery_runtime.py` handle smaller endpoint families.
+- `grid_profile_runtime.py` owns installer Activation discovery, country/region/profile catalogs, current profile state, serialized confirmed writes, and follow-up refreshes.
+- `system_events.py` paginates System Dashboard events and standing alarms, builds the bounded active-event view, persists Repair last-seen checkpoints, and independently manages the bounded on-demand homeowner event-history cache used by the Enphase Cloud calendar.
+- `current_power_runtime.py`, `evse_feature_flags_runtime.py`, `auth_refresh_runtime.py`, `ac_battery_runtime.py`, and `request_metrics.py` handle smaller endpoint families and operation-scoped request performance.
 
 These managers should own cache lifetimes, stale data decisions, and endpoint-specific parsing for their family. The coordinator should expose their normalized state through properties and helper methods.
+
+New manager state should be represented by an immutable snapshot or an explicit publication revision rather than a new projected private coordinator field. Compatibility properties may delegate to a runtime during incremental migration, but payload parsing and derived domain values belong in the owning runtime or a pure helper.
 
 ## Pure Helpers
 
@@ -110,7 +140,7 @@ Keep these helpers side-effect-light where possible. `evse_power.py` should rema
 
 `inventory_runtime.py` builds type buckets from cloud inventory. `inventory_view.py` is the read-facing layer used by entity platforms to decide whether a type should exist or be available. `device_types.py` normalizes Enphase product labels into canonical type keys.
 
-Entity platforms under `sensor.py`, `binary_sensor.py`, `button.py`, `number.py`, `select.py`, `switch.py`, `time.py`, `calendar.py`, and `update.py` create Home Assistant entities from coordinator state. Platform setup usually follows this pattern:
+Entity platforms under `sensor.py`, `binary_sensor.py`, `button.py`, `number.py`, `select.py`, `switch.py`, `time.py`, `calendar.py`, `update.py`, and `weather.py` create Home Assistant entities from coordinator state. `sensor.py` remains the sensor discovery entry point, while cohesive battery and heat-pump entity models live in `sensor_battery.py` and `sensor_heatpump.py`. Shared presentation and snapshot-normalization boundaries live in `sensor_base.py` and `sensor_snapshot_helpers.py`; new device families should follow this split rather than adding payload interpretation to the platform entry point. Device automation triggers are defined separately in `device_trigger.py`. Platform setup usually follows this pattern:
 
 1. Add site-level entities that are supported by selected inventory types and permissions.
 2. Add charger or device entities for discovered serials/type members.
@@ -118,9 +148,11 @@ Entity platforms under `sensor.py`, `binary_sensor.py`, `button.py`, `number.py`
 4. Delegate sensor registry cleanup to `EnphaseSensorRegistrySetup` instead of duplicating unique-ID parsing in `sensor.py`.
 5. Use optimistic coordinator caches only when Enphase writes are known to settle asynchronously.
 
+Optional discovery-only platforms follow an additional rule: weather, homeowner event history, installer event monitoring, grid profile state, and installer inverter telemetry create entities only after their endpoint confirms support and usable data. A suppressed endpoint should not leave a permanently unavailable entity; registry removal still waits for conclusive discovery/inventory state where required.
+
 ## Diagnostics, Redaction, And Repairs
 
-`diagnostics.py` builds Home Assistant config-entry and device diagnostics. `coordinator_diagnostics.py` builds coordinator health snapshots and manages repair issues. Degraded-service Repairs are entry-scoped and can be suppressed with the `degraded_service_repair_issues` option; critical auth, cloud, DNS, rate-limit, and battery-profile pending Repairs remain independent. `log_redaction.py` and `runtime_helpers.redact_battery_payload` are the shared redaction helpers.
+`diagnostics.py` builds Home Assistant config-entry and device diagnostics. `coordinator_diagnostics.py` builds coordinator health snapshots and manages repair issues. Degraded-service and System Event Repairs are entry-scoped, default off, and have independent notification options; critical auth, cloud, DNS, rate-limit, and battery-profile pending Repairs remain independent. `log_redaction.py` and `runtime_helpers.redact_battery_payload` are the shared redaction helpers.
 
 Diagnostics may include raw or near-raw Enphase payloads after redaction. Any new diagnostics payload should be reviewed for:
 
@@ -132,30 +164,38 @@ When in doubt, redact broadly and expose counts, status summaries, field names, 
 
 ## Schedule Editing And Sync
 
-EVSE schedules use Home Assistant schedule helpers through `schedule_sync.py`. The sync layer mirrors Enphase scheduler slots into helper entities and pushes helper changes back to Enphase. It keeps server timestamps as optimistic concurrency metadata and refreshes shortly after writes because scheduler reads can lag writes.
+EVSE schedules use the on-device editor coordinated by `schedule_sync.py`. The sync layer normalizes Enphase scheduler slots into editor state and pushes validated changes back to Enphase. It keeps server timestamps as optimistic concurrency metadata and refreshes shortly after writes because scheduler reads can lag writes.
 
 Battery schedule editing is separate and lives in `battery_schedule_editor.py`. It normalizes BatteryConfig schedule families (`cfg`, `dtg`, `rbd`) into one editor model while preserving schedule type, days, limits, and fallback state from coordinator scalar fields.
 
 `schedule.py` normalizes EVSE slot payloads before scheduler writes. Preserve unknown or scheduler-owned fields unless there is a specific reason to drop them; Enphase PATCH endpoints often expect more than the fields directly edited by the UI.
 
+## Lifecycle And Concurrency
+
+v4 tracks scheduled refreshes, startup/warmup, weather discovery, switch recovery, reauthentication setup, firmware progress, schedule work, battery-profile recovery, discovery persistence, and EVSE auto-resume through config-entry unload. Cancellation is awaited with a bound before the API client closes so delayed work cannot continue against retired runtime objects or block shutdown indefinitely.
+
+Cloud request concurrency is partitioned so optional/background reads cannot hold the shared Enlighten read limiter while waiting for credential refresh or starve core status traffic. Optional queueing and request execution use aggregate deadlines, and long-running warmup/firmware loops are registered as true background tasks rather than blocking Home Assistant startup.
+
+Cross-entry state also needs explicit coordination: firmware version history uses shared storage so concurrent config-entry saves cannot overwrite another site's transitions, while discovery snapshots retain cancelled pending writes so the next refresh can retry the same observed revision.
+
 ## Adding New Behavior
 
 Use this starting-point map:
 
-- New cloud endpoint: start in `api.py`, then add a parser/helper if payload normalization is non-trivial.
+- New cloud endpoint: add it to the appropriate cohesive `api_client/` surface, retaining any required compatibility export in `api.py`, then add a parser/helper if payload normalization is non-trivial.
 - New endpoint family state: add or extend a runtime manager, then expose normalized coordinator properties.
 - New entity: add the entity in the relevant platform and gate it through `InventoryView` or existing coordinator capability flags.
 - New diagnostic payload: add redaction first, then add summaries or payload copies.
 - New user-facing string: update `strings.json`, every locale file under `translations/`, and translation tests when applicable.
-- New control action: route through coordinator/runtime helpers, translate validation failures, and update optimistic caches only when the Enphase read-after-write behavior requires it.
+- New control action: route through coordinator/runtime helpers, translate validation failures, and update optimistic caches only when the Enphase read-after-write behavior requires it. Safety-sensitive actions should use Home Assistant's admin-only registration and an explicit config-entry selector when target-based routing would be ambiguous or unsafe.
 
 ## Testing Pointers
 
 Keep tests close to the changed behavior under `tests/components/enphase_ev/`.
 
 - Coordinator refresh and endpoint health: `test_coordinator_*.py`, `test_rate_limit_and_switch_kick.py`, `test_latency_and_connectivity.py`.
-- API client and parsers: `test_api_*.py`, `test_session_history_parsers.py`, `test_evse_timeseries.py`, `test_site_energy.py`.
-- Entity setup and cleanup: `test_entity_*.py`, `test_device_info.py`, `test_inventory_runtime.py`, `test_sensor_registry.py`.
+- API client and parsers: `test_api_*.py`, `test_api_client_methods.py`, `test_session_history_parsers.py`, `test_evse_timeseries.py`, `test_site_energy.py`.
+- Entity setup and cleanup: `test_entity_*.py`, `test_calendar_module.py`, `test_device_info.py`, `test_inventory_runtime.py`, `test_sensor_registry.py`.
 - Battery controls and schedules: `test_battery_*.py`, `test_battery_schedule_editor_parity.py`.
 - EVSE controls, power, and schedules: `test_evse_*.py`, `test_evse_power.py`, `test_evse_runtime.py`, `test_select_charge_mode.py`, `test_schedule_sync.py`.
 - Diagnostics and redaction: `test_diagnostics*.py`, `test_log_redaction.py`, `test_payload_debug.py`.

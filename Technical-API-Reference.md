@@ -2,10 +2,10 @@
 
 <img src="images/banners/technical-api-reference.svg" alt="Technical API Reference banner" width="100%">
 
-This page mirrors the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
+This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last synced with `docs/api/api_spec.md`: May 2, 2026.
+Last synced with the v4.0.0b2 runtime plus draft PR [#789](https://github.com/barneyonline/ha-enphase-energy/pull/789) (`3c5e00d4`): July 17, 2026.
 
 _This reference consolidates observed Enlighten mobile/web APIs across EV charging, site energy, gateway, battery, and microinverter features._
 
@@ -15,9 +15,9 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 
 ## 1. Overview
 - **Base URL:** `https://enlighten.enphaseenergy.com`
-- **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from Entrez and adds endpoint-specific headers on top. Many read endpoints work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig is now the main exception: it follows the homeowner web app request shape instead of the bearer/e-auth/cookie overlay used elsewhere.
+- **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Implementation statements reflect `origin/main` at `b7e8d143`, synced locally on 2026-05-02. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Implementation statements include the v4.0.0b2 tag (`de9b3a0e`), released 2026-07-15, plus draft PR #789 head (`3c5e00d4`) inspected on 2026-07-17. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -125,6 +125,7 @@ Example response:
   - [2.9.5.a System Dashboard Range Testing](#api-2-9-5-a)
   - [2.9.6 System Dashboard Device Tree](#api-2-9-6)
   - [2.9.7 Standing Alarms](#api-2-9-7)
+  - [2.9.7.a System Dashboard Events](#api-2-9-7-a)
   - [2.9.8 System Dashboard Device Details by Type](#api-2-9-8)
   - [2.9.8.a Site Tariff and Billing Configuration](#api-2-9-8-a)
   - [2.10 Homeowner Events History](#api-2-10)
@@ -137,6 +138,7 @@ Example response:
   - [2.12.4 Grid Change Audit Log](#api-2-12-4)
   - [2.12.5 Off-Grid Status Context](#api-2-12-5)
   - [2.12.6 Grid Toggle Request Sequence](#api-2-12-6)
+  - [2.12.7 Installer Activation Grid Profiles](#api-2-12-7)
   - [2.D Microinverter APIs](#api-2-d)
   - [2.13 Microinverter Inventory (Legacy Site View)](#api-2-13)
   - [2.14 Inverter Production by Date Range](#api-2-14)
@@ -216,7 +218,8 @@ Status labels:
 | Domain | Method | Endpoint | Auth | Status |
 | --- | --- | --- | --- | --- |
 | Site discovery | `GET` | `/app-api/search_sites.json` | authenticated session cookies; implementation also sends `X-CSRF-Token` and, when available, `Authorization: Bearer <token>` + `e-auth-token: <token>` | Runtime |
-| Entrez token bootstrap | `POST` | `https://entrez.enphaseenergy.com/tokens` | authenticated session cookies + JSON body `{session_id,email}` | Runtime |
+| First-party session token | `GET` | `/users/self/token` | authenticated Enlighten cookie session; browser headers | Runtime |
+| Retired Entrez token bootstrap | `POST` | `https://entrez.enphaseenergy.com/tokens` | formerly authenticated session cookies + JSON body `{session_id,email}` | Not implemented |
 | JWT token bootstrap (legacy / documented capture) | `GET` | `/app-api/jwt_token.json` | authenticated Enlighten session cookies | Documented only |
 | JWT token fallback (legacy / documented capture) | `GET` | `/service/auth_ms_enho/api/v1/session/token` | session cookies + `_enlighten_4_session` echoed as `e-auth-token` | Browser capture only |
 | Mobile/web shared constants | `GET` | `https://enlighten-mobile-38d22.firebaseio.com/enho_constants.json` | none observed | Browser capture only |
@@ -228,6 +231,8 @@ Status labels:
 | EV daily timeseries | `GET` | `/service/timeseries/evse/timeseries/daily_energy?site_id=<site_id>&source=evse&requestId=<uuid>&start_date=<YYYY-MM-DD>[&username=<user_id>]` | bearer token + session headers | Runtime |
 | EV lifetime timeseries | `GET` | `/service/timeseries/evse/timeseries/lifetime_energy?site_id=<site_id>&source=evse&requestId=<uuid>[&username=<user_id>]` | bearer token + session headers | Runtime |
 | Site inventory | `GET` | `/app-api/<site_id>/devices.json` | `e-auth-token` + cookies | Runtime |
+| Multi-gateway phase map | `GET` | `/app-api/<site_id>/phase_map_multiple_envoy` | `e-auth-token` + cookies | Runtime |
+| Site weather | `GET` | `/systems/<site_id>/weather.json?locale=<locale>` | authenticated Enlighten browser/session headers | Runtime when enabled |
 | Site bootstrap payload | `GET` | `/app-api/<site_id>/data.json?app=<id>&device_status=non_retired&is_mobile=<id>` | authenticated session cookies + `e-auth-token` | Browser capture only |
 | Filtered site-device inventory | `POST` | `/service/site-device/api/v2/devices/list` | `e-auth-token` + cookies | Browser capture only |
 | Site live-stream flags | `GET` | `/app-api/<site_id>/show_livestream` | authenticated session cookies | Runtime |
@@ -252,12 +257,21 @@ Status labels:
 | System dashboard status | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/status` | dashboard-read headers: authenticated cookies, optional bearer | Browser capture only |
 | System dashboard range testing | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/range_testing` | dashboard-read headers: authenticated cookies, optional bearer | Browser capture only |
 | System dashboard device tree | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices-tree` | dashboard-read headers: authenticated cookies, optional bearer | Runtime |
-| Standing alarms | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/alarms` | dashboard-read headers: authenticated cookies, optional bearer | Browser capture only |
+| System dashboard events | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/events?...&page=<page>&per_page=200` | dashboard-read headers: authenticated cookies, optional bearer; installer access | Runtime |
+| Standing alarms | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/alarms?...&page=<page>` | dashboard-read headers: authenticated cookies, optional bearer; installer access | Runtime |
 | System dashboard device details | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/devices_details?type=<type>` | dashboard-read headers: authenticated cookies, optional bearer | Runtime |
+| Gateway inverter inventory | `GET` | `/service/system_dashboard/api_internal/dashboard/sites/<site_id>/envoy_inverters?serial_number=<gateway_sn>` | dashboard-read headers; installer access | Runtime |
+| Installer parameter columns | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/data/columns?serial_num=<gateway_sn>&type=device_level` | dashboard-read headers; installer access | Runtime |
+| Bulk installer parameter telemetry | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/data/parameter-view?...` | dashboard-read headers; installer access | Runtime |
 | Site lifetime energy | `GET` | `/pv/systems/<site_id>/lifetime_energy` | `e-auth-token` + cookies | Runtime |
-| Homeowner events | `GET` | `/service/events-platform-service/v1.0/<site_id>/events/homeowner` | `e-auth-token` + cookies | Not implemented |
+| Homeowner events | `GET` | `/service/events-platform-service/v1.0/<site_id>/events/homeowner` | `e-auth-token` + cookies | Runtime |
 | Battery backup history | `GET` | `/app-api/<site_id>/battery_backup_history.json` | `e-auth-token` + cookies | Runtime |
 | Grid eligibility | `GET` | `/app-api/<site_id>/grid_control_check.json` | `e-auth-token` + cookies | Runtime |
+| Activation reference data | `GET` | `/service/activation_service/api/details/reference_data` | authenticated Activation/session headers; installer access | Runtime |
+| Activation site record | `GET` | `/service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host` | authenticated Activation/session headers; installer access | Runtime |
+| Activation gateway list | `GET` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list` | authenticated Activation/session headers; installer access | Runtime |
+| Activation grid profile catalog | `POST` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/grid_profiles_filtered` | authenticated Activation write headers; installer access | Runtime |
+| Activation grid profile apply | `PUT` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/envoys` | authenticated Activation write headers; installer access and explicit confirmation | Runtime |
 | Dry contact settings | `GET` | `/pv/settings/<site_id>/dry_contacts` | `e-auth-token` + cookies | Runtime |
 | Microinverter inventory | `GET` | `/app-api/<site_id>/inverters.json` | `e-auth-token` + cookies | Runtime |
 | Microinverter array layout | `GET` | `/systems/<site_id>/site_array_layout_x` | authenticated Enlighten session cookies | Browser capture only |
@@ -302,12 +316,13 @@ Status labels:
 <p align="right"><a href="#top">Back to top</a></p>
 
 The integration currently implements these feature groups:
-- Auth and discovery: cookie login, MFA/resend handling, Entrez token bootstrap, site discovery, runtime auth refresh, and manual site-id fallback.
+- Auth and discovery: cookie login, MFA/resend handling, first-party session-token minting, rotated-cookie retention, site discovery, runtime auth refresh, and manual site-id fallback.
 - EV charging: status, summary, firmware details, feature flags, daily/lifetime EVSE energy, start/stop controls, charge-level configuration, and scheduler preference writes.
-- Site energy and inventory: latest power, today snapshot, lifetime energy, battery backup/grid eligibility, device inventory, microinverter inventory, live-stream capability flags, tariff reads/writes, dry contacts, and system dashboard summary/tree/details.
+- Site energy, inventory, and events: latest power, weather, today snapshot, lifetime energy, battery backup/grid eligibility, homeowner event history, device/phase-map/microinverter inventory, live-stream capability flags, tariff reads/writes, dry contacts, System Dashboard summary/tree/details/events/standing alarms, and installer bulk parameter telemetry.
 - HEMS: inventory, heat-pump runtime state, HEMS daily energy split metadata, HEMS lifetime merge, and heat-pump power derivation from split deltas.
 - Battery and BatteryConfig: site settings, profile/details, battery settings writes, ITC disclaimer acceptance, DTG/RBD/CFG controls, dry-contact parsing, schedules, validation/XSRF bootstrap, and AC Battery HTML runtime/control paths.
-- Firmware catalog and diagnostics: repository-managed runtime firmware catalog, endpoint health/backoff summaries, payload health, tariff health, heat-pump diagnostics, and redacted system-health output.
+- Grid controls and firmware: on-demand, OTP-confirmed Grid Mode workflow and admin actions; installer Activation profile browse/apply/current-state monitoring; repository-managed firmware catalogs; and live-debug gateway software-update progress.
+- Diagnostics: endpoint health/backoff summaries, operation-scoped request metrics, setup/warmup milestones, payload/tariff/firmware health, heat-pump diagnostics, and redacted system-health output.
 
 Captured-only sections remain in the spec when they explain feature flags, auth variants, fallback endpoints, or likely future implementation paths. They should stay concise and should not read like required runtime behavior.
 
@@ -2580,6 +2595,27 @@ Observed structure:
 - `first_set` is already formatted as a site-local string rather than epoch time.
 - `serial_num` may contain a true serial number or aggregate text such as `"2 Devices"`.
 - `force_clearable` and `disable_force_clear` appear to indicate whether manual clear actions are allowed.
+- v4 treats this endpoint as authoritative for Repair creation and severity. Results are paginated; a full final bounded page is marked truncated rather than silently treated as complete.
+
+<a id="api-2-9-7-a"></a>
+
+### 2.9.7.a System Dashboard Events
+
+<p align="right"><a href="#top">Back to top</a></p>
+
+```
+GET /service/system_dashboard/api_internal/cs/sites/<site_id>/events?range=today&cassandra_toggle=false&filter_columns=<...>&serial_numbers=&type=table&event_state=default&page=<page>&per_page=200
+```
+
+Returns current System Dashboard event rows plus event type/state/severity lookup catalogs. The runtime paginates this endpoint and uses it with Standing Alarms for the installer-only Active System Events entity.
+
+Implementation rules:
+
+- Ordinary stateful event records are informational and do not by themselves set the problem binary sensor.
+- Standing alarms and explicitly high-impact events drive the active problem summary.
+- A matching explicitly resolved event clears the corresponding optional Repair immediately, even if the Standing Alarms endpoint temporarily retains a stale copy.
+- `active_events` is bounded and identifier-free. It is excluded from Recorder history.
+- Owner-only `401`/`403` responses suppress the entity rather than creating an unavailable installer-only surface.
 
 <a id="api-2-9-8"></a>
 
@@ -3651,8 +3687,13 @@ Observed structure:
 Inference:
 - The event-history feed provides stable SG Ready transition keys even when the human-readable descriptions are localized, so it is useful for documenting `MODE_2` versus `MODE_3` semantics without relying on translated text.
 
-Implementation note:
-- The current integration does not fetch this homeowner event feed for entities. HEMS per-device event JSON routes in `2.20` are used for diagnostics instead.
+Runtime behavior in v4.0.0b2:
+- `SystemEventsRuntime` probes this optional endpoint during staged warmup. The Enphase Cloud device creates the `System Event History` calendar only after a valid response; confirmed endpoint suppression removes a previously registered calendar after inventory is ready.
+- The locale query uses the Home Assistant language, defaulting to `en`. Calendar range reads start at cursor `start`, request 200 rows per page, and stop once they pass the requested start time or reach 100 pages / 2,000 rows. Only events overlapping the requested range are returned.
+- Range results are keyed by UTC start, UTC end, and locale. Up to four ranges are cached for 15 minutes. During endpoint backoff, an expired matching range may be reused when the endpoint-health policy permits stale data.
+- Rows are deduplicated with a non-reversible fingerprint. `event_start_date` is preferred over `event_date`; a later `event_clear_date` supplies the end, otherwise the event receives a one-minute duration.
+- The calendar summary prefers the localized `description`, then `type`, then a human-readable `event_key`. `recommended_action` becomes the calendar description. Site IDs and serial/device identifiers collected from the row are redacted from both fields before publication.
+- Identifier-free diagnostics expose `available`, cached range/event counts, `last_success_utc`, `using_cached_data`, and `truncated`. The calendar feed does not drive Active System Event Repairs; HEMS per-device event JSON routes in `2.20` remain diagnostics-only.
 
 <a id="api-2-11"></a>
 
@@ -3730,6 +3771,12 @@ Observed structure:
 - `userInitiatedGridToggle` indicates whether a toggle workflow is already in progress.
 - This endpoint does **not** provide the current steady-state grid mode (`On Grid`/`Off Grid`).
 
+PR #789 runtime behavior:
+- Eligibility is no longer polled merely because a saved option is enabled. The integration force-refreshes this endpoint only while the guided Grid Mode workflow or an advanced Grid Mode action is running.
+- Opening **Configure -> Advanced -> Grid Mode** requires a fresh successful response. Unsupported/unavailable control aborts the flow; active guard flags abort it with localized blocking reasons before any OTP is sent.
+- The endpoint is checked again by the OTP request and immediately before OTP validation/relay submission. An earlier allowed response cannot bypass a guard that becomes active later.
+- The retired `Grid Control Status` entity is not created. Eligibility and guard details remain available to runtime diagnostics and are presented by the guided flow when relevant.
+
 <a id="api-2-12-1"></a>
 
 ### 2.12.1 Grid Toggle OTP (Send / Resend)
@@ -3755,6 +3802,11 @@ Example response (anonymized):
 Observed behavior:
 - Called after the user confirms either `Go Off Grid` or `Go On Grid`.
 - Also called again when the user taps `Resend` in the OTP modal.
+
+PR #789 integration behavior:
+- Selecting a mode different from the observed current mode in the guided workflow causes one OTP request after an eligibility recheck.
+- The Home Assistant workflow does not expose a separate resend control; restart it when a new OTP must be requested.
+- `enphase_ev.request_grid_toggle_otp` remains available as an admin-only action. Its only routing field is required `config_entry_id`; entity/device targets and `site_id` are rejected.
 
 <a id="api-2-12-2"></a>
 
@@ -3893,23 +3945,45 @@ Implementation note: `is_grid_outage` is the current grid-mode context used by t
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-Both directions use a confirmation + OTP gate before the relay command is sent.
+Both directions use a confirmation + OTP gate before the relay command is sent. PR #789 implements this Home Assistant sequence:
 
-Off-grid (`System is On Grid` -> `System is Off Grid`):
-1. User taps `Go Off Grid` toggle and confirms warning dialog.
-2. Client calls `GET /app-api/<site_id>/grid_toggle_otp.json`.
-3. User enters OTP; client calls `POST /app-api/grid_toggle_otp.json`.
-4. If `{"valid": true}`, client calls `POST /pv/settings/grid_state.json` with `state=1`.
-5. Backend transition proceeds after the command is accepted.
-6. Client logs transition via `POST /pv/settings/log_grid_change.json`.
+1. The user opens **Configure -> Advanced -> Grid Mode**.
+2. The integration force-refreshes `GET /app-api/<site_id>/grid_control_check.json`. It stops if support is unavailable or a guard blocks the change.
+3. The form displays the current mode. The user selects a different target: `on_grid` or `off_grid`.
+4. The integration rechecks eligibility and calls `GET /app-api/<site_id>/grid_toggle_otp.json` once.
+5. The confirmation form displays current and target modes. The user enters the four-digit OTP and selects the explicit confirmation checkbox.
+6. The integration force-refreshes eligibility again, then calls `POST /app-api/grid_toggle_otp.json`.
+7. If `{"valid": true}`, it resolves the site's Gateway and calls `POST /pv/settings/grid_state.json` with `state=1` for off-grid or `state=2` for on-grid.
+8. After cloud acceptance, it attempts `POST /pv/settings/log_grid_change.json` on a best-effort basis, starts fast refresh, and refreshes status/eligibility. Audit-log failure does not reverse the accepted command.
+9. The flow reports **Grid Mode change accepted**. This is command acceptance, not confirmation that the physical relay has finished; the read-only Grid Mode sensor observes the result.
 
-On-grid (`System is Off Grid` -> `System is On Grid`):
-1. User taps `Go On Grid` toggle and confirms reconnect dialog.
-2. Client calls `GET /app-api/<site_id>/grid_toggle_otp.json`.
-3. User enters OTP; client calls `POST /app-api/grid_toggle_otp.json`.
-4. If `{"valid": true}`, client calls `POST /pv/settings/grid_state.json` with `state=2`.
-5. Backend transition proceeds after the command is accepted.
-6. Client may query `GET /app-api/<site_id>/off_grid_due_to_grid_outage` and logs transition via `POST /pv/settings/log_grid_change.json`.
+The equivalent advanced actions are admin-only. `request_grid_toggle_otp` requires `config_entry_id`; `set_grid_mode` requires `config_entry_id`, `mode`, and `otp`. Neither accepts entity/device targets or `site_id` routing after PR #789.
+
+<a id="api-2-12-7"></a>
+
+### 2.12.7 Installer Activation Grid Profiles
+
+<p align="right"><a href="#top">Back to top</a></p>
+
+Cloud-only v4 Grid Profile Control uses these installer Activation routes:
+
+```http
+GET /service/activation_service/api/details/reference_data
+GET /service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host
+GET /service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list
+POST /service/activation_backend/api/gateway/v4/systems/<site_id>/grid_profiles_filtered
+PUT /service/activation_backend/api/gateway/v4/systems/<site_id>/envoys
+```
+
+Implementation rules:
+
+- Confirm installer access before exposing the sensor, Options flow, or actions.
+- Derive the site country from Activation metadata first, then compatible site metadata fallbacks; expose only regions for that country.
+- The filtered profile request sends `country`, `state`, and `commonly_used`.
+- Apply sends a list containing `grid_profile_id`, `serial_num`, `ensemble_envoy`, and `part_num` when available. Preserve the complete `agf:` profile ID.
+- HTTP success means the cloud accepted the request, not that the Gateway has completed it. Follow Activation status for up to five minutes.
+- Multiple gateways require an explicit or unambiguous target. Writes are serialized and unconfirmed pending state expires after the follow-up window.
+- No local Gateway `/installer/agf/*` endpoint or local installer authentication is used.
 
 <a id="api-2-d"></a>
 
@@ -6635,13 +6709,10 @@ The config flow sends one OTP automatically when entering the MFA step and local
 
 Current implementation path:
 ```
-POST https://entrez.enphaseenergy.com/tokens
-Content-Type: application/json
-
-{
-  "session_id": "<session_id>",
-  "email": "<email>"
-}
+GET https://enlighten.enphaseenergy.com/users/self/token
+Accept: application/json, text/plain, */*
+X-Requested-With: XMLHttpRequest
+Cookie: <authenticated Enlighten session>
 ```
 
 Observed response:
@@ -6655,8 +6726,11 @@ Observed response:
 Observed behavior:
 - This is the token bootstrap path used by the integration today.
 - The token is stored as both the access token and `e-auth-token` value for cookie-backed site discovery and many EV endpoints.
+- The endpoint can rotate the authenticated session cookie. The integration re-serializes the cookie jar after minting and persists the rotated cookies before site discovery.
 - If `expires_at` is absent, the client decodes the JWT `exp` claim locally.
-- `401` and `403` from Entrez are treated as invalid credentials. Other failures, including `404`, `422`, `429`, auth unavailability, and generic client errors, are logged/debugged and cookie-only site discovery continues where possible.
+- `401` and `403` are treated as invalid credentials. Other failures, including `404`, `422`, `429`, auth unavailability, and generic client errors, are logged/debugged and cookie-only site discovery continues where possible.
+
+The former `POST https://entrez.enphaseenergy.com/tokens` mint was retired by Enphase and is no longer called.
 
 Legacy/documented JWT retrieval paths from earlier captures:
 
@@ -6698,10 +6772,10 @@ Observed behavior:
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-The current implementation does not use `https://entrez.enphaseenergy.com/access_token`.
+The current implementation does not use `https://entrez.enphaseenergy.com/access_token` or the retired Entrez `/tokens` mint.
 
 Instead:
-- the Entrez `POST /tokens` response is treated as the access/bearer token source;
+- the first-party `GET /users/self/token` response is treated as the access/bearer token source;
 - scheduler/control requests often prefer the JWT found in the `enlighten_manager_token_production` cookie when present;
 - timeseries requests derive `e-auth-token` from the JWT `session_id` claim rather than reusing the raw bearer token.
 
@@ -6732,7 +6806,7 @@ There is no single universal header set; the implementation varies headers by en
 | Endpoint family | Auth/header strategy in current client |
 | --- | --- |
 | Login + MFA | form POSTs plus cookie jar management; `X-CSRF-Token` added for MFA when an XSRF cookie is present |
-| Site discovery | authenticated cookies; `X-CSRF-Token`; add `Authorization` + `e-auth-token` when Entrez token retrieval succeeded |
+| Site discovery | authenticated cookies; `X-CSRF-Token`; add `Authorization` + `e-auth-token` when first-party token retrieval succeeded |
 | Basic Enlighten reads (`/app-api`, `/pv`, many EV reads) | authenticated cookies plus `e-auth-token` when available |
 | Scheduler + EV control overlays | base headers plus `Authorization: Bearer <jwt>` from manager-token cookie first, stored access token second |
 | Session history + EVSE timeseries | `Authorization: Bearer <jwt>`; `e-auth-token` set to JWT `session_id`; `username` set to JWT `user_id`; `requestid` UUID |
@@ -6749,7 +6823,7 @@ There is no single universal header set; the implementation varies headers by en
 - Site discovery after login:
   - authenticated cookies
   - `X-CSRF-Token` when an XSRF cookie is present
-  - `Authorization: Bearer <token>` and `e-auth-token: <token>` when Entrez token retrieval succeeds
+  - `Authorization: Bearer <token>` and `e-auth-token: <token>` when first-party session-token retrieval succeeds
 - Scheduler / EV control overlays:
   - `Authorization: Bearer <jwt>` from `enlighten_manager_token_production` cookie when present, otherwise the stored access token
 - Session history / EVSE timeseries:

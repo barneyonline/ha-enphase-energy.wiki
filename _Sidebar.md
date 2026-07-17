@@ -4,7 +4,6 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
-- [Using the Integration](Using-the-Integration)
 - [Envoy History Migration](Envoy-History-Migration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
 - [Service Status History](Service-Status-History)
@@ -21,6 +20,8 @@
 - [Heat Pump Device](Heat-Pump)
 - [Generator Device](Generator)
 - [Automation Examples](Automation-Examples)
+- [Grid Profile Control](Grid-Profile-Control)
+- [Requesting Enphase Installer Access](Installer-Access)
 
 ## Technical and development
 

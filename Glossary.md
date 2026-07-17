@@ -64,6 +64,9 @@ The Enphase EV charger family. EVSE means electric vehicle supply equipment and 
 **Microinverter**
 An Enphase inverter attached to solar panels. The integration exposes inventory, connectivity, and lifetime production data when available.
 
+**Grid profile**
+A country/region-specific Gateway compliance and operating profile managed through Enphase Activation. Applying one is installer-only and safety-sensitive.
+
 **HEMS**
 Home Energy Management System. In this integration, HEMS endpoints provide extra inventory and energy channels such as heat-pump runtime and consumption data.
 
@@ -101,6 +104,12 @@ An HTML login page returned by Enlighten where JSON was expected. The integratio
 
 **Optional endpoint**
 An Enphase endpoint family that enhances the integration but should not break the whole config entry when unavailable. Examples include scheduler details, HEMS runtime payloads, system-dashboard details, and some diagnostics-only payloads.
+
+**Activation**
+The installer-level Enphase cloud service used for site commissioning metadata and Grid Profile Control.
+
+**Standing alarm**
+An authoritative active alarm returned by the installer System Dashboard. Standing alarms can drive the Active System Events entity and optional System Event Repairs; ordinary historical event rows do not automatically indicate a problem.
 
 **Endpoint family**
 A group of related cloud calls tracked together for cache, stale data, diagnostics, and backoff decisions.
@@ -148,6 +157,9 @@ An Enphase battery feature that changes behavior for storm preparation. The inte
 
 **Grid control**
 Battery settings that control charge from grid, discharge to grid, and related schedule behavior.
+
+**Grid Mode controls**
+The safety-sensitive guided workflow under **Configure -> Advanced -> Grid Mode**, plus admin-only advanced actions for OTP request and mode submission. Eligibility is checked on demand rather than exposed through persistent control entities. These controls are distinct from the read-only Grid Mode sensor that observes the physical result.
 
 **Diagnostics-safe**
 Data that has been redacted enough to share in GitHub issues or support discussions without exposing credentials, account identifiers, site IDs, serials, network details, or opaque private links.

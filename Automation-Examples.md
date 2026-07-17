@@ -12,6 +12,8 @@ Use the UI to select the target device or entity. Replace placeholders like `<de
 - [Stop charging](Automation-Examples#stop-charging)
 - [Trigger an OCPP message](Automation-Examples#trigger-an-ocpp-message)
 - [Start live stream](Automation-Examples#start-live-stream-short-burst-of-fast-updates)
+- [Grid Mode actions](Automation-Examples#grid-mode-actions)
+- [IQ EV Charger device triggers](Automation-Examples#iq-ev-charger-device-triggers)
 - [Automation recipes](Automation-Examples#automation-recipes)
 - [Simple time-based automation](Automation-Examples#simple-time-based-automation-start-at-2300)
 - [Start charging when price is extremely low and the EV is plugged in](Automation-Examples#start-charging-when-price-is-extremely-low-and-the-ev-is-plugged-in)
@@ -78,6 +80,111 @@ service: enphase_ev.start_live_stream
 target:
   device_id: <device_id>
 ```
+
+### Grid Mode actions
+
+Use the guided **Configure -> Advanced -> Grid Mode** flow for manual changes. For deliberate automation, the Grid Mode actions are admin-only and require an Enphase config entry; they no longer accept device/entity targets or `site_id`.
+
+Request the OTP:
+
+```yaml
+action: enphase_ev.request_grid_toggle_otp
+data:
+  config_entry_id: <config_entry_id>
+```
+
+After the four-digit code arrives, apply the requested mode:
+
+```yaml
+action: enphase_ev.set_grid_mode
+data:
+  config_entry_id: <config_entry_id>
+  mode: off_grid
+  otp: "1234"
+```
+
+Prefer building these calls in the Home Assistant action editor so its Enphase config-entry selector supplies the opaque ID. The bundled script and automation blueprints have also moved to config-entry selection; see [Grid Control OTP Workflow](Grid-Control-OTP#bundled-blueprints).
+
+## IQ EV Charger device triggers
+
+The integration provides four IQ EV Charger device triggers when the charger has the matching Charging or Plugged In binary sensor:
+
+| Trigger | Fires when |
+| --- | --- |
+| `charging_started` | Charging changes from `off` to `on`. |
+| `charging_stopped` | Charging changes from `on` to `off`. |
+| `plugged_in` | Plugged In changes to on. |
+| `unplugged` | Plugged In changes to off. |
+
+The charging triggers require a real transition: `charging_started` does not fire merely because an unavailable sensor first becomes available as `on`, and `charging_stopped` does not fire merely because an unavailable sensor first becomes available as `off`. Plugged/unplugged triggers fire whenever their sensor changes to the named state.
+
+### Create a trigger in the automation editor
+
+1. Open **Settings -> Automations & scenes**.
+2. Create or edit an automation.
+3. Add a **Device** trigger.
+4. Select the IQ EV Charger.
+5. Select the required charging or cable trigger.
+
+Prefer creating the trigger in the editor first so Home Assistant fills in the installation-specific identifiers. If a charger is removed and re-added as a different device, review automations that reference the old `device_id`.
+
+![IQ EV Charger automation triggers](images/ev-charger-device-triggers.png)
+
+### YAML fields
+
+| Field | Description |
+| --- | --- |
+| `platform` | Required. Must be `device`. |
+| `domain` | Required. Must be `enphase_ev`. |
+| `device_id` | Required. The IQ EV Charger device-registry identifier. |
+| `entity_id` | Required. The matching charging or plugged-in binary sensor. |
+| `type` | Required. One of `charging_started`, `charging_stopped`, `plugged_in`, or `unplugged`. |
+
+#### Charging started
+
+```yaml
+triggers:
+  - platform: device
+    domain: enphase_ev
+    device_id: YOUR_CHARGER_DEVICE_ID
+    entity_id: binary_sensor.iq_ev_charger_charging
+    type: charging_started
+```
+
+#### Charging stopped
+
+```yaml
+triggers:
+  - platform: device
+    domain: enphase_ev
+    device_id: YOUR_CHARGER_DEVICE_ID
+    entity_id: binary_sensor.iq_ev_charger_charging
+    type: charging_stopped
+```
+
+#### Plugged in
+
+```yaml
+triggers:
+  - platform: device
+    domain: enphase_ev
+    device_id: YOUR_CHARGER_DEVICE_ID
+    entity_id: binary_sensor.iq_ev_charger_plugged_in
+    type: plugged_in
+```
+
+#### Unplugged
+
+```yaml
+triggers:
+  - platform: device
+    domain: enphase_ev
+    device_id: YOUR_CHARGER_DEVICE_ID
+    entity_id: binary_sensor.iq_ev_charger_plugged_in
+    type: unplugged
+```
+
+The integration does not provide custom automation conditions. Combine these triggers with Home Assistant's standard device/entity state conditions, for example requiring the Plugged In binary sensor to be `on` before a charging action.
 
 ## Automation recipes
 

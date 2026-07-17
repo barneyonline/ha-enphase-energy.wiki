@@ -12,9 +12,14 @@ docker compose -f devtools/docker/docker-compose.yml build ha-dev
 # Run the full test suite
 docker compose -f devtools/docker/docker-compose.yml run --rm ha-dev bash -lc "pytest tests/components/enphase_ev"
 
+# Run strict type checking across the full integration package
+docker compose -f devtools/docker/docker-compose.yml run --rm ha-dev bash -lc "mypy --strict --ignore-missing-imports --follow-imports=skip custom_components/enphase_ev"
+
 # Run pre-commit hooks
 docker compose -f devtools/docker/docker-compose.yml run --rm ha-dev bash -lc "pre-commit run --all-files"
 ```
+
+The repository pre-commit configuration also runs this full-package strict mypy check, so local validation and CI use the same scope.
 
 ## Related pages
 

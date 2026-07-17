@@ -69,7 +69,7 @@ The integration now uses **category-based** selection instead of per-charger che
 - **AC Battery**: beta AC Battery telemetry plus sleep-mode controls when the site reports `BatteryConfig.hasAcb=true`.
 - **EV Chargers**: charger entities and charger controls.
 - **Heat Pump**: heat-pump status, diagnostics, and usage sensors (when present in inventory).
-- **Microinverters**: microinverter diagnostics and per-inverter lifetime energy sensors.
+- **Microinverters**: fleet diagnostics, per-inverter lifetime energy, and optional installer-only Power telemetry (disabled by default).
 
 Notes:
 
@@ -80,30 +80,82 @@ Notes:
 
 ## Options
 
-To open options, go to Settings -> Devices and Services -> **Enphase Energy**, open the integration entry, click the gear icon for the site, then select **Settings**.
+To open options, go to **Settings -> Devices & services -> Enphase Energy -> integration entry -> gear icon -> Options**. In v4 the options are split into **Polling**, **Devices**, **Notifications**, **Authentication**, **Advanced**, and **Migrate Envoy History**, so saving one page does not overwrite choices on another. Available fields and device categories depend on the selected site, detected hardware, account permissions, and the APIs Enphase exposes for that account/site.
 
 | Step | Screenshot |
 | --- | --- |
 | 1. Open the **Enphase Energy** integration entry and click the site gear icon. | <a href="images/integration-entry.png" target="_blank" rel="noopener"><img src="images/integration-entry.png" alt="Enphase Energy integration entry with site gear icon" width="360"></a> |
-| 2. Select **Settings** from the options dialog. | <a href="images/envoy-migration-options.png" target="_blank" rel="noopener"><img src="images/envoy-migration-options.png" alt="Enphase Energy options dialog with Settings" width="360"></a> |
+| 2. Choose **Polling**, **Devices**, **Notifications**, **Authentication**, **Advanced**, or **Migrate Envoy History**. | <a href="images/options-v4-menu.png" target="_blank" rel="noopener"><img src="images/options-v4-menu.png" alt="Enphase Energy v4 options menu" width="360"></a> |
 
-- **Gateway**, **Battery**, **AC Battery**, **EV Chargers**, **Heat Pump**, **Microinverters**: Enable or disable device categories after setup.
-- **Fast poll interval (s)** and **Slow poll interval (s)**: Configure fast (charging/streaming) and slow (idle) polling intervals.
-- **Prefer fast polling while cloud stream active**: Prefer fast polling while cloud stream is active.
-- **API timeout (s)**: Request timeout in seconds.
-- **Nominal voltage (V)**: Fallback for EV charger power estimation.
-- **Session history interval (min)**: Minutes between cloud session-history fetches.
-- **Enable EV Charger Scheduler**: Expose the on-device charger schedule editor (`Schedule`, weekday switches, start/end time, refresh/save/delete) on supported chargers (see [Scheduler support](Using-the-Integration#scheduler-support)).
-- **Enable Battery Scheduler**: Expose battery schedule editor entities, battery schedule summary sensors, and battery schedule services on supported battery sites (see [Battery Scheduler](Battery-Scheduler)).
-- **Enable degraded service repairs**: Raise Home Assistant Repairs issues when optional Enphase services such as scheduler, session history, site energy, charger auth settings, or HEMS auth are degraded. Turn this off if you prefer to monitor those states through System Health and diagnostics instead of Repair notifications.
-- **Start reauthentication** and **Forget stored password**: Refresh credentials or remove the stored password.
+### Polling
 
-| View | Screenshot |
+| Field | Default | Allowed values | Effect |
+| --- | ---: | --- | --- |
+| **Fast poll interval (s)** | 30 seconds | 30–3,600 seconds | Used while a charger is charging or fast/streaming updates are active. |
+| **Slow poll interval (s)** | 60 seconds | 60–3,600 seconds | Used while idle. It cannot be lower than the fast interval. |
+| **Prefer fast polling while cloud stream active** | On | On/off | Keeps the fast interval while an Enphase cloud stream is active. |
+| **API timeout (s)** | 15 seconds | 5–120 seconds | Maximum time allowed for an individual API request. |
+| **Session history interval (min)** | 10 minutes | 1–1,440 minutes | Delay between IQ EV Charger session-history requests. |
+
+Shorter intervals increase Enphase cloud request volume and may contribute to rate limiting. If the integration reports `429` responses, retain or increase the defaults and allow its backoff window to complete.
+
+![Polling options](images/options-v4-polling.png)
+
+### Devices
+
+Device categories control whether category-specific entities are created. Available choices depend on site inventory.
+
+| Category | Effect |
 | --- | --- |
-| Polling, timeout, and voltage settings | <a href="images/options-top.png" target="_blank" rel="noopener"><img src="images/options-top.png" alt="Options dialog showing polling and voltage settings" width="360"></a> |
-| Category toggles and scheduler options | <a href="images/options-bottom.png" target="_blank" rel="noopener"><img src="images/options-bottom.png" alt="Options dialog showing category toggles and scheduler options" width="360"></a> |
-| Scheduler support enabled | <a href="images/options-scheduler-enabled.png" target="_blank" rel="noopener"><img src="images/options-scheduler-enabled.png" alt="Scheduler support enabled" width="360"></a> |
-| Options saved successfully | <a href="images/options-saved-success.png" target="_blank" rel="noopener"><img src="images/options-saved-success.png" alt="Options saved successfully" width="360"></a> |
+| **Gateway** | Enables IQ Gateway, meter, system-controller, grid, tariff, and related diagnostic entities when supported. |
+| **Battery** | Enables IQ Battery telemetry, schedules, and battery/grid controls when supported. |
+| **AC Battery** | Enables legacy AC Battery telemetry and sleep controls. Shown only when supported or previously selected. |
+| **EV Chargers** | Enables IQ EV Charger entities, controls, sessions, schedules, and device triggers. |
+| **Heat Pump** | Enables heat-pump entities when compatible HEMS inventory is present. |
+| **Microinverters** | Enables the shared IQ Microinverters device, connectivity/inventory data, and category entities. Per-inverter sensors are controlled separately below. |
+
+#### Device Features
+
+| Feature | Default | Effect |
+| --- | ---: | --- |
+| **Enable EV Charger Scheduler** | On | Exposes the on-device IQ EV Charger schedule editor on supported chargers. |
+| **Enable Battery Scheduler** | On | Exposes IQ Battery schedule editors, schedule inventory sensors, and related actions on supported sites. Turning it off removes the CFG, DTG, RBD, and summary sensors from the entity registry. |
+| **Enable Pricing Edits** | On | Exposes editable import/export tariff-rate number entities when Enphase returns writable tariff locators. Read-only tariff sensors and `enphase_ev.update_tariff` are independent. |
+| **Enable weather** | Off | Fetches authenticated current site weather and creates a weather entity only when the endpoint is available and returns a valid temperature. Turning the option off removes a weather entity previously created by the integration. |
+| **Enable Microinverter Lifetime Energy** | On | Creates all supported per-microinverter lifetime-production sensors. |
+| **Enable Microinverter Power** | Off | Creates per-microinverter parameter telemetry only when installer-level telemetry is available. |
+| **EV Charger nominal voltage (V)** | Site/locale-derived | Fallback for estimated charger power only when live voltage is unavailable. It does not replace live readings and should match the site's actual supply. |
+
+![Devices and Device Features options](images/options-v4-devices.png)
+
+### Notifications
+
+- **Enable degraded service repairs** is off by default. When enabled, it creates Repairs for optional degraded services such as scheduler, session history, site energy, charger authentication settings, and HEMS authentication. Turning it off clears and suppresses those optional Repairs only.
+- **Enable System Event Repair Notifications** is off by default. When enabled, authoritative active Enphase standing alarms create Repairs; they clear when the standing alarm clears or recovery is confirmed.
+
+Both switches affect Repair creation only. System Health, diagnostic attributes, endpoint backoff/recovery, read-only System Dashboard event collection, and the supported Active System Events diagnostic Problem sensor continue to operate. Critical authentication, cloud-connectivity, DNS, and rate-limit Repairs are not disabled.
+
+![Notification options](images/options-v4-notifications.png)
+
+### Authentication
+
+- **Start reauthentication** opens the login flow without removing the integration entry and refreshes its credentials/tokens.
+- **Forget stored password** removes the saved password and disables automatic password-based credential refresh. It does not remove the integration entry.
+
+Remembering the password is optional. Do not repeatedly start reauthentication while Enphase reports an authentication block; wait until the Repair's `blocked_until` time because repeated attempts can extend the lockout.
+
+![Authentication options](images/options-v4-authentication.png)
+
+### Advanced
+
+Installer-only Enphase features require additional account permissions. If you own or are authorised to service the site, see [Requesting Enphase installer access](Installer-Access) for the current training, certification, and Enphase Support request process. Enphase makes the final access decision, and requirements vary by region and product.
+
+- **Grid Mode** starts a guided control workflow. It refreshes eligibility, shows the current mode, requests one OTP after a different mode is selected, requires the OTP and explicit confirmation, revalidates eligibility, and reports when Enphase accepts the request. The read-only Grid Mode sensor remains available independently and observes the physical result.
+- **Grid Profile Control** appears only with confirmed installer-level Activation access and at least one country-scoped region. It stages country/region-valid profiles and requires a separate apply confirmation.
+
+See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-Profile-Control), [IQ Gateway Device](IQ-Gateway), and [Requesting Enphase Installer Access](Installer-Access).
+
+![Advanced options](images/options-v4-advanced.png)
 
 ## Reconfigure
 
@@ -144,7 +196,25 @@ To open options, go to Settings -> Devices and Services -> **Enphase Energy**, o
 9. If upgrading to `v2.7.5` or later, enable the new **AC Battery** category when it appears for supported sites and review the new AC Battery device/entities.
 10. If upgrading to `v2.8.0` or later, review integration options and enable **EV Charger Scheduler** and **Battery Scheduler** separately as needed; charger schedule editing now uses an on-device editor instead of Home Assistant schedule helpers, and battery schedule editing uses a shared editor on the battery device instead of separate create/edit entity sets.
 11. If upgrading to `v3.0.0` or later, review tariff entities on the IQ Gateway device and any automations that call OCPP trigger messages; advanced trigger messages now require explicit confirmation.
-12. Review release notes for additional breaking changes.
+12. If upgrading to `v4.0.0b1` or later, review the following breaking and opt-in changes:
+    - Optional degraded-service Repairs and System Event Repairs default off; enable them under **Options -> Notifications** if wanted.
+    - Manual grid-mode controls initially became opt-in under **Options -> Advanced -> Grid Mode**. This b1 behavior is superseded by the guided workflow introduced in PR #789, described below.
+    - Battery CFG, DTG, RBD, and summary schedule sensors now exist only while **Enable Battery Scheduler** is on.
+    - IQ EV Charger Power and Last Reported no longer publish internal calculation or stable device metadata attributes. IQ Battery charge and microinverter lifetime-energy entities no longer publish high-cardinality device metadata; use integration diagnostics for full payloads.
+    - Editable tariff numbers are controlled by **Enable Pricing Edits**. The option defaults on and does not affect read-only tariff sensors or `enphase_ev.update_tariff`.
+    - Per-inverter Telemetry entities are now named **Power**, remain disabled by default, and appear in Sensors rather than Diagnostic without changing entity registry identities.
+13. If upgrading to `v4.0.0b2` or later, note the following non-breaking additions and reliability changes:
+    - The Enphase Cloud device can expose a new **System Event History** calendar from the homeowner event feed. It is created after that endpoint first succeeds and does not require installer-only System Dashboard access.
+    - Isolated empty IQ EV Charger status responses now preserve charger entities and their last good state while the integration awaits repeated absence and inventory confirmation.
+    - Turning **Enable weather** off now removes an existing Enphase site weather entity.
+    - Active System Events excludes rows explicitly classified as informational without changing its standing-alarm and high-impact Problem threshold.
+14. If upgrading to PR `#789` or a later release containing it, review the intentionally breaking Grid Mode changes:
+    - **Configure -> Advanced -> Grid Mode** now runs a guided, OTP-confirmed workflow; there is no persistent enable option.
+    - Config-entry migration removes the retired **Grid Control Status** sensor, **Request Grid Toggle OTP** button, and saved `grid_toggle_enabled` option. The read-only **Grid Mode** sensor remains.
+    - `enphase_ev.request_grid_toggle_otp` and `enphase_ev.set_grid_mode` are admin-only and require `config_entry_id`. Update scripts, automations, and dashboards that use a device/entity target or `site_id`.
+    - Re-import or update the bundled Grid Mode blueprints. They now select an Enphase config entry; the script blueprint uses separate **Request OTP** and **Apply Grid Mode** operations.
+    - The Grid Mode sensor no longer exposes `grid_control_supported` or `grid_toggle_allowed`; eligibility is refreshed and displayed only while the workflow or advanced actions run.
+15. Review release notes for additional fixes and internal reliability changes.
 
 If you need to roll back:
 
@@ -156,4 +226,12 @@ If you need to roll back:
 ## Related pages
 
 - [Using the Integration](Using-the-Integration)
+- [Grid Profile Control](Grid-Profile-Control)
+- [Grid Control OTP Workflow](Grid-Control-OTP)
+- [IQ Gateway pricing edits](IQ-Gateway#tariff-entities)
+- [IQ Microinverters Device](IQ-Microinverters#feature-controls)
+- [IQ EV Charger device triggers](Automation-Examples#iq-ev-charger-device-triggers)
+- [Enphase Cloud weather](Enphase-Cloud#weather)
+- [Envoy History Migration](Envoy-History-Migration)
+- [Requesting Enphase Installer Access](Installer-Access)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
