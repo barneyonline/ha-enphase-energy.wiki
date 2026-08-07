@@ -3,7 +3,7 @@
 Use this page to set up and run the repository development and validation environment.
 
 The repository includes a ready-to-use Docker setup under devtools/docker/ for reproducible testing.
-Current development and CI target Home Assistant `2026.3.0` or newer and Python `3.14`.
+The minimum supported release is Home Assistant `2026.6.0` with Python `3.14`. On Home Assistant 2026.7 and newer the integration uses the typed percentage unit; it retains the compatible string unit on 2026.6. CI also includes a Home Assistant `2026.8` compatibility lane for per-config-entry device-registry behavior.
 
 ```bash
 # Build the dev image

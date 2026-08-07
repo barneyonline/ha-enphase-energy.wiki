@@ -1,6 +1,6 @@
 <img src="images/banners/grid-profile-control.svg" alt="Grid Profile Control banner" width="100%">
 
-Use this page for the installer-only Enphase Activation workflow that reads or applies the IQ Gateway grid profile.
+Use this page for the Enphase cloud workflow that reads the IQ Gateway grid-profile label and, with installer Activation access, browses or applies a profile.
 
 ## Contents
 
@@ -14,9 +14,12 @@ Use this page for the installer-only Enphase Activation workflow that reads or a
 
 ## Eligibility and architecture
 
-Grid Profile Control requires confirmed installer-level Enphase Activation access. The option appears only after the integration confirms installer access and Activation returns at least one region for the site's country. A homeowner account can continue using other supported integration features when Grid Profile Control is unavailable.
+Reading and changing the profile use different capability levels:
 
-The implementation is cloud-only. It uses Enphase Activation endpoints, does not authenticate directly to the IQ Gateway, and does not require LAN access or local Gateway credentials. When access is available, the IQ Gateway device exposes the current profile through its **Grid Profile** sensor.
+- A homeowner/owner account can receive the current profile label from authenticated Enlighten Settings. This creates the **Grid Profile** sensor with `support_state: read_only_available`, but does not expose the control workflow or write actions.
+- Browsing catalogs and applying a profile requires confirmed installer-level Enphase Activation access. The option appears only after the integration confirms installer access and Activation returns at least one region for the site's country.
+
+The implementation is cloud-only. It bootstraps the short-lived Activation launch context from authenticated Enlighten Settings, does not authenticate directly to the IQ Gateway, and does not require LAN access or local Gateway credentials. Owner-read mode refreshes the Settings-derived label hourly without repeatedly calling installer-only Activation endpoints.
 
 If you own or are authorised and qualified to service the site but do not have the required account role, see [Requesting Enphase Installer Access](Installer-Access).
 
@@ -45,13 +48,15 @@ If you own or are authorised and qualified to service the site but do not have t
 
 ## Grid Profile sensor
 
-The **Grid Profile** sensor is created on the IQ Gateway device only after installer access and Activation support are confirmed. Its state is the current profile name. Attributes include the full `profile_id`, profile group, PEL Enhanced status, 277 V compatibility, recommended status, country, region, support state, and Gateway target count.
+The **Grid Profile** sensor is created on the IQ Gateway device after either installer Activation discovery succeeds or an owner-readable Settings profile label is found. Its state is the current profile name.
+
+Installer-backed attributes can include the full `profile_id`, profile group, PEL Enhanced status, 277 V compatibility, recommended status, country, region, and Gateway target count. Owner-read mode sets `source` to the Settings-derived source and `support_state` to `read_only_available`; catalog-only attributes may be `null` because the account cannot query those installer routes.
 
 ![Current Grid Profile sensor](images/grid-profile-sensor.png)
 
 ## Grid Profile actions
 
-Run these actions from **Developer Tools -> Actions**, scripts, or automations. Prefer a site device/entity target. Use `site_id` or `config_entry_id` only when an explicit target is not available.
+Run these actions from **Developer Tools -> Actions**, scripts, or automations. Prefer a site device/entity target. Use `site_id` or `config_entry_id` only when an explicit target is not available. Read-only owner access does not make these actions writable.
 
 ### Browse Grid Profiles
 
@@ -98,7 +103,8 @@ The action rejects a missing confirmation and profiles outside the site's valid 
 | Symptom | Meaning and next step |
 | --- | --- |
 | Grid Profile Control does not appear | Installer Activation access was not confirmed, no country-scoped regions were returned, or Activation data is temporarily unavailable. Reload after access/data recovers. |
-| **Installer access required** | Enphase denied the Activation route for this account. Other owner-level integration features can continue. See [Installer Access](Installer-Access). |
+| Grid Profile sensor appears but control does not | Expected for an owner account. `support_state: read_only_available` means the Settings label is readable but profile catalogs and writes remain installer-only. |
+| **Installer access required** | Enphase denied the installer-only Activation route. The read-only sensor may still work from Settings. Other owner-level integration features can continue. See [Installer Access](Installer-Access). |
 | **Grid profile control is unavailable** | The runtime or Activation data is temporarily unavailable; this is distinct from a confirmed permission denial. Retry after cloud access recovers. |
 | No regions available | Activation returned no region for the site's country. Confirm the site country and installer access, then retry. |
 | No profiles match | Switch between commonly used and all profiles, clear the search, or choose another offered region. |

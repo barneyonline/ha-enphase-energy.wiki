@@ -65,7 +65,13 @@ The Enphase EV charger family. EVSE means electric vehicle supply equipment and 
 An Enphase inverter attached to solar panels. The integration exposes inventory, connectivity, and lifetime production data when available.
 
 **Grid profile**
-A country/region-specific Gateway compliance and operating profile managed through Enphase Activation. Applying one is installer-only and safety-sensitive.
+A country/region-specific Gateway compliance and operating profile managed through Enphase Activation. Owner accounts may be able to read the current Settings label; browsing and applying profiles remains installer-only and safety-sensitive.
+
+**PowerMatch**
+An Enphase IQ Battery optimization control exposed only when BatteryConfig reports the feature as visible, unlocked, and writable for the site/account.
+
+**VPP / ELRP**
+Virtual Power Plant / Emergency Load Reduction Program. The integration can optionally expose read-only enrolled-program events as a calendar and next-event sensors; it does not enroll a site or control event participation.
 
 **HEMS**
 Home Energy Management System. In this integration, HEMS endpoints provide extra inventory and energy channels such as heat-pump runtime and consumption data.
@@ -106,7 +112,7 @@ An HTML login page returned by Enlighten where JSON was expected. The integratio
 An Enphase endpoint family that enhances the integration but should not break the whole config entry when unavailable. Examples include scheduler details, HEMS runtime payloads, system-dashboard details, and some diagnostics-only payloads.
 
 **Activation**
-The installer-level Enphase cloud service used for site commissioning metadata and Grid Profile Control.
+The Enphase cloud service used for commissioning metadata and Grid Profile Control. The integration can read the current Settings-page profile label for owner accounts, while catalog browsing and apply operations require installer-level Activation access.
 
 **Standing alarm**
 An authoritative active alarm returned by the installer System Dashboard. Standing alarms can drive the Active System Events entity and optional System Event Repairs; ordinary historical event rows do not automatically indicate a problem.

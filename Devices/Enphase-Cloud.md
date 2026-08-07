@@ -1,6 +1,6 @@
 <img src="images/banners/enphase-cloud.svg" alt="Enphase Cloud Device banner" width="100%">
 
-The **Enphase Cloud** device is always created. It hosts cloud connectivity diagnostics, site-level energy-flow and live power sensors, and supported optional weather and homeowner event-history entities.
+The **Enphase Cloud** device is always created. It hosts cloud connectivity diagnostics, site-level energy-flow and live power sensors, and supported optional weather, homeowner event-history, and VPP/ELRP event entities.
 
 ## Contents
 
@@ -9,6 +9,7 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 - [Controls](#controls)
 - [Weather](#weather)
 - [System Event History calendar](#system-event-history-calendar)
+- [VPP Events calendar and sensors](#vpp-events-calendar-and-sensors)
 - [Sensors](#sensors)
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Attributes](#attributes)
@@ -52,6 +53,23 @@ The integration follows Enphase's cursor pagination only as far as needed for th
 - **Availability:** after the first successful homeowner event-history response
 - **Current-event state:** none; events are retrieved on demand for the requested calendar range
 
+## VPP Events calendar and sensors
+
+VPP/ELRP monitoring is read-only and disabled by default. Enable **Options -> Devices -> Device Features -> Enable VPP events**. While disabled, the integration makes no requests to Enphase's VPP service.
+
+On an enrolled site, the first valid event response creates six entities on the Enphase Cloud device:
+
+| Name | Type | Description | Entity |
+| --- | --- | --- | --- |
+| VPP Events | `Calendar` | Cached Enphase VPP/ELRP events. Calendar summaries show the subtype (or type) and status; descriptions include normalized type, subtype, and status only. | <code>calendar.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>vpp_<wbr>events</code> |
+| Next VPP Event Start | `Timestamp sensor` | Start of the current or next non-terminal event. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>vpp_<wbr>next_<wbr>event_<wbr>start</code> |
+| Next VPP Event End | `Timestamp sensor` | End of the current or next non-terminal event. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>vpp_<wbr>next_<wbr>event_<wbr>end</code> |
+| Next VPP Event Type | `Sensor` | Event type returned by Enphase, preserving unknown strings. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>vpp_<wbr>next_<wbr>event_<wbr>type</code> |
+| Next VPP Event Subtype | `Sensor` | Event subtype returned by Enphase. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>vpp_<wbr>next_<wbr>event_<wbr>subtype</code> |
+| Next VPP Event Status | `Sensor` | Event status returned by Enphase. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>vpp_<wbr>next_<wbr>event_<wbr>status</code> |
+
+A confirmed unenrolled response removes these entities. Ambiguous enrollment keeps existing registry entities unavailable and does not guess from eligible-program lists. Event data refreshes every five minutes, can retain the last successful cache for up to one hour after a transient failure, and is capped at 500 normalized records. Diagnostics expose only aggregate enrollment/event health and never include site, enrollment, program, event, Gateway, or request identifiers.
+
 ## Sensors
 
 | Name | Type | Description | Entity | Attributes |
@@ -61,7 +79,7 @@ The integration follows Enphase's cursor pagination only as far as needed for th
 | Site Consumption | `Sensor` | Cumulative total site load or consumption in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>consumption</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Site Grid Import | `Sensor` | Cumulative imported grid energy in `kWh`. Sparse direct import buckets can fall back to fuller component totals so the lifetime value does not remain stale when Enphase omits some direct samples. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>grid_<wbr>import</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Grid Power | `Sensor` | Optional signed live grid power in watts. Positive means import and negative means export. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_flow_kwh</code><br><code>last_window_seconds</code><br><code>method</code><br><code>source_flows</code> |
-| Site Grid Export | `Sensor` | Cumulative exported grid energy in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>grid_<wbr>export</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
+| Site Grid Export | `Sensor` | Cumulative energy delivered to the grid in `kWh`, including solar-to-grid, battery-to-grid, and generator-to-grid channels when present. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>grid_<wbr>export</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Site Battery Charge | `Sensor` | Cumulative battery charge energy in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>battery_<wbr>charge</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Site Battery Discharge | `Sensor` | Cumulative battery discharge energy in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>battery_<wbr>discharge</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Battery Power | `Sensor` | Optional signed live battery power in watts. Positive means discharge and negative means charge. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_flow_kwh</code><br><code>last_window_seconds</code><br><code>method</code><br><code>source_flows</code> |
@@ -105,6 +123,7 @@ The integration follows Enphase's cursor pagination only as far as needed for th
 
 - Lifetime-energy flow sensors expose `sampled_at_utc` and `last_reset_at` when those values are available from the current payload or restored state.
 - `Site Grid Import` prefers direct lifetime-energy channels when they are complete enough, and can fall back to richer component totals when the direct channel is sparse.
+- `Site Grid Export` combines solar, battery, and generator export. On first upgrade from the former solar-only composition, a persisted offset preserves total-increasing Energy Dashboard statistics; that offset clears when Enphase reports a real source reset.
 - `Current Grid Power` replaced the old split `grid_import_power` and `grid_export_power` entities. Import is positive and export is negative.
 - Derived grid and battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore.
 - Device lifetime channels (`evse`, `heatpump`, `water_heater`) can be backfilled from the HEMS lifetime endpoint when missing from the primary lifetime-energy payload.
@@ -129,6 +148,12 @@ The integration follows Enphase's cursor pagination only as far as needed for th
 - Rows explicitly labelled `Info` or `Informational` in their event metadata are excluded from Active System Events. Standing alarms and active high-impact events continue to drive its Problem state.
 - Optional System Event Repairs are default off under **Options -> Notifications**. When enabled, only authoritative standing alarms create Repairs; matching explicitly resolved events clear them.
 - Event reads are paginated, and diagnostics expose when a bounded result was truncated. Missing prior-day Repairs use a persisted six-hour grace period before expiry.
+
+### VPP/ELRP monitoring
+
+- VPP event monitoring is independent of System Event History and Active System Events; it does not create Repairs or provide battery control.
+- Only the authoritative enrolled program is used. A valid empty enrollment means the site is unenrolled; a valid empty event list means it is enrolled with no events.
+- Turning the feature off clears its runtime cache, removes its entities, and stops VPP endpoint traffic.
 
 ## Related pages
 

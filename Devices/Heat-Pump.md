@@ -76,6 +76,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 ### Diagnostics and degraded data
 
+- Recurring HEMS inventory and Heat Pump runtime polling run only while the **Heat Pump** device category is selected. Setup/reconfigure may still make a discovery probe, and HEMS lifetime fallback remains available for supported EVSE or water-heater energy channels.
 - HEMS support-preflight, inventory, and heat-pump power caches are intentionally short so stale or empty HEMS data is retried promptly.
 - `sensor.enphase_site_<site_id>_heat_pump_connectivity_status` and `sensor.enphase_site_<site_id>_heat_pump_energy_meter` remain inventory/health diagnostics and can still appear even when runtime-state data is unavailable.
 - `sensor.enphase_site_<site_id>_heat_pump_sg_ready_gateway` is a disabled-by-default inventory diagnostic for `SG_READY_GATEWAY` members. It complements, rather than replaces, the runtime-backed SG-Ready entities.

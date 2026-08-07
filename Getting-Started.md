@@ -25,7 +25,7 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Requirements and compatibility
 
-- Minimum supported Home Assistant version: 2026.3.0.
+- Minimum supported Home Assistant version: 2026.6.0.
 - Requires an Enphase Enlighten account.
 - Requires cloud connectivity to Enphase services.
 
@@ -80,7 +80,7 @@ Notes:
 
 ## Options
 
-To open options, go to **Settings -> Devices & services -> Enphase Energy -> integration entry -> gear icon -> Options**. In v4 the options are split into **Polling**, **Devices**, **Notifications**, **Authentication**, **Advanced**, and **Migrate Envoy History**, so saving one page does not overwrite choices on another. Available fields and device categories depend on the selected site, detected hardware, account permissions, and the APIs Enphase exposes for that account/site.
+To open options, go to **Settings -> Devices & services -> Enphase Energy -> integration entry -> gear icon -> Options**. In v4 the options are split into **Polling**, **Devices**, **Notifications**, **Authentication**, **Advanced**, and **Migrate Envoy History**, so saving one page does not overwrite choices on another. Polling and other non-topology changes are applied to the running integration without an entity reload; device/topology changes reload while preserving the last published state. Available fields and device categories depend on the selected site, detected hardware, account permissions, and the APIs Enphase exposes for that account/site.
 
 | Step | Screenshot |
 | --- | --- |
@@ -122,6 +122,7 @@ Device categories control whether category-specific entities are created. Availa
 | **Enable Battery Scheduler** | On | Exposes IQ Battery schedule editors, schedule inventory sensors, and related actions on supported sites. Turning it off removes the CFG, DTG, RBD, and summary sensors from the entity registry. |
 | **Enable Pricing Edits** | On | Exposes editable import/export tariff-rate number entities when Enphase returns writable tariff locators. Read-only tariff sensors and `enphase_ev.update_tariff` are independent. |
 | **Enable weather** | Off | Fetches authenticated current site weather and creates a weather entity only when the endpoint is available and returns a valid temperature. Turning the option off removes a weather entity previously created by the integration. |
+| **Enable VPP events** | Off | For enrolled sites, fetches read-only VPP/ELRP events and creates a **VPP Events** calendar plus five next-event sensors on the Enphase Cloud device. No VPP service requests are made while disabled. |
 | **Enable Microinverter Lifetime Energy** | On | Creates all supported per-microinverter lifetime-production sensors. |
 | **Enable Microinverter Power** | Off | Creates per-microinverter parameter telemetry only when installer-level telemetry is available. |
 | **EV Charger nominal voltage (V)** | Site/locale-derived | Fallback for estimated charger power only when live voltage is unavailable. It does not replace live readings and should match the site's actual supply. |
@@ -151,7 +152,7 @@ Remembering the password is optional. Do not repeatedly start reauthentication w
 Installer-only Enphase features require additional account permissions. If you own or are authorised to service the site, see [Requesting Enphase installer access](Installer-Access) for the current training, certification, and Enphase Support request process. Enphase makes the final access decision, and requirements vary by region and product.
 
 - **Grid Mode** starts a guided control workflow. It refreshes eligibility, shows the current mode, requests one OTP after a different mode is selected, requires the OTP and explicit confirmation, revalidates eligibility, and reports when Enphase accepts the request. The read-only Grid Mode sensor remains available independently and observes the physical result.
-- **Grid Profile Control** appears only with confirmed installer-level Activation access and at least one country-scoped region. It stages country/region-valid profiles and requires a separate apply confirmation.
+- **Grid Profile Control** appears only with confirmed installer-level Activation access and at least one country-scoped region. It stages country/region-valid profiles and requires a separate apply confirmation. Owner accounts may still receive the read-only **Grid Profile** sensor even though this control workflow is absent.
 
 See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-Profile-Control), [IQ Gateway Device](IQ-Gateway), and [Requesting Enphase Installer Access](Installer-Access).
 
@@ -192,7 +193,7 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 5. If upgrading to `v2.4.0` or later, use `Current Production Power` instead of `Current Power Consumption` in older cloud live-power docs/cards.
 6. If upgrading to `v2.4.0` or later, review heat-pump cards and automations: runtime activity now lives on `Heat Pump Runtime Status`, and the legacy `Heat Pump SG-Ready Gateway` entity was removed.
 7. If upgrading to `v2.5.0` or later, review battery cards and automations: per-battery `Status` now reports runtime state, and the legacy battery inventory / battery active-microinverters sensors were removed.
-8. If upgrading to `v3.0.0` or later, confirm Home Assistant is already on `2026.3.0` or newer.
+8. If upgrading to `v3.0.0`, confirm Home Assistant is already on `2026.3.0` or newer. Current v4 releases require Home Assistant `2026.6.0` or newer.
 9. If upgrading to `v2.7.5` or later, enable the new **AC Battery** category when it appears for supported sites and review the new AC Battery device/entities.
 10. If upgrading to `v2.8.0` or later, review integration options and enable **EV Charger Scheduler** and **Battery Scheduler** separately as needed; charger schedule editing now uses an on-device editor instead of Home Assistant schedule helpers, and battery schedule editing uses a shared editor on the battery device instead of separate create/edit entity sets.
 11. If upgrading to `v3.0.0` or later, review tariff entities on the IQ Gateway device and any automations that call OCPP trigger messages; advanced trigger messages now require explicit confirmation.
@@ -214,7 +215,13 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
     - `enphase_ev.request_grid_toggle_otp` and `enphase_ev.set_grid_mode` are admin-only and require `config_entry_id`. Update scripts, automations, and dashboards that use a device/entity target or `site_id`.
     - Re-import or update the bundled Grid Mode blueprints. They now select an Enphase config entry; the script blueprint uses separate **Request OTP** and **Apply Grid Mode** operations.
     - The Grid Mode sensor no longer exposes `grid_control_supported` or `grid_toggle_allowed`; eligibility is refreshed and displayed only while the workflow or advanced actions run.
-15. Review release notes for additional fixes and internal reliability changes.
+15. If upgrading from `v4.0.0` to `v4.2.1`, note the following additions and fixes:
+    - `v4.0.1` and `v4.0.2` improve Options state preservation and Activation authentication. Disabling the Heat Pump category also stops recurring HEMS inventory/runtime polling.
+    - `v4.1.0` adds the capability-gated **PowerMatch** switch on supported IQ Battery sites. Use `v4.2.1` or later: it sends the first-party PowerMatch write payload required by Enphase.
+    - `v4.1.1` fixes battery and per-microinverter entities that could remain unavailable after delayed cloud warmup.
+    - `v4.2.0` adds default-off VPP/ELRP event monitoring, owner-readable Grid Profile state, control-only DTG windows, complete grid-export totals, and battery LED status `7` as **Error**.
+    - **Site Grid Export** now includes solar-to-grid, battery-to-grid, and generator-to-grid energy. The integration preserves existing Energy Dashboard statistics continuity when it first adopts the expanded total.
+16. Review release notes for additional fixes and internal reliability changes.
 
 If you need to roll back:
 

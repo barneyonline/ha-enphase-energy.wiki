@@ -51,6 +51,8 @@ The options flow also owns safety-sensitive guided workflows. PR #789 moves Grid
 
 `__init__.py` handles config entry setup and unload. It creates the coordinator and invokes its public bootstrap API. Coordinator-owned setup restores compact discovery state and starts independent power acquisition before the authoritative status refresh. Config-entry setup blocks only on that refresh before forwarding platforms; translation and version priming run concurrently, optional endpoint families warm up in feature-aware stages, and schedule sync and other long-running work start in the background.
 
+Config-entry update handling separates live-applicable options from topology changes. Polling, timeout, history, voltage, scheduler, pricing, and notification changes update the existing coordinator and publish without unloading entities. Device/topology changes still reload the entry, but hand the runtime across the reload so platforms can recreate entities from the last published state immediately while refresh continues in the background. VPP Events is a topology option: disabling it clears its cache before warmup so preserved events cannot be republished and no VPP requests are made.
+
 Device and entity registry cleanup remains intentionally conservative. Startup migrations run once per migration version, while normal reconciliation runs only after a topology change rather than every telemetry update. Cleanup waits for inventory readiness so transient cloud discovery failures do not remove user-customized entities.
 
 Config-entry schema migration is separate from ordinary registry reconciliation. Minor version 2 removes the retired `grid_toggle_enabled` option plus the integration-owned Grid Control Status sensor and Request Grid Toggle OTP button while preserving the read-only Grid Mode sensor.
@@ -121,6 +123,7 @@ Runtime managers keep endpoint-family behavior out of the main coordinator:
 - `heatpump_runtime.py` handles HEMS heat-pump runtime state, daily consumption, and diagnostics snapshots.
 - `grid_profile_runtime.py` owns installer Activation discovery, country/region/profile catalogs, current profile state, serialized confirmed writes, and follow-up refreshes.
 - `system_events.py` paginates System Dashboard events and standing alarms, builds the bounded active-event view, persists Repair last-seen checkpoints, and independently manages the bounded on-demand homeowner event-history cache used by the Enphase Cloud calendar.
+- `vpp_runtime.py` owns opt-in VPP/ELRP enrollment, authoritative single-program resolution, normalized event caching, one-hour stale-data retention, and identifier-free diagnostics. Enrollment refreshes every six hours, a confirmed program can be reused for seven days, and events refresh every five minutes.
 - `current_power_runtime.py`, `evse_feature_flags_runtime.py`, `auth_refresh_runtime.py`, `ac_battery_runtime.py`, and `request_metrics.py` handle smaller endpoint families and operation-scoped request performance.
 
 These managers should own cache lifetimes, stale data decisions, and endpoint-specific parsing for their family. The coordinator should expose their normalized state through properties and helper methods.
@@ -150,6 +153,10 @@ Entity platforms under `sensor.py`, `binary_sensor.py`, `button.py`, `number.py`
 
 Optional discovery-only platforms follow an additional rule: weather, homeowner event history, installer event monitoring, grid profile state, and installer inverter telemetry create entities only after their endpoint confirms support and usable data. A suppressed endpoint should not leave a permanently unavailable entity; registry removal still waits for conclusive discovery/inventory state where required.
 
+VPP/ELRP is a Cloud-device feature rather than a device family. `calendar.py` and `sensor_vpp.py` publish six read-only entities only after a valid events response, or restore them from registry records during reload. Confirmed unenrollment removes them; ambiguous enrollment leaves registered entities unavailable and never guesses from eligible-program lists.
+
+`device_registry_compat.py` centralizes config-entry-scoped device lookup and association. This keeps synchronization, cleanup, and service routing compatible with Home Assistant 2026.8's per-entry device identifiers while retaining support for the minimum 2026.6 release.
+
 ## Diagnostics, Redaction, And Repairs
 
 `diagnostics.py` builds Home Assistant config-entry and device diagnostics. `coordinator_diagnostics.py` builds coordinator health snapshots and manages repair issues. Degraded-service and System Event Repairs are entry-scoped, default off, and have independent notification options; critical auth, cloud, DNS, rate-limit, and battery-profile pending Repairs remain independent. `log_redaction.py` and `runtime_helpers.redact_battery_payload` are the shared redaction helpers.
@@ -159,6 +166,8 @@ Diagnostics may include raw or near-raw Enphase payloads after redaction. Any ne
 - Tokens, cookies, credentials, emails, user IDs, and auth headers.
 - Site IDs, serials, device UIDs, MAC addresses, IP addresses, hostnames, URLs, and modem/SIM identifiers.
 - Nested payloads where future fields may add identifiers.
+
+VPP diagnostics expose only enrollment/availability state, aggregate event counts, last-success/cached-data flags, and truncation. Site, enrollment, program, event, Gateway, and request identifiers are never included.
 
 When in doubt, redact broadly and expose counts, status summaries, field names, or shape summaries instead of raw values.
 

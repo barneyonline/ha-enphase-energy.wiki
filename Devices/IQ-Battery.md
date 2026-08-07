@@ -33,7 +33,9 @@ These entities appear only when the site reports compatible battery or system-co
 - Integration options expose **Enable Battery Scheduler** separately from **Enable EV Charger Scheduler**.
 - Write controls stay hidden when Enphase reports the capability as unavailable or the account does not have confirmed owner/installer write access.
 - Battery reserve and charge-from-grid availability prefer Enphase `cfgControl` visibility flags when those are present.
+- The `PowerMatch` switch appears only when Enphase returns an unlocked `powerMatchControl` capability with visible Boolean state and the account has confirmed battery write access.
 - The `Charge From Grid Schedule` switch only appears when Enphase exposes the writable force-schedule toggle.
+- The `Discharge To Grid Schedule` switch can also appear when `dtgControl` supplies an enabled state and start/end window without a separate per-day schedule row.
 - `Battery CFG Schedule Status` reports whether the charge-from-grid schedule is absent (`None`), waiting on Envoy sync (`Pending`), or active (`Active`).
 - While `Battery CFG Schedule Status` is `Pending`, CFG schedule updates are blocked to avoid conflicting writes while Enphase is still syncing the previous change.
 - The `Update CFG Schedule` action updates start time, end time, and/or limit in one request.
@@ -55,6 +57,7 @@ Use [IQ Gateway Device](IQ-Gateway) for system profile, storm, and grid-control 
 | --- | --- | --- | --- | --- |
 | Battery Reserve | `Number` | Battery reserve target in percent. Uses dynamic site capability limits and is fixed at `100%` when `Full Backup` is active. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>reserve</code> | - |
 | Charge Battery From Grid | `Switch` | Enables or disables grid charging when the active mode allows it. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>charge_<wbr>battery_<wbr>from_<wbr>grid</code> | <code>write_pending</code><br><code>write_age_seconds</code> |
+| PowerMatch | `Switch` | Enables or disables Enphase PowerMatch on supported sites. Availability is capability- and permission-gated; v4.2.1 sends the dedicated first-party PowerMatch payload and confirms the result from fresh battery settings. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>power_<wbr>match</code> | <code>write_pending</code><br><code>write_age_seconds</code> |
 | Charge From Grid Schedule | `Switch` | Turns the charge-from-grid schedule window on or off when Enphase exposes a writable force-schedule toggle. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>charge_<wbr>from_<wbr>grid_<wbr>schedule</code> | <code>write_pending</code><br><code>start_time</code><br><code>end_time</code><br><code>schedule_status</code><br><code>schedule_limit</code> |
 | Discharge To Grid Schedule | `Switch` | Enables or disables the discharge-to-grid schedule window when supported. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>discharge_<wbr>to_<wbr>grid_<wbr>schedule</code> | <code>write_pending</code><br><code>start_time</code><br><code>end_time</code><br><code>schedule_status</code><br><code>schedule_limit</code> |
 | Restrict Battery Discharge Schedule | `Switch` | Enables or disables the restrict-battery-discharge schedule window when supported. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>restrict_<wbr>battery_<wbr>discharge_<wbr>schedule</code> | <code>write_pending</code><br><code>start_time</code><br><code>end_time</code><br><code>schedule_status</code><br><code>schedule_limit</code> |
@@ -115,7 +118,7 @@ Notes:
 | Battery CFG Schedules | `Sensor` | Inventory summary for charge-from-grid schedules discovered from the Enphase battery schedule payload. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>cfg_<wbr>schedules</code> | <code>schedule_type</code><br><code>schedule_count</code><br><code>schedule_ids</code><br><code>schedules</code> |
 | Battery DTG Schedules | `Sensor` | Inventory summary for discharge-to-grid schedules discovered from the Enphase battery schedule payload. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>dtg_<wbr>schedules</code> | <code>schedule_type</code><br><code>schedule_count</code><br><code>schedule_ids</code><br><code>schedules</code> |
 | Battery RBD Schedules | `Sensor` | Inventory summary for restrict-battery-discharge schedules discovered from the Enphase battery schedule payload. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>rbd_<wbr>schedules</code> | <code>schedule_type</code><br><code>schedule_count</code><br><code>schedule_ids</code><br><code>schedules</code> |
-| Status | `Sensor` | Per-battery runtime state derived from the raw `led_status` code, typically `Charging`, `Discharging`, `Idle`, or `Unknown`. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>status</code> | <code>state</code> |
+| Status | `Sensor` | Per-battery runtime state derived from the raw `led_status` code: `Charging`, `Discharging`, `Idle`, `Error`, or `Unknown`. Raw value `7` maps to `Error`. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>status</code> | <code>state</code> |
 | Health | `Sensor` | Per-battery health or state-of-health value when reported. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>health</code> | - |
 | Cycle Count | `Sensor` | Reported cycle count for the battery member. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>cycle_<wbr>count</code> | - |
 | Last Reported | `Timestamp sensor` | Last telemetry report time for the battery member. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>last_<wbr>reported</code> | - |
@@ -145,8 +148,10 @@ Notes:
 ### Controls and access
 
 - Reserve and shutdown ranges are dynamic and come from site capability payloads.
-- Battery reserve, shutdown, charge-from-grid, discharge-to-grid, restrict-discharge, and schedule editor controls require confirmed owner or installer battery write access.
+- Battery reserve, shutdown, PowerMatch, charge-from-grid, discharge-to-grid, restrict-discharge, and schedule editor controls require confirmed owner or installer battery write access.
+- PowerMatch is not inferred from the separate read-only UI-flags endpoint. If Enphase does not expose an unlocked `powerMatchControl` block in battery settings, the switch is not created.
 - `switch.enphase_site_<site_id>_charge_from_grid_schedule` is narrower than the shared editor: it only appears when Enphase exposes the force-schedule toggle itself.
+- A DTG control-only site can expose `switch.enphase_site_<site_id>_discharge_to_grid_schedule` and its `start_time`/`end_time` attributes even when the schedule inventory contains no DTG row.
 
 ### Scheduler behavior
 
@@ -160,6 +165,7 @@ Notes:
 
 - `sensor.<battery_serial>_charge_level` no longer exposes raw `led_status`.
 - Use `sensor.<battery_serial>_status` for the mapped runtime state and its raw numeric code.
+- Battery and microinverter member entities discovered during delayed cloud warmup are refreshed when their capabilities arrive; they no longer retain the initial unavailable snapshot.
 - v4 also removes high-cardinality battery device metadata from Charge Level state attributes. Download integration diagnostics when the complete device payload is needed.
 
 ## Scheduler workflow

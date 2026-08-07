@@ -16,6 +16,7 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 - [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
 - [Repair issues you may see](Troubleshooting-and-Support#repair-issues-you-may-see)
 - [Grid Profile Control is missing or delayed](Troubleshooting-and-Support#grid-profile-control-is-missing-or-delayed)
+- [VPP event entities are missing or unavailable](Troubleshooting-and-Support#vpp-event-entities-are-missing-or-unavailable)
 - [Grid mode change is blocked](Troubleshooting-and-Support#grid-mode-change-is-blocked)
 - [Known limitations](Troubleshooting-and-Support#known-limitations)
 - [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
@@ -44,11 +45,13 @@ For missing battery/grid controls, confirm battery/system-controller capabilitie
 
 The **Grid Control Status** sensor and **Request Grid Toggle OTP** button were retired by PR #789 and are removed automatically during config-entry migration. Use **Configure -> Advanced -> Grid Mode** for the guided workflow. The read-only **Grid Mode** sensor remains available on supported sites.
 
-Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. Active System Events, Grid Profile, and per-inverter Power telemetry additionally require installer access and are created only after their installer endpoints succeed. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
+Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. **VPP Events** and its next-event sensors require **Enable VPP events** plus confirmed enrollment and a valid event response. Active System Events and per-inverter Power telemetry require installer access. Grid Profile Control also requires installer access, but owner accounts can receive the read-only Grid Profile sensor from Enlighten Settings. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
 
 For missing Heat Pump or IQ Energy Router entities, confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices. The integration checks HEMS support from the Enphase system-dashboard summary endpoint; if a site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
 
 For missing microinverter entities, reconfigure the integration or open **Options -> Devices** and enable **Microinverters**. Installer parameter entities are named **Power**, appear under Sensors, and are disabled by default, so enable each required entity from the device page.
+
+For a missing **PowerMatch** switch, confirm the Battery category is enabled, the account has confirmed owner/installer battery write access, and the current battery settings expose `powerMatchControl` with `show: true`, a Boolean `enabled` value, and `locked` not true. Upgrade to v4.2.1 or later before testing writes.
 
 If reconfigure shows `wrong_account`, the existing entry is still tied to the original site. Remove the entry and add a new one to switch sites/accounts.
 
@@ -134,6 +137,8 @@ See [Service Status History](Service-Status-History) for the last 30 days of hou
 
 Optional degraded-service Repairs now default off for entries without a saved preference. Enable or disable them under **Options -> Notifications -> Enable degraded service repairs**. Disabling clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, and `hems_auth_degraded`) for that entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues remain active.
 
+An optional Grid Profile failure does not mark the overall Enphase site service degraded. An expected owner-role denial that still yields a Settings profile label is recorded as read-only success. HEMS authentication context is also kept out of unrelated Repair issues, so battery or other Repairs do not present an irrelevant HEMS failure.
+
 **Enable System Event Repair Notifications**, on the same Notifications page, is also default off. When enabled, authoritative Enphase standing alarms create Repairs. A matching explicitly resolved event or confirmed recovery clears its Repair even if the standing-alarm endpoint briefly retains a stale copy. Disabling notifications suppresses Repair creation only: read-only System Dashboard event collection and the supported Active System Events diagnostic Problem sensor continue.
 
 #### Repair issues you may see
@@ -154,6 +159,7 @@ Optional degraded-service Repairs now default off for entries without a saved pr
 
 Most availability-related issues clear automatically after successful recovery polling.
 `reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
+An ignored Repair stays ignored if the transient condition clears and later recurs. Battery profile writes are confirmed when either the configured cloud profile or the live hardware profile reaches the request, avoiding a false long-running pending issue when Enphase leaves the configured field stale.
 
 Example site-energy service repair issue and details:
 
@@ -165,7 +171,8 @@ Example site-energy service repair issue and details:
 
 ### Grid Profile Control is missing or delayed
 
-- If **Options -> Advanced -> Grid Profile Control** is absent, installer Activation access was not confirmed or no country-scoped regions were returned. A temporary Activation outage can also make the option unavailable.
+- If the **Grid Profile** sensor exists but **Options -> Advanced -> Grid Profile Control** is absent, check its `support_state`. `read_only_available` is expected for owner accounts: the Settings label is readable, but browse/apply remains installer-only.
+- If both are absent, Enphase did not expose a readable Settings label and installer Activation access was not confirmed, or the Activation bootstrap is temporarily unavailable.
 - **Installer access required** means Enphase denied the Activation route for this account. **Grid profile control is unavailable** instead means the runtime or Activation data could not currently be loaded.
 - If no profiles match, switch between commonly used and all profiles, clear any search, or choose another offered region.
 - If a region/profile becomes invalid, restart the workflow and select from the current country-scoped catalog.
@@ -173,6 +180,14 @@ Example site-energy service repair issue and details:
 - If Enphase accepted the request but the Grid Profile sensor has not changed, wait up to five minutes, then refresh after the Activation/Gateway processing window.
 
 See [Grid Profile Control](Grid-Profile-Control#troubleshooting) for the complete error guide.
+
+### VPP event entities are missing or unavailable
+
+- Confirm **Options -> Devices -> Device Features -> Enable VPP events** is on. The feature is off by default and sends no VPP requests while disabled.
+- A confirmed unenrolled response intentionally removes the calendar and sensors. The integration monitors only the site's authoritative enrolled program and does not choose from an eligible-program list.
+- A valid enrolled response with no events still confirms support; the next-event sensor values remain empty until Enphase supplies a current or future non-terminal event.
+- After a transient event-service failure, existing entities can use cached data for up to one hour. Ambiguous enrollment keeps registered entities unavailable instead of guessing.
+- Download integration diagnostics and inspect the identifier-free VPP enrollment state, availability, aggregate counts, last-success time, cached-data flag, and truncation flag.
 
 ### Grid mode change is blocked
 

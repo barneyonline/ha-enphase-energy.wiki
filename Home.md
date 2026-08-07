@@ -7,12 +7,12 @@ Use this wiki to install the integration, find the right device page, and troubl
 | Task | Start here |
 | --- | --- |
 | Install or reconfigure the integration | [Getting Started](Getting-Started) |
-| Upgrade to v4 | [Getting Started: Upgrading](Getting-Started#upgrading) |
+| Upgrade to v4.2.1 | [Getting Started: Upgrading](Getting-Started#upgrading) |
 | Find entities for a device | [Using the Integration](Using-the-Integration#entities-and-services) |
 | Configure battery schedules | [Battery Scheduler](Battery-Scheduler) |
 | Update charge-from-grid windows | [Charge From Grid Schedule](Charge-From-Grid-Schedule) |
 | Change grid mode with OTP | [Grid Control OTP Workflow](Grid-Control-OTP) |
-| Monitor weather or system events | [Enphase Cloud Device](Enphase-Cloud) |
+| Monitor weather, system events, or VPP/ELRP events | [Enphase Cloud Device](Enphase-Cloud) |
 | View or apply a grid profile | [Grid Profile Control](Grid-Profile-Control) |
 | Request installer access | [Requesting Enphase Installer Access](Installer-Access) |
 | Set up Energy Dashboard sensors | [Using the Integration](Using-the-Integration#energy-dashboard) |

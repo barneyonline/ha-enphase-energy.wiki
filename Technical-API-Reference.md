@@ -5,7 +5,7 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last synced with the v4.0.0b2 runtime plus draft PR [#789](https://github.com/barneyonline/ha-enphase-energy/pull/789) (`3c5e00d4`): July 17, 2026.
+Last synced with the v4.2.1 runtime (`b87b7f64`): August 6, 2026.
 
 _This reference consolidates observed Enlighten mobile/web APIs across EV charging, site energy, gateway, battery, and microinverter features._
 
@@ -17,7 +17,7 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 - **Base URL:** `https://enlighten.enphaseenergy.com`
 - **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Implementation statements include the v4.0.0b2 tag (`de9b3a0e`), released 2026-07-15, plus draft PR #789 head (`3c5e00d4`) inspected on 2026-07-17. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Implementation statements include the v4.2.1 tag (`b87b7f64`), released 2026-08-06. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -74,6 +74,7 @@ Example response:
 
 - **Auth and discovery:** `1.1`, `6.1`-`6.6`
 - **Site/system inventory and telemetry:** `2.9`-`2.21`
+- **VPP/ELRP enrollment and events:** `2.10.2`
 - **EV charger telemetry and metadata:** `2.1`-`2.8`
 - **EV charger controls and scheduling:** `3.1`-`3.3`, `4.1`-`4.5`
 - **BatteryConfig controls:** `5.1`-`5.11`
@@ -120,6 +121,7 @@ Example response:
   - [2.9.4 System Dashboard Summary Flags](#api-2-9-4)
   - [2.9.4.a Activation Checklist](#api-2-9-4-a)
   - [2.9.4.b System Dashboard Master Data Catalog](#api-2-9-4-b)
+  - [2.9.4.b.3 Bulk Device Parameter Readings](#api-2-9-4-b-3)
   - [2.9.4.c System Dashboard Devices Table](#api-2-9-4-c)
   - [2.9.5 System Dashboard Status Overview](#api-2-9-5)
   - [2.9.5.a System Dashboard Range Testing](#api-2-9-5-a)
@@ -129,6 +131,7 @@ Example response:
   - [2.9.8 System Dashboard Device Details by Type](#api-2-9-8)
   - [2.9.8.a Site Tariff and Billing Configuration](#api-2-9-8-a)
   - [2.10 Homeowner Events History](#api-2-10)
+  - [2.10.2 VPP/ELRP Enrollment and Events](#api-2-10-2)
   - [2.11 Battery Backup History](#api-2-11)
   - [2.C Site Grid Control](#api-2-c)
   - [2.12 Grid Control Check (Eligibility / Guardrails)](#api-2-12)
@@ -265,13 +268,17 @@ Status labels:
 | Bulk installer parameter telemetry | `GET` | `/service/system_dashboard/api_internal/cs/sites/<site_id>/data/parameter-view?...` | dashboard-read headers; installer access | Runtime |
 | Site lifetime energy | `GET` | `/pv/systems/<site_id>/lifetime_energy` | `e-auth-token` + cookies | Runtime |
 | Homeowner events | `GET` | `/service/events-platform-service/v1.0/<site_id>/events/homeowner` | `e-auth-token` + cookies | Runtime |
+| VPP enrollment lookup | `GET` | `https://gs.enphaseenergy.com/enrollment-mgr/api/v1/enrollment/enrolled/<site_id>` | isolated Grid Services headers with the raw control token in `Authorization`; no Enlighten cookies, XSRF, `X-Requested-With`, or `e-auth-token` | Runtime (opt-in) |
+| VPP enrollment details | `GET` | `https://gs.enphaseenergy.com/enrollment-mgr/api/v1/enrollment/<enrollment_id>` | isolated Grid Services headers with the raw control token in `Authorization`; 24-character hexadecimal enrollment ID required | Runtime (opt-in) |
+| VPP events | `GET` | `https://gs.enphaseenergy.com/vpp-mgr/api/v1/events/get?site_id=<site_id>&programId=<program_id>&start_date=&end_date=&sort_by=&ascending=&time=` | isolated Grid Services headers with the raw control token in `Authorization`; 24-character hexadecimal program ID required | Runtime (opt-in) |
 | Battery backup history | `GET` | `/app-api/<site_id>/battery_backup_history.json` | `e-auth-token` + cookies | Runtime |
 | Grid eligibility | `GET` | `/app-api/<site_id>/grid_control_check.json` | `e-auth-token` + cookies | Runtime |
-| Activation reference data | `GET` | `/service/activation_service/api/details/reference_data` | authenticated Activation/session headers; installer access | Runtime |
-| Activation site record | `GET` | `/service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host` | authenticated Activation/session headers; installer access | Runtime |
-| Activation gateway list | `GET` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list` | authenticated Activation/session headers; installer access | Runtime |
-| Activation grid profile catalog | `POST` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/grid_profiles_filtered` | authenticated Activation write headers; installer access | Runtime |
-| Activation grid profile apply | `PUT` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/envoys` | authenticated Activation write headers; installer access and explicit confirmation | Runtime |
+| Activation auth bootstrap | `GET` | `/systems/<site_id>/details` | authenticated Enlighten Settings HTML contains the short-lived Activation JWT and launch context; current pages interpolate it into `https://activations-ui.enphaseenergy.com/`, while older pages embed a same-origin `/app/activation_ui/` URL; token and referer remain in memory only | Runtime |
+| Activation reference data | `GET` | `/service/activation_service/api/details/reference_data` | session cookies with `enlighten_manager_token_production` synchronized to the Activation JWT, plus the JWT in `enlm-token` | Runtime |
+| Activation site record | `GET` | `/service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host` | synchronized Activation cookie, exact launch referer, and `Authorization: Bearer <activation_jwt>`; account role with Activation access | Runtime |
+| Activation gateway list | `GET` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list` | same synchronized Activation bearer/cookie/referer context; installer access | Runtime |
+| Activation grid profile catalog | `POST` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/grid_profiles_filtered` | same synchronized Activation context; installer access | Runtime |
+| Activation grid profile apply | `PUT` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/envoys` | same synchronized Activation context; installer access and explicit confirmation | Runtime |
 | Dry contact settings | `GET` | `/pv/settings/<site_id>/dry_contacts` | `e-auth-token` + cookies | Runtime |
 | Microinverter inventory | `GET` | `/app-api/<site_id>/inverters.json` | `e-auth-token` + cookies | Runtime |
 | Microinverter array layout | `GET` | `/systems/<site_id>/site_array_layout_x` | authenticated Enlighten session cookies | Browser capture only |
@@ -320,6 +327,7 @@ The integration currently implements these feature groups:
 - EV charging: status, summary, firmware details, feature flags, daily/lifetime EVSE energy, start/stop controls, charge-level configuration, and scheduler preference writes.
 - Site energy, inventory, and events: latest power, weather, today snapshot, lifetime energy, battery backup/grid eligibility, homeowner event history, device/phase-map/microinverter inventory, live-stream capability flags, tariff reads/writes, dry contacts, System Dashboard summary/tree/details/events/standing alarms, and installer bulk parameter telemetry.
 - HEMS: inventory, heat-pump runtime state, HEMS daily energy split metadata, HEMS lifetime merge, and heat-pump power derivation from split deltas.
+- VPP/ELRP: opt-in enrolled-program resolution and read-only event monitoring through the Grid Services host, with bounded normalized caching and no eligible-program fallback.
 - Battery and BatteryConfig: site settings, profile/details, battery settings writes, ITC disclaimer acceptance, DTG/RBD/CFG controls, dry-contact parsing, schedules, validation/XSRF bootstrap, and AC Battery HTML runtime/control paths.
 - Grid controls and firmware: on-demand, OTP-confirmed Grid Mode workflow and admin actions; installer Activation profile browse/apply/current-state monitoring; repository-managed firmware catalogs; and live-debug gateway software-update progress.
 - Diagnostics: endpoint health/backoff summaries, operation-scoped request metrics, setup/warmup milestones, payload/tariff/firmware health, heat-pump diagnostics, and redacted system-health output.
@@ -2155,6 +2163,20 @@ Notes:
 - Meter `serial_num` values may derive from the gateway serial with suffixes such as `EIM1` and `EIM2`.
 - Because the payload is catalog-like and changed infrequently in the capture, it is a better candidate for caching than the live status endpoints.
 
+<a id="api-2-9-4-b-3"></a>
+
+### 2.9.4.b.3 Bulk Device Parameter Readings
+
+<p align="right"><a href="#top">Back to top</a></p>
+
+```
+GET /service/system_dashboard/api_internal/cs/sites/<site_id>/data/parameter-view?serial_numbers=<csv>&per_page=<n>&page=<page>&range=today&parameter_id=<id>&start_date=&end_date=&sort_by_date=desc
+```
+
+The installer telemetry runtime requests at least 50 rows per page and follows up to 10 pages for each supported parameter. Paging stops after every requested inverter has a reading, explicit paging metadata reaches the final page, or an empty metadata-free page proves exhaustion. At most two parameter requests run concurrently, each with an independent 15-second timeout.
+
+Fresh readings from completed pages are published even if a later page fails or the safety limit is reached. Only unresolved device/parameter pairs reuse cached values, and each reading has its own freshness timestamp and 30-minute stale limit. A partial batch remains healthy while it still contains useful current or bounded cached telemetry.
+
 <a id="api-2-9-4-c"></a>
 
 ### 2.9.4.c System Dashboard Devices Table
@@ -3687,13 +3709,60 @@ Observed structure:
 Inference:
 - The event-history feed provides stable SG Ready transition keys even when the human-readable descriptions are localized, so it is useful for documenting `MODE_2` versus `MODE_3` semantics without relying on translated text.
 
-Runtime behavior in v4.0.0b2:
+Runtime behavior in v4.2.1:
 - `SystemEventsRuntime` probes this optional endpoint during staged warmup. The Enphase Cloud device creates the `System Event History` calendar only after a valid response; confirmed endpoint suppression removes a previously registered calendar after inventory is ready.
 - The locale query uses the Home Assistant language, defaulting to `en`. Calendar range reads start at cursor `start`, request 200 rows per page, and stop once they pass the requested start time or reach 100 pages / 2,000 rows. Only events overlapping the requested range are returned.
 - Range results are keyed by UTC start, UTC end, and locale. Up to four ranges are cached for 15 minutes. During endpoint backoff, an expired matching range may be reused when the endpoint-health policy permits stale data.
 - Rows are deduplicated with a non-reversible fingerprint. `event_start_date` is preferred over `event_date`; a later `event_clear_date` supplies the end, otherwise the event receives a one-minute duration.
 - The calendar summary prefers the localized `description`, then `type`, then a human-readable `event_key`. `recommended_action` becomes the calendar description. Site IDs and serial/device identifiers collected from the row are redacted from both fields before publication.
 - Identifier-free diagnostics expose `available`, cached range/event counts, `last_success_utc`, `using_cached_data`, and `truncated`. The calendar feed does not drive Active System Event Repairs; HEMS per-device event JSON routes in `2.20` remain diagnostics-only.
+
+<a id="api-2-10-2"></a>
+
+### 2.10.2 VPP/ELRP Enrollment and Events
+
+<p align="right"><a href="#top">Back to top</a></p>
+
+The optional VPP Events feature uses `https://gs.enphaseenergy.com`. It is disabled by default, and the integration sends no request to that host until the config-entry option is enabled.
+
+Program resolution follows one authoritative chain and supports one active program per site:
+
+1. `GET /enrollment-mgr/api/v1/enrollment/enrolled/{site_id}` resolves the enrolled enrollment ID.
+2. `GET /enrollment-mgr/api/v1/enrollment/{enrollment_id}` resolves that enrollment's `program_id`.
+3. `GET /vpp-mgr/api/v1/events/get` reads events using `site_id`, `programId`, and the empty `start_date`, `end_date`, `sort_by`, `ascending`, and `time` query parameters.
+
+Requests use the raw control token as `Authorization: <control_token>` without a `Bearer` prefix, plus the Enlighten origin and referer. Enlighten cookies, XSRF, `X-Requested-With`, and `e-auth-token` are deliberately omitted across the host boundary. Authentication headers are rebuilt after successful reauthentication.
+
+Representative normalized shapes:
+
+```json
+{"data": "aaaaaaaaaaaaaaaaaaaaaaaa"}
+```
+
+```json
+{"data": {"program_id": "bbbbbbbbbbbbbbbbbbbbbbbb"}}
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "<event_id>",
+      "start_time": "2026-08-04T10:00:00Z",
+      "end_time": "2026-08-04T12:00:00Z",
+      "type": "battery_discharge",
+      "subtype": "Discharge_To_Load_Grid",
+      "status": "scheduled"
+    }
+  ]
+}
+```
+
+The runtime does not fall back to `/enrollment/site/{site_id}` or select from an eligible-program list. Site, enrollment, and program identifiers must pass format validation; enrollment and program IDs are 24-character hexadecimal object IDs.
+
+Event normalization retains only a non-reversible fingerprint, aware UTC start/end, type, subtype, status, and cancellation/superseded state. Invalid timestamps and `end <= start` rows are discarded, duplicates are collapsed, unknown strings are preserved, and the sorted cache is capped at 500 records. A valid empty enrollment response means unenrolled; a valid empty event list means enrolled with no events. Malformed/ambiguous responses and optional-service failures remain isolated from core setup.
+
+Enrollment lookup refreshes every six hours and can reuse a confirmed program for seven days. Events refresh every five minutes and retain the last successful data for up to one hour after transient failures. An invalid-program events response clears the cached program so the next cycle repeats the authoritative lookup. Diagnostics expose only aggregate state and counts, never the raw identifiers.
 
 <a id="api-2-11"></a>
 
@@ -3965,9 +4034,10 @@ The equivalent advanced actions are admin-only. `request_grid_toggle_otp` requir
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-Cloud-only v4 Grid Profile Control uses these installer Activation routes:
+Cloud-only Grid Profile monitoring and control first bootstrap the short-lived Activation context from authenticated Enlighten Settings, then use the installer routes when permitted:
 
 ```http
+GET /systems/<site_id>/details
 GET /service/activation_service/api/details/reference_data
 GET /service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host
 GET /service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list
@@ -3977,7 +4047,10 @@ PUT /service/activation_backend/api/gateway/v4/systems/<site_id>/envoys
 
 Implementation rules:
 
-- Confirm installer access before exposing the sensor, Options flow, or actions.
+- Parse the validated JWT and exact launch referer from `/systems/<site_id>/details`. Current Settings pages use a cross-origin `https://activations-ui.enphaseenergy.com/` template; older pages used a same-origin `/app/activation_ui/` URL. Keep the context in memory only.
+- Synchronize the JWT into `enlighten_manager_token_production`, use it as `enlm-token` for reference data, and use `Authorization: Bearer <activation_jwt>` plus the exact bootstrapped referer for Activation backend calls. On `401`/`403`, clear the context, bootstrap once, rebuild headers, and retry once.
+- When an owner account is denied by installer-only Activation calls but Settings exposes Gateway profile labels, publish those labels with `support_state=read_only_available`. Refresh them hourly without recording the expected role denial as an endpoint failure.
+- Confirm installer access before exposing the Options flow, catalogs, or browse/refresh/set actions. Read-only state never grants write capability.
 - Derive the site country from Activation metadata first, then compatible site metadata fallbacks; expose only regions for that country.
 - The filtered profile request sends `country`, `state`, and `commonly_used`.
 - Apply sends a list containing `grid_profile_id`, `serial_num`, `ensemble_envoy`, and `part_num` when available. Preserve the complete `agf:` profile ID.
@@ -5685,6 +5758,11 @@ Example response:
       "locked": false,
       "scheduleSupported": true
     },
+    "powerMatchControl": {
+      "show": true,
+      "enabled": false,
+      "locked": false
+    },
     "evseStormEnabled": false,
     "isIQGWScheduleSupported": true,
     "appTutorialUrl": "<tutorial_id>",
@@ -5951,6 +6029,16 @@ Example payloads observed:
 ```json
 { "rbdControl": { "enabled": false } }
 ```
+
+```json
+{ "powerMatch": true }
+```
+
+PowerMatch implementation notes:
+
+- `batterySettings.data.powerMatchControl` is the sole runtime capability and state source. The switch is offered only when `show=true`, `enabled` is Boolean, and `locked` is not `true`.
+- v4.2.1 writes the first-party `{ "powerMatch": <boolean> }` payload unchanged across authentication retries. Stateful merged-payload attempts are disabled for this control.
+- The separate `/app-api/<site_id>/powermatch_details` route remains unused because captures establish UI visibility/state flags only, not writable backend semantics.
 
 ```json
 {
@@ -6814,6 +6902,7 @@ There is no single universal header set; the implementation varies headers by en
 | HEMS | bearer-preferred auth plus cookies/base headers; `username` and `requestId` when available |
 | BatteryConfig reads | official-web BatteryConfig shape: `Accept`, `Username`, battery-profile `Origin`/`Referer`, Chrome-style `User-Agent`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, and `X-Requested-With`; current client prefers the `e-auth-token` + `requestid` variant and falls back to the lean variant if needed |
 | BatteryConfig writes | acquire fresh XSRF by preferring `GET /service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` and its `x-csrf-token` response header, then falling back to `/battery/sites/<site_id>/schedules/isValid`; if that fallback returns `4xx`, still harvest `BP-XSRF-Token` from error response cookies or the session cookie jar, then try a final cookie-based `GET /siteSettings/<site_id>` bootstrap before giving up and keeping the existing token; writes then use an endpoint-specific compatibility planner; on affected sites the verified working shape is a stateless raw-cookie browser request (`Cookie`, `e-auth-token`, `Username`, `X-XSRF-Token`, `X-Requested-With`), with official-web primary, official-web lean, and mixed-auth fallbacks retained |
+| Activation reference/profile reads and writes | bootstrap the short-lived JWT and exact referer from authenticated `GET /systems/<site_id>/details`; retain both in memory, synchronize the JWT into `enlighten_manager_token_production`, use it as `enlm-token` for reference data and as `Authorization: Bearer` for Activation backend calls; apply remains installer-only |
 
 - Base Enlighten reads:
   - `Cookie: <serialized cookie jar>`
@@ -6842,6 +6931,12 @@ There is no single universal header set; the implementation varies headers by en
   - official-web lean fallback omits `e-auth-token` and `requestid`
   - mixed-auth compatibility fallback restores `Authorization`, `Cookie`, and `X-CSRF-Token`
   - cookie-backed compatibility writes must use a stateless request session so aiohttp does not merge cookie-jar state into the raw `Cookie` header
+- Activation grid profile:
+  - bootstrap with authenticated `GET /systems/<site_id>/details`
+  - extract only validated current cross-origin or legacy same-origin Activation launch contexts and keep them in memory
+  - synchronize `enlighten_manager_token_production=<activation_jwt>` while retaining other session cookies
+  - send `enlm-token: <activation_jwt>` for reference data and `Authorization: Bearer <activation_jwt>` for Activation record/device/catalog/apply calls
+  - send the exact bootstrapped launch URL as `Referer`; clear and retry one bootstrap after `401`/`403`
 
 ---
 
@@ -6920,7 +7015,7 @@ There is no single universal header set; the implementation varies headers by en
 | `show_battery_banner` | Battery-card UI hint flag from `/pv/settings/<site_id>/battery_status.json`; observed value so far: `false` |
 | `storages[].serial_number` | Battery serial identifier |
 | `storages[].excluded` | Battery inclusion flag; observed value so far: `false` |
-| `storages[].led_status` | Raw battery LED/runtime status code; observed values so far: `12`, `17` |
+| `storages[].led_status` | Raw battery LED/runtime status code; observed values so far: `7`, `12`, `17`. Runtime maps `7` to `error`. |
 | `storages[].status` / `storages[].statusText` | Battery status code + display label; observed pair so far: `normal` / `Normal` |
 | `storages[].last_report` | Epoch seconds for latest battery telemetry |
 | `storages[].battery_mode` | Human-readable live controller profile label for the individual storage unit. The integration normalizes this to the effective profile and uses it to detect split states where BatteryConfig reports the requested profile but the controller is still running another mode; observed value so far: `Self-Consumption` |
@@ -6934,7 +7029,8 @@ There is no single universal header set; the implementation varies headers by en
 | `drEventActive` / `drEventMode` | Demand-response event state fields in battery-settings responses; observed values so far: `false` / `""` |
 | `batteryBackupPercentageMin` / `batteryBackupPercentageMax` | Allowed reserve slider bounds from BatteryConfig; observed values so far: `5` / `100` |
 | `previousBatteryBackupPercentage` | Per-profile remembered reserve percentage values |
-| `dtgControl` / `cfgControl` / `rbdControl` | Battery UI feature-capability blocks with visibility, lock, and schedule support flags; observed booleans so far include `show=true`, `showDaySchedule=true`, `enabled=false`, `locked=false`, `scheduleSupported=true` |
+| `dtgControl` / `cfgControl` / `rbdControl` | Battery UI feature-capability blocks with visibility, lock, schedule support, and optional start/end window fields. A `dtgControl` window can be authoritative even when no DTG schedule row exists. |
+| `powerMatchControl` | PowerMatch capability/state block. Runtime requires `show=true`, Boolean `enabled`, and `locked` not true before exposing the switch. |
 | `systemTask` | Backend task/activity flag that may indicate settings are being managed asynchronously; observed value so far: `false` |
 | `devices.iqEvse.useBatteryFrSelfConsumption` | Indicates IQ EV charger battery participation support in self-consumption mode; observed value so far: `true` |
 | `device-uid` | Stable HEMS device identifier |
@@ -6996,6 +7092,8 @@ The integration exposes diagnostics and system-health data for endpoint behavior
 
 Implementation notes:
 - Diagnostics include multi-site health, endpoint-family cooldown/backoff state, payload health for EVSE summary/status, site-energy per-flow metadata, tariff health, heat-pump runtime diagnostics, and firmware catalog status.
+- Recurring HEMS inventory and Heat Pump runtime polling runs only when the Heat Pump device group is selected; setup/reconfigure discovery probes and the HEMS lifetime fallback for other selected energy channels remain independent.
+- VPP diagnostics expose only enrollment/availability state, aggregate counts, last-success/cache flags, and truncation. Raw site, enrollment, program, event, Gateway, and request identifiers are excluded.
 - EVSE live `Power` is derived integration state, not a raw Enphase response field. The coordinator attaches a per-charger derived snapshot after status normalization, using lifetime-energy deltas, previous samples, active connector state, nominal voltage, and charger topology/current-limit metadata.
 - EVSE charge-mode, green-battery, and app-auth writes route through the EVSE runtime so optimistic caches, pending toggle windows, degraded-service marking, and follow-up refreshes stay consistent across entity platforms.
 - Optional degraded-service Repair issues are controlled by the entry option `degraded_service_repair_issues`. When disabled, scheduler, session-history, site-energy, auth-settings, and HEMS-auth degraded states still appear in diagnostics/System Health, but their optional Repair issues are cleared and not recreated.
@@ -7013,6 +7111,7 @@ Endpoint-specific variations are documented in the affected sections so implemen
 
 Cross-cutting unresolved items:
 - Local LAN endpoints (`/ivp/pdm/*`, `/ivp/peb/*`) exist but require installer permissions; they are outside the current owner-account cloud runtime.
+- Activation grid-profile control now reproduces the web UI's bearer, cookie, and referer context. The remaining open question is whether Enphase exposes an explicit role/capability flag that avoids probing optional Activation endpoints to confirm installer eligibility.
 - Real EVSE MQTT frames have not yet been captured, even though the broker accepts exact-topic subscriptions. The charger card's instantaneous voltage/current/power source remains the main open telemetry capture target.
 - Heat-pump write-path behavior remains unresolved; current HEMS captures cover inventory, runtime state, event diagnostics, timeseries, and stream toggles only.
 

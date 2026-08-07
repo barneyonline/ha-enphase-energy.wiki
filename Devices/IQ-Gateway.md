@@ -44,7 +44,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Storm Alert | `Sensor` | Site storm alert state. `active` means one or more non-opted-out alerts are active; `inactive` means none are active. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert</code> | <code>storm_alert_active</code><br><code>critical_alert_override</code><br><code>storm_alert_count</code><br><code>storm_alerts</code> |
 | System Profile Status | `Sensor` | Effective or pending battery profile state. Shows `Updating...` while a profile write is pending, otherwise the current profile label. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile_<wbr>status</code> | <code>effective_profile</code><br><code>configured_profile</code><br><code>requested_profile</code><br><code>pending</code><br><code>available_profile_keys</code> |
 | Grid Mode | `Sensor` | Effective site grid mode from live-stream `meters.gridRelay`, falling back to outage context when live relay state is unavailable: `on_grid`, `off_grid`, or `unknown`. Always available when supported. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>mode</code> | <code>source</code><br><code>raw_states</code><br><code>grid_<wbr>mode_<wbr>status_<wbr>supported</code><br><code>grid_<wbr>relay</code><br><code>grid_<wbr>outage_<wbr>context_<wbr>supported</code><br><code>is_<wbr>grid_<wbr>outage</code><br><code>show_<wbr>grid_<wbr>connect</code><br><code>has_<wbr>battery</code><br><code>is_<wbr>sunlight_<wbr>backup</code> |
-| Grid Profile | `Sensor` | Installer-only current Activation grid profile. Created only after installer access is confirmed; metadata refreshes every five minutes and transient Activation outages preserve the entity. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>current_<wbr>grid_<wbr>profile</code> | <code>profile_id</code><br><code>profile_group</code><br><code>pel_enabled</code><br><code>is_277v_compatible</code><br><code>recommended</code><br><code>country_code</code><br><code>region_code</code><br><code>support_state</code><br><code>gateway_target_count</code> |
+| Grid Profile | `Sensor` | Current Gateway grid-profile label. Installer accounts receive Activation catalog metadata; owner accounts can receive the read-only label parsed from Enlighten Settings when installer-only Activation calls are denied. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>current_<wbr>grid_<wbr>profile</code> | <code>profile_id</code><br><code>profile_group</code><br><code>pel_enabled</code><br><code>is_277v_compatible</code><br><code>recommended</code><br><code>source</code><br><code>country_code</code><br><code>region_code</code><br><code>support_state</code><br><code>gateway_target_count</code> |
 
 ![IQ Gateway sensors](images/iq-gateway-sensors.png)
 
@@ -84,7 +84,7 @@ When disabled, editable tariff number entities are hidden or removed and direct 
 
 ## Grid profile control
 
-Grid Profile Control is available only when the signed-in Enphase account has installer-level Activation permissions and Enphase returns at least one country-scoped region. It is cloud-only and does not use local Gateway authentication, LAN access, or local credentials. Profile selection is staged until the user explicitly confirms the apply request; accepted changes can take up to five minutes to appear on the Grid Profile sensor.
+The read-only **Grid Profile** sensor and the write workflow have different permission requirements. Owner accounts can receive the current label from Enlighten Settings; `support_state` is then `read_only_available` and Activation-only metadata may be blank. **Grid Profile Control** still requires installer-level Activation permissions and at least one country-scoped region. It is cloud-only and does not use local Gateway authentication, LAN access, or local credentials. Profile selection is staged until the user explicitly confirms the apply request; accepted changes can take up to five minutes to appear on the sensor.
 
 See [Grid Profile Control](Grid-Profile-Control) for eligibility, the complete Options workflow, safety guidance, actions, and troubleshooting. If installer permissions are missing, see [Requesting Enphase Installer Access](Installer-Access).
 
@@ -115,7 +115,7 @@ The entity is status-only. Home Assistant install requests are rejected because 
 | `members`, `contacts`, `unmatched_settings`, `last_reported_utc` | Dry Contacts | Aggregated dry-contact members, settings matches, and reporting metadata. |
 | `rate`, `formatted_rate`, `tariff_locator`, `season_id`, `period_type` | Tariff rate entities | Tariff value, display metadata, and the locator used for edits. |
 | `catalog_source_scope`, `catalog_generated_at`, `catalog_last_error`, `installed_version_history`, `software_update_current_status`, `estimated_time_left`, `total_update_duration`, `installed_image_version`, `software_update_components` | Gateway Firmware | Firmware catalog metadata, up to 10 observed versions, and bounded live update progress details. Home Assistant's standard `in_progress` and `update_percentage` properties are also populated. |
-| `profile_id`, `profile_group`, `pel_enabled`, `is_277v_compatible`, `recommended`, `country_code`, `region_code`, `support_state`, `gateway_target_count` | Grid Profile | Current Activation grid profile and country/region/capability context. |
+| `profile_id`, `profile_group`, `pel_enabled`, `is_277v_compatible`, `recommended`, `source`, `country_code`, `region_code`, `support_state`, `gateway_target_count` | Grid Profile | Current grid-profile label and its source/access context. Owner-read state uses the Settings label and may not include catalog metadata. |
 
 ## Notes
 
@@ -125,6 +125,7 @@ The entity is status-only. Home Assistant install requests are rejected because 
 - Site-level Storm Guard control stays hidden for read-only accounts even if inventory indicates battery support.
 - Grid Mode control is now a guided flow under **Configure -> Advanced -> Grid Mode** rather than opt-in entities. Config-entry migration removes the retired enable option, **Grid Control Status** sensor, and **Request Grid Toggle OTP** button automatically. The read-only **Grid Mode** sensor is retained.
 - The request/set actions remain available for advanced use, are admin-only, and require `config_entry_id`. Device, entity, and `site_id` routing are not accepted for these actions.
+- Owner-readable Grid Profile state does not grant write access. Browse, refresh, and set actions continue to reject accounts without installer-level Activation permissions.
 - Storm Alert Opt Out now uses the BatteryConfig XSRF/cookie compatibility flow, including regional fallback, to avoid the previous `403` on affected sites.
 
 ### Diagnostics

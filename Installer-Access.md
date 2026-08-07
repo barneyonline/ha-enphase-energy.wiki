@@ -1,6 +1,6 @@
 <img src="images/banners/installer-access.svg" alt="Installer Access banner" width="100%">
 
-Some Enphase cloud features used by this integration require installer-level permissions, including Activation Grid Profile Control, some installer diagnostics, and Microinverter Power/parameter telemetry. A homeowner account may continue to work for the rest of the integration while these features remain unavailable.
+Some Enphase cloud features used by this integration require installer-level permissions, including Activation Grid Profile catalog browsing/apply, some installer diagnostics, and Microinverter Power/parameter telemetry. A homeowner account may continue to work for the rest of the integration and may receive a read-only Grid Profile label from Enlighten Settings while these installer-only features remain unavailable.
 
 Enphase alone controls account roles and decides whether to grant installer access. Completing training does not guarantee approval, and the required courses, products, business status, and certification schemes vary by country and region. Only request access for a system you own or are legally authorised and qualified to service. Installer access does not replace electrical licensing, commissioning qualifications, local regulatory requirements, or product-specific certification.
 

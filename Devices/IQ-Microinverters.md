@@ -95,8 +95,9 @@ Type inventory sensors are exposed for applicable non-device-specific inventory 
 
 - Power entities are created only after installer-level bulk parameter reads return data and are disabled by default. Enable the feature under **Options -> Devices -> Device Features**, then enable individual entities if required from the IQ Microinverters device page.
 - These entities were previously named Telemetry and categorized as Diagnostic. In v4 they are named Power and appear under Sensors without changing their registry identity.
-- Bulk reads are rate-limited and run with at most two concurrent requests plus an independent timeout for each request. Fresh partial results are preserved; empty authoritative reads clear old values, and partial failures retain only bounded per-parameter stale data.
+- Bulk reads are rate-limited and run with at most two concurrent requests plus an independent timeout for each parameter. Results are paginated until every requested inverter resolves, paging metadata reaches the end, or a bounded safety limit is reached. Fresh results from completed pages are published while only unresolved inverters retain bounded stale data; empty authoritative reads clear old values.
 - Partial results do not degrade the overall Service Status while useful fresh telemetry remains. Sanitized failure reasons and retry times are exposed through Service Status when the family genuinely degrades.
+- Per-inverter entities and telemetry capabilities discovered during delayed warmup are published after the later inventory/parameter response instead of remaining unavailable from the startup snapshot.
 
 ![Per-inverter Power telemetry details](images/microinverter-power-details.png)
 

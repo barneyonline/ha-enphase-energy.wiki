@@ -16,6 +16,7 @@ Use this page as the operating reference for services, entity locations, tariff 
 - [Charge from grid schedule](Charge-From-Grid-Schedule)
 - [Grid control OTP workflow](Grid-Control-OTP)
 - [Grid profile control](Grid-Profile-Control)
+- [VPP/ELRP event monitoring](Enphase-Cloud#vpp-events-calendar-and-sensors)
 - [Envoy history migration](Envoy-History-Migration)
 - [Inventory and microinverters](IQ-Microinverters)
 - [Energy dashboard](Using-the-Integration#energy-dashboard)
@@ -71,7 +72,7 @@ The advanced actions are intended for the bundled blueprints or carefully contro
 
 #### Grid Profile actions
 
-All three actions require confirmed installer-level Activation access. Prefer a site device/entity target; `site_id` and `config_entry_id` are advanced alternatives.
+All three actions require confirmed installer-level Activation access. A Grid Profile sensor with `support_state: read_only_available` does not grant action access. Prefer a site device/entity target; `site_id` and `config_entry_id` are advanced alternatives.
 
 ##### Browse Grid Profiles
 
@@ -288,6 +289,8 @@ In Settings -> Dashboards -> Energy, map:
 - Battery Charge / Discharge -> Site Battery Charge and Site Battery Discharge
 
 Site Consumption is available for total usage dashboards but is optional for Energy.
+
+From v4.2.0, **Site Grid Export** includes solar-to-grid, battery-to-grid, and generator-to-grid energy when Enphase supplies those channels. The upgrade preserves existing total-increasing statistics continuity when moving from the former solar-only composition.
 
 For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
 

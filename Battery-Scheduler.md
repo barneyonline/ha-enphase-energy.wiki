@@ -26,6 +26,7 @@ Battery schedule editing is optional and independent from EV charger schedule sy
 When enabled on supported battery sites, the **IQ Battery** device exposes:
 
 - `Battery Schedule Summary` plus `Battery CFG Schedules`, `Battery DTG Schedules`, and `Battery RBD Schedules` diagnostic sensors with schedule IDs and full schedule objects in attributes.
+- A site whose battery settings expose only a `dtgControl` start/end window can still receive the **Discharge To Grid Schedule** switch and its window attributes even when no DTG row exists in the schedule inventory.
 - A shared editor surface using `Battery Schedule`, `Battery Schedule Type`, `Battery Schedule Start Time`, `Battery Schedule End Time`, `Battery Schedule Limit`, weekday switches, and `Battery Schedule Save` / `Battery Schedule Delete`.
 - `Battery Schedule Refresh` for an immediate battery schedule refresh.
 
