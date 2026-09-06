@@ -2,12 +2,14 @@
 
 Use this wiki to install the integration, find the right device page, and troubleshoot common Enphase cloud or Home Assistant issues.
 
+Updated for [v4.3.0](https://github.com/barneyonline/ha-enphase-energy/releases/tag/v4.3.0), released September 5, 2026. This release requires **Home Assistant 2026.8.0 or newer**. See the [upgrade notes](Getting-Started#upgrading) for changes since v4.2.1.
+
 ## Common tasks
 
 | Task | Start here |
 | --- | --- |
 | Install or reconfigure the integration | [Getting Started](Getting-Started) |
-| Upgrade to v4.2.1 | [Getting Started: Upgrading](Getting-Started#upgrading) |
+| Upgrade to v4.3.0 | [Getting Started: Upgrading](Getting-Started#upgrading) |
 | Find entities for a device | [Using the Integration](Using-the-Integration#entities-and-services) |
 | Configure battery schedules | [Battery Scheduler](Battery-Scheduler) |
 | Update charge-from-grid windows | [Charge From Grid Schedule](Charge-From-Grid-Schedule) |

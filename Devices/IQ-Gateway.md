@@ -84,6 +84,8 @@ When disabled, editable tariff number entities are hidden or removed and direct 
 
 ## Grid profile control
 
+Enable **Options -> Devices -> Device Features -> Enable installer Grid Profile controls** first. This option is off by default since v4.2.3 and gates monitoring as well as controls; disabled entries make no Grid Profile requests. Migration preserves prior use for entries with an existing Current Grid Profile entity. Applying a profile via `enphase_ev.set_grid_profile` requires a Home Assistant administrator in addition to installer Activation access.
+
 The read-only **Grid Profile** sensor and the write workflow have different permission requirements. Owner accounts can receive the current label from Enlighten Settings; `support_state` is then `read_only_available` and Activation-only metadata may be blank. **Grid Profile Control** still requires installer-level Activation permissions and at least one country-scoped region. It is cloud-only and does not use local Gateway authentication, LAN access, or local credentials. Profile selection is staged until the user explicitly confirms the apply request; accepted changes can take up to five minutes to appear on the sensor.
 
 See [Grid Profile Control](Grid-Profile-Control) for eligibility, the complete Options workflow, safety guidance, actions, and troubleshooting. If installer permissions are missing, see [Requesting Enphase Installer Access](Installer-Access).

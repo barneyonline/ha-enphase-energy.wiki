@@ -6,6 +6,9 @@ Use this page as the operating reference for services, entity locations, tariff 
 
 - [Common tasks](#common-tasks)
 - [Entities and services](#entities-and-services)
+- [Action permissions](#action-permissions)
+- [Selecting action targets](#selecting-action-targets)
+- [Live-stream actions](#live-stream-actions)
 - [Energy dashboard](#energy-dashboard)
 - [Related pages](#related-pages)
 
@@ -38,31 +41,67 @@ Entity details are organized by device. For controls, sensors, diagnostics, and 
 
 ### Services (actions)
 
-Use these from Developer Tools -> Actions, scripts, automations, or dashboard actions. Prefer selecting the relevant Enphase entity/device as the target; use `site_id` or `config_entry_id` only when an action needs an explicit site and no target is available. The two Grid Mode actions are exceptions: they are admin-only and require `config_entry_id` without an entity/device target or `site_id` fallback.
+Use these from Developer Tools -> Actions, scripts, automations, or dashboard actions. Prefer selecting the relevant Enphase entity/device as the target; use `site_id` or `config_entry_id` only when an action needs an explicit site and no target is available. The two Grid Mode actions require `config_entry_id` without an entity/device target or `site_id` fallback. Administrator requirements are listed below.
 
-| Action | Use it for | Required data | How to use it |
-| --- | --- | --- | --- |
-| `enphase_ev.start_charging` | Start an EV charging session on a selected charger. | None. | Target a charger start button/entity or charger device. Optional advanced fields: `charging_level` in amps (`6`-`40`) and `connector_id` (`1` or `2`). The charger still follows its configured mode and authentication requirements. |
-| `enphase_ev.stop_charging` | Stop an active EV charging session. | None. | Target the charger stop button/entity or charger device. Use this for manual stop buttons, automations, or emergency stop flows. |
-| `enphase_ev.trigger_message` | Ask a charger to send an OCPP message and return the cloud response. | `requested_message`. | Target a charger and choose one of `BootNotification`, `DiagnosticsStatusNotification`, `FirmwareStatusNotification`, `Heartbeat`, `MeterValues`, or `StatusNotification`. Diagnostic/firmware/boot requests may require `confirm_advanced: true`. |
-| `enphase_ev.clear_reauth_issue` | Clear auth-related Home Assistant repair issues after credentials or cloud access have recovered. | None. | Target an Enphase site/device or provide `site_id`. Use only after the underlying auth problem is resolved; it clears repair notifications such as `reauth_required` and `auth_blocked`. |
-| `enphase_ev.try_reauth_now` | Retry reauthentication immediately using stored credentials. | None. | Target an Enphase site/device or provide `site_id`. This only works when the password was stored and should not be looped aggressively while Enphase is blocking authentication. |
-| `enphase_ev.clear_hems_auth_backoff` | Clear the optional HEMS authentication cooldown after HEMS access has recovered. | None. | Target an Enphase site/device or provide `site_id`. Use for HEMS-only backoff recovery; it does not replace normal Enlighten reauthentication. |
-| `enphase_ev.start_live_stream` | Temporarily request faster cloud status updates. | None. | Target any Enphase entity/device for the site or provide `site_id`. Useful before dashboards or automations need short-lived faster charger status updates. |
-| `enphase_ev.stop_live_stream` | Stop the live-stream fast-update request. | None. | Target any Enphase entity/device for the site or provide `site_id`. Use when a manual live-stream request is no longer needed. |
-| `enphase_ev.sync_schedules` | Refresh EV charger schedules and scheduler editor state from Enphase. | None. | Optionally pass one or more charger `device_id` values for a targeted sync. Use after editing schedules in Enphase or when the on-device editor looks stale. |
-| `enphase_ev.browse_grid_profiles` | Browse/search installer-only Activation grid profiles for the site's country. Returns response data. | None. | Optionally set `region_code`, `query`, and `commonly_used`. Target a site device or provide `site_id`/`config_entry_id`. Requires confirmed installer access. |
-| `enphase_ev.refresh_grid_profiles` | Force-refresh Activation reference, site, and selected-region profile data. Returns response data. | None. | Optionally set `region_code` and `commonly_used`. Use after Enphase-side profile/catalog changes, not as a frequent poll. |
-| `enphase_ev.set_grid_profile` | Apply an installer-only cloud Activation grid profile. | `profile_id`, `confirm`. | Pass the exact `agf:` profile ID returned by Browse, set `confirm: true`, and optionally specify `region_code` or `gateway_serial`. See [Grid Profile Control](Grid-Profile-Control). |
-| `enphase_ev.update_tariff` | Update IQ Gateway tariff rate entities, billing-cycle details, or tariff structures. | Depends on update type. | See [Update tariff action](Using-the-Integration#update-tariff-action) below. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities). |
-| `enphase_ev.update_cfg_schedule` | Update the existing Charge From Grid schedule in one cloud write. | At least one of `start_time`, `end_time`, or `limit`. | Target the battery/site or provide `site_id`. Omitted values are preserved from the current CFG schedule. This is the simplest automation path when you only need to adjust the existing CFG window or charge limit. |
-| `enphase_ev.force_refresh` | Refresh battery schedule data immediately. | None. | Target the battery/site or provide `site_id`/`config_entry_id`. This refreshes battery schedule inventory only; it does not change schedules. |
-| `enphase_ev.add_schedule` | Create a battery schedule for CFG, DTG, or RBD. | `schedule_type`, `start_time`, `end_time`, `limit`, `days`. | Use `schedule_type: cfg`, `dtg`, or `rbd`. `days` uses Monday=`1` through Sunday=`7`. Target the battery/site or provide `site_id`/`config_entry_id`. |
-| `enphase_ev.update_schedule` | Update a battery schedule by Enphase schedule ID. | `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, `confirm`. | Use schedule IDs from the battery schedule summary sensors. Set `confirm: true` to apply the update. Target the battery/site or provide `site_id`/`config_entry_id`. |
-| `enphase_ev.delete_schedule` | Delete one or more battery schedules by Enphase schedule ID. | `confirm` plus `schedule_id` or `schedule_ids`. | Use `schedule_id` for one schedule or `schedule_ids` for multiple IDs. Set `confirm: true`; blank or unconfirmed deletes are rejected. |
-| `enphase_ev.validate_schedule` | Check whether battery schedule editing is available for a schedule family. | `schedule_type`. | Use before creating automation-heavy schedule workflows. Returns whether the selected family (`cfg`, `dtg`, or `rbd`) is currently writable for the site/account. |
-| `enphase_ev.request_grid_toggle_otp` | Refresh eligibility and request the one-time code needed for a Grid Mode change. | `config_entry_id`. | Admin-only. Select the exact loaded Enphase config entry. Device/entity targets and `site_id` are not accepted. |
-| `enphase_ev.set_grid_mode` | Revalidate eligibility and change Grid Mode after receiving the OTP. | `config_entry_id`, `mode`, `otp`. | Admin-only. Use `mode: on_grid` or `off_grid` with the four-digit OTP. Cloud acceptance is not proof that the physical relay has finished moving. |
+| Action | Use it for | Required data | How to use it | Home Assistant admin |
+| --- | --- | --- | --- | --- |
+| `enphase_ev.start_charging` | Start an EV charging session on a selected charger. | None. | Target a charger start button/entity or charger device. Optional advanced fields: `charging_level` in amps (`6`-`40`) and `connector_id` (`1` or `2`). The charger still follows its configured mode and authentication requirements. | Yes |
+| `enphase_ev.stop_charging` | Stop an active EV charging session. | None. | Target the charger stop button/entity or charger device. Use this for manual stop buttons, automations, or emergency stop flows. | Yes |
+| `enphase_ev.trigger_message` | Ask a charger to send an OCPP message and return the cloud response. | `requested_message`. | Target a charger and choose one of `BootNotification`, `DiagnosticsStatusNotification`, `FirmwareStatusNotification`, `Heartbeat`, `MeterValues`, or `StatusNotification`. Diagnostic/firmware/boot requests may require `confirm_advanced: true`. | Yes |
+| `enphase_ev.clear_reauth_issue` | Clear auth-related Home Assistant repair issues after credentials or cloud access have recovered. | None. | Target an Enphase site/device or provide `site_id`. Use only after the underlying auth problem is resolved; it clears repair notifications such as `reauth_required` and `auth_blocked`. | No |
+| `enphase_ev.try_reauth_now` | Retry reauthentication immediately using stored credentials. | None. | Target an Enphase site/device or provide `site_id`. This only works when the password was stored and should not be looped aggressively while Enphase is blocking authentication. | Yes |
+| `enphase_ev.clear_hems_auth_backoff` | Clear the optional HEMS authentication cooldown after HEMS access has recovered. | None. | Target an Enphase site/device or provide `site_id`. Use for HEMS-only backoff recovery; it does not replace normal Enlighten reauthentication. | Yes |
+| `enphase_ev.start_live_stream` | Temporarily request faster cloud status updates. | None. | Target any Enphase entity/device for the site or provide `site_id`. Useful before dashboards or automations need short-lived faster charger status updates. | Yes |
+| `enphase_ev.stop_live_stream` | Stop the live-stream fast-update request. | None. | Target any Enphase entity/device for the site or provide `site_id`. Use when a manual live-stream request is no longer needed. | Yes |
+| `enphase_ev.sync_schedules` | Refresh EV charger schedules and scheduler editor state from Enphase. | None. | Optionally pass one or more charger `device_id` values for a targeted sync. Use after editing schedules in Enphase or when the on-device editor looks stale. | No |
+| `enphase_ev.browse_grid_profiles` | Browse/search installer-only Activation grid profiles for the site's country. Returns response data. | None. | Optionally set `region_code`, `query`, and `commonly_used`. Target a site device or provide `site_id`/`config_entry_id`. Requires confirmed installer access. | No |
+| `enphase_ev.refresh_grid_profiles` | Force-refresh Activation reference, site, and selected-region profile data. Returns response data. | None. | Optionally set `region_code` and `commonly_used`. Use after Enphase-side profile/catalog changes, not as a frequent poll. | No |
+| `enphase_ev.set_grid_profile` | Apply an installer-only cloud Activation grid profile. | `profile_id`, `confirm`. | Pass the exact `agf:` profile ID returned by Browse, set `confirm: true`, and optionally specify `region_code` or `gateway_serial`. See [Grid Profile Control](Grid-Profile-Control). | Yes |
+| `enphase_ev.update_tariff` | Update IQ Gateway tariff rate entities, billing-cycle details, or tariff structures. | Depends on update type. | See [Update tariff action](Using-the-Integration#update-tariff-action) below. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities). | Yes |
+| `enphase_ev.update_cfg_schedule` | Update the existing Charge From Grid schedule in one cloud write. | At least one of `start_time`, `end_time`, or `limit`. | Target the battery/site or provide `site_id`. Omitted values are preserved from the current CFG schedule. This is the simplest automation path when you only need to adjust the existing CFG window or charge limit. | Yes |
+| `enphase_ev.force_refresh` | Refresh battery schedule data immediately. | None. | Target the battery/site or provide `site_id`/`config_entry_id`. This refreshes battery schedule inventory only; it does not change schedules. | No |
+| `enphase_ev.add_schedule` | Create a battery schedule for CFG, DTG, or RBD. | `schedule_type`, `start_time`, `end_time`, `limit`, `days`. | Use `schedule_type: cfg`, `dtg`, or `rbd`. `days` uses Monday=`1` through Sunday=`7`. Target the battery/site or provide `site_id`/`config_entry_id`. | Yes |
+| `enphase_ev.update_schedule` | Update a battery schedule by Enphase schedule ID. | `schedule_id`, `schedule_type`, `start_time`, `end_time`, `limit`, `days`, `confirm`. | Use schedule IDs from the battery schedule summary sensors. Set `confirm: true` to apply the update. Target the battery/site or provide `site_id`/`config_entry_id`. | Yes |
+| `enphase_ev.delete_schedule` | Delete one or more battery schedules by Enphase schedule ID. | `confirm` plus `schedule_id` or `schedule_ids`. | Use `schedule_id` for one schedule or `schedule_ids` for multiple IDs. Set `confirm: true`; blank or unconfirmed deletes are rejected. | Yes |
+| `enphase_ev.validate_schedule` | Check whether battery schedule editing is available for a schedule family. | `schedule_type`. | Use before creating automation-heavy schedule workflows. Returns whether the selected family (`cfg`, `dtg`, or `rbd`) is currently writable for the site/account. | No |
+| `enphase_ev.request_grid_toggle_otp` | Refresh eligibility and request the one-time code needed for a Grid Mode change. | `config_entry_id`. | Admin-only. Select the exact loaded Enphase config entry. Device/entity targets and `site_id` are not accepted. | Yes |
+| `enphase_ev.set_grid_mode` | Revalidate eligibility and change Grid Mode after receiving the OTP. | `config_entry_id`, `mode`, `otp`. | Admin-only. Use `mode: on_grid` or `off_grid` with the four-digit OTP. Cloud acceptance is not proof that the physical relay has finished moving. | Yes |
+
+#### Action permissions
+
+Since v4.2.4, actions marked **Yes** above require a Home Assistant administrator when called with a user context. A dashboard or manually run script can inherit its caller's context; a non-admin call can therefore fail even when the Enphase account has owner/installer access. Home Assistant administrator status and Enphase account permissions are separate requirements. Actions marked **No** retain their normal target, feature, and Enphase permission checks.
+
+#### Selecting action targets
+
+In v4.3.0, charging, battery schedule, Grid Profile, refresh, and authentication actions accept the entity targets offered by the action editor, along with supported device, area, floor, and label selectors. Charging resolves an entity to its owning charger; site actions resolve it to the owning Enphase site. Charging ignores unrelated devices included indirectly through areas, floors, or labels, while an explicitly selected invalid device is rejected. A single-site action rejects targets spanning multiple Enphase sites.
+
+In YAML, `target.device_id` is the **Home Assistant device-registry ID**, not the numeric Enphase site ID. Use `data.site_id` for the Enphase identifier, or `data.config_entry_id` where the action offers it. Select targets in the action editor to avoid confusing these identifiers. Actions remain registered during unload/setup retries, but executing them requires a loaded target entry.
+
+```yaml
+action: enphase_ev.validate_schedule
+target:
+  entity_id: switch.my_discharge_to_grid_schedule
+data:
+  schedule_type: dtg
+```
+
+Replace the example entity with your own battery schedule switch.
+
+#### Live-stream actions
+
+`enphase_ev.start_live_stream` and `enphase_ev.stop_live_stream` are administrator-only, site-scoped actions for **IQ EV Charger live updates**. An Enphase entity, device, area, floor, or label selects the owning site; it does not restrict updates to that entity. Explicit `site_id` or `config_entry_id` selection is also supported. Select one site only.
+
+<a href="images/start-live-stream-action.png" target="_blank" rel="noopener"><img src="images/start-live-stream-action.png" alt="Start Live Stream action with an IQ EV Charger Power entity selected and Advanced options expanded" width="720"></a>
+
+When an entity target identifies the site, leave the optional **Site ID** field unchecked and empty, as shown above.
+
+```yaml
+action: enphase_ev.start_live_stream
+data:
+  site_id: "1234567"
+```
+
+Replace `1234567` with your numeric Enphase site ID. Use `enphase_ev.stop_live_stream` with the same selection to stop the request.
 
 #### Grid Mode actions
 
@@ -72,7 +111,7 @@ The advanced actions are intended for the bundled blueprints or carefully contro
 
 #### Grid Profile actions
 
-All three actions require confirmed installer-level Activation access. A Grid Profile sensor with `support_state: read_only_available` does not grant action access. Prefer a site device/entity target; `site_id` and `config_entry_id` are advanced alternatives.
+All three actions require **Enable installer Grid Profile controls** under **Options -> Devices -> Device Features** and confirmed installer-level Activation access. Applying a profile also requires a Home Assistant administrator. A Grid Profile sensor with `support_state: read_only_available` does not grant action access. Prefer a site device/entity target; `site_id` and `config_entry_id` are advanced alternatives.
 
 ##### Browse Grid Profiles
 
@@ -87,6 +126,8 @@ All three actions require confirmed installer-level Activation access. A Grid Pr
 `enphase_ev.set_grid_profile` requires an exact `profile_id`, including its `agf:` prefix, plus `confirm: true`. Optional inputs are `region_code` for validation and `gateway_serial` for multi-Gateway Activation records. An unconfirmed request or a profile outside the site's valid country/region catalog is rejected. See [Grid Profile Control](Grid-Profile-Control) before applying a profile.
 
 #### Update tariff action
+
+This action requires a Home Assistant administrator.
 
 Open Home Assistant at **Developer Tools -> Actions** and choose **Enphase EV Charger: Update Tariff**. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities).
 
@@ -294,9 +335,12 @@ From v4.2.0, **Site Grid Export** includes solar-to-grid, battery-to-grid, and g
 
 For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
 
+- `Current Power Consumption` (consumption bucket average, normally five minutes)
 - `Current Production Power`
 - `Current Grid Power`
 - `Current Battery Power`
+
+**Current Power Consumption** was added in v4.2.2 and uses consecutive consumption-energy samples. Use it for power cards and conditions; retain cumulative **Site Consumption** and the energy totals above for energy statistics. See [the sensor details](Enphase-Cloud#current-power-consumption) for startup and freshness behavior.
 
 `Current Grid Power` is signed: positive means grid import and negative means grid export. `Current Battery Power` is also signed: positive means battery discharge and negative means battery charge.
 

@@ -11,6 +11,7 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 - [System Event History calendar](#system-event-history-calendar)
 - [VPP Events calendar and sensors](#vpp-events-calendar-and-sensors)
 - [Sensors](#sensors)
+- [Current Power Consumption](#current-power-consumption)
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Attributes](#attributes)
 - [Notes](#notes)
@@ -74,6 +75,7 @@ A confirmed unenrolled response removes these entities. Ambiguous enrollment kee
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
+| Current Power Consumption | `Sensor` | Non-negative site consumption power in watts, averaged from consecutive Enphase consumption-energy buckets (normally five minutes). Enabled by default since v4.2.2. | <code>sensor.<wbr>enphase_<wbr>cloud_<wbr>current_<wbr>power_<wbr>consumption</code> (name may vary) | <code>sampled_at_utc</code><br><code>last_window_seconds</code><br><code>method</code> |
 | Current Production Power | `Sensor` | Current live site production power in watts from the cloud `get_latest_power` path. Keeps the last good sample and attributes across restart restore and temporary malformed payloads. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>current_<wbr>production_<wbr>power</code> | <code>sampled_at_utc</code><br><code>cached_at_utc</code><br><code>source</code><br><code>reported_units</code><br><code>reported_precision</code><br><code>using_stale</code> |
 | Site Solar Production | `Sensor` | Cumulative solar production in `kWh` from lifetime-energy flow data. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>solar_<wbr>production</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Site Consumption | `Sensor` | Cumulative total site load or consumption in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>consumption</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
@@ -106,6 +108,7 @@ A confirmed unenrolled response removes these entities. Ambiguous enrollment kee
 | --- | --- | --- |
 | `sampled_at_utc`, `last_reset_at` | Site lifetime energy sensors | Source sample time and reset boundary used for long-term statistics. |
 | `sampled_at_utc`, `cached_at_utc`, `source`, `reported_units`, `reported_precision`, `using_stale` | Current Production Power | Live-power sample metadata, unit normalization, and cache state. |
+| `sampled_at_utc`, `last_window_seconds`, `method` | Current Power Consumption | Source timestamp, averaging window, and bucket calculation/reseeding method; excluded from Recorder history. |
 | `last_flow_kwh`, `last_window_seconds`, `method`, `source_flows` | Grid Power, Battery Power | Calculation context for derived live power from lifetime-energy deltas. |
 | `last_failure_utc`, `last_failure_status`, `code_description`, `backoff_ends_utc` | Last Successful Update | Sanitized cloud failure and retry context retained for troubleshooting. |
 | `active_count`, `high_impact_count`, `standing_alarm_count`, `severity_counts`, `device_type_counts`, `active_events` | Active System Events | Bounded, identifier-free active alarm/event summary. `active_events` is excluded from Recorder history. |
@@ -114,14 +117,25 @@ A confirmed unenrolled response removes these entities. Ambiguous enrollment kee
 
 ### Cloud resilience
 
-- Site-energy sensors can restore cached values if the cloud site-energy service is temporarily unavailable.
-- `Current Production Power` keeps the last good value and metadata when `get_latest_power` returns a malformed payload instead of immediately clearing the entity.
+- Historical site-energy totals can restore cached values during a cloud outage. Instantaneous site measurements have a 15-minute grace period after core polling fails; battery and heat-pump measurements expire after 30 minutes without a successful family update. Current-power and VPP data have separate freshness policies.
+- `Current Production Power` keeps the last good value and metadata within its cache freshness policy when `get_latest_power` returns a malformed payload. v4.3.0 restores its native power value correctly when a user has selected a different display unit.
 - When cloud or site-energy endpoints are unavailable, polling backs off and unaffected entities keep working. Optional-service Repairs are raised only when enabled under **Options -> Notifications**. See [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
 - Startup prioritizes cloud power acquisition and publishes each completed warmup stage without waiting for all optional endpoints. Current-power and site-energy reads run in parallel under a bounded startup deadline.
+
+### Current Power Consumption
+
+The registry unique ID is `enphase_ev_site_<site_id>_site_consumption_power`; the entity ID follows Home Assistant naming and can be customized.
+
+This sensor measures consumption independently of **Current Production Power**, which measures solar generation. It uses source timestamps and consumption-energy deltas instead of adding independently updated production, grid, and battery power values. It is an average, so it will not follow immediate load changes like a local meter.
+
+It needs consecutive comparable samples before publishing power. Day/bucket resets, changed intervals, invalid data, or a gap longer than three source intervals reseed the baseline. Values never go negative, and a sample expires after three source intervals (normally 15 minutes). A restored baseline must be validated against current cloud data before the sensor becomes available.
+
+<a href="images/current-power-consumption-details.png" target="_blank" rel="noopener"><img src="images/current-power-consumption-details.png" alt="Current Power Consumption details showing the current reading and recent consumption history" width="420"></a>
 
 ### Energy sensors
 
 - Lifetime-energy flow sensors expose `sampled_at_utc` and `last_reset_at` when those values are available from the current payload or restored state.
+- Since v4.2.3, a zero-only consumption response cannot reset an established **Site Consumption** lifetime total or start a false statistics cycle.
 - `Site Grid Import` prefers direct lifetime-energy channels when they are complete enough, and can fall back to richer component totals when the direct channel is sparse.
 - `Site Grid Export` combines solar, battery, and generator export. On first upgrade from the former solar-only composition, a persisted offset preserves total-increasing Energy Dashboard statistics; that offset clears when Enphase reports a real source reset.
 - `Current Grid Power` replaced the old split `grid_import_power` and `grid_export_power` entities. Import is positive and export is negative.
@@ -139,6 +153,7 @@ A confirmed unenrolled response removes these entities. Ambiguous enrollment kee
 
 - **Cloud Reachable** now appears under Diagnostic rather than Sensors; its entity identity and behavior did not change.
 - Downloaded diagnostics include setup, entity-forwarding, power-ready, and warmup milestones plus rolling successful, failed, and cancelled refresh timing. Request queue, network, and parsing totals appear when available.
+- Downloaded diagnostics retain a bounded, redacted `endpoint_failure_history`, including recovered failures and retry timing. Repeated diagnostic details and timestamps remain available as live attributes but are excluded from Recorder where they duplicate telemetry.
 - Attribute details are summarized in the entity table and expanded in [Attributes](#attributes).
 
 ### System events and Repairs

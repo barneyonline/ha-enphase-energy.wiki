@@ -14,12 +14,14 @@ Use this page for the Enphase cloud workflow that reads the IQ Gateway grid-prof
 
 ## Eligibility and architecture
 
+First enable **Options -> Devices -> Device Features -> Enable installer Grid Profile controls**. Since v4.2.3 this feature is **off by default**, and disabled entries make no Grid Profile discovery or refresh requests. Migration preserves prior use for entries with an existing Current Grid Profile entity. The toggle gates both profile monitoring and control; enabling it does not grant installer permissions.
+
 Reading and changing the profile use different capability levels:
 
 - A homeowner/owner account can receive the current profile label from authenticated Enlighten Settings. This creates the **Grid Profile** sensor with `support_state: read_only_available`, but does not expose the control workflow or write actions.
 - Browsing catalogs and applying a profile requires confirmed installer-level Enphase Activation access. The option appears only after the integration confirms installer access and Activation returns at least one region for the site's country.
 
-The implementation is cloud-only. It bootstraps the short-lived Activation launch context from authenticated Enlighten Settings, does not authenticate directly to the IQ Gateway, and does not require LAN access or local Gateway credentials. Owner-read mode refreshes the Settings-derived label hourly without repeatedly calling installer-only Activation endpoints.
+The implementation is cloud-only. It bootstraps the short-lived Activation launch context from authenticated Enlighten Settings, does not authenticate directly to the IQ Gateway, and does not require LAN access or local Gateway credentials. When enabled, owner-read mode refreshes the Settings-derived label hourly without repeatedly calling installer-only Activation endpoints. If discovery is denied and no readable label is available, automatic retries back off from one hour to six hours, then daily. A preserved installer denial still permits another Settings lookup for an owner-readable label.
 
 If you own or are authorised and qualified to service the site but do not have the required account role, see [Requesting Enphase Installer Access](Installer-Access).
 
@@ -29,7 +31,7 @@ If you own or are authorised and qualified to service the site but do not have t
 
 ## Options workflow
 
-1. Open the integration's **Options -> Advanced -> Grid Profile Control** page.
+1. Enable **Options -> Devices -> Device Features -> Enable installer Grid Profile controls**, then open **Options -> Advanced -> Grid Profile Control** after discovery confirms access.
 2. Choose a region. Only regions returned for the site's country are offered.
 3. Choose **Commonly used** or **All profiles** for the profile list.
 4. Choose a grid profile. This stages the selection; it does not apply anything.
@@ -48,7 +50,7 @@ If you own or are authorised and qualified to service the site but do not have t
 
 ## Grid Profile sensor
 
-The **Grid Profile** sensor is created on the IQ Gateway device after either installer Activation discovery succeeds or an owner-readable Settings profile label is found. Its state is the current profile name.
+With the feature enabled, the **Grid Profile** sensor is created on the IQ Gateway device after either installer Activation discovery succeeds or an owner-readable Settings profile label is found. Its state is the current profile name.
 
 Installer-backed attributes can include the full `profile_id`, profile group, PEL Enhanced status, 277 V compatibility, recommended status, country, region, and Gateway target count. Owner-read mode sets `source` to the Settings-derived source and `support_state` to `read_only_available`; catalog-only attributes may be `null` because the account cannot query those installer routes.
 
@@ -56,7 +58,7 @@ Installer-backed attributes can include the full `profile_id`, profile group, PE
 
 ## Grid Profile actions
 
-Run these actions from **Developer Tools -> Actions**, scripts, or automations. Prefer a site device/entity target. Use `site_id` or `config_entry_id` only when an explicit target is not available. Read-only owner access does not make these actions writable.
+Run these actions from **Developer Tools -> Actions**, scripts, or automations with the feature enabled. **Set Grid Profile** requires a Home Assistant administrator; Browse and Refresh do not add that admin requirement. All three still require installer Activation access. Prefer a site device/entity target. Use `site_id` or `config_entry_id` only when an explicit target is not available. Read-only owner access does not make these actions writable.
 
 ### Browse Grid Profiles
 
@@ -102,8 +104,9 @@ The action rejects a missing confirmation and profiles outside the site's valid 
 
 | Symptom | Meaning and next step |
 | --- | --- |
-| Grid Profile Control does not appear | Installer Activation access was not confirmed, no country-scoped regions were returned, or Activation data is temporarily unavailable. Reload after access/data recovers. |
+| Grid Profile Control does not appear | First enable **Enable installer Grid Profile controls** under Device Features. If already enabled, installer Activation access was not confirmed, no country-scoped regions were returned, or Activation data is temporarily unavailable. Reload after access/data recovers. |
 | Grid Profile sensor appears but control does not | Expected for an owner account. `support_state: read_only_available` means the Settings label is readable but profile catalogs and writes remain installer-only. |
+| **Enable installer Grid Profile controls** error | The feature toggle is off. Enable it under **Options -> Devices -> Device Features**, then allow discovery to complete. |
 | **Installer access required** | Enphase denied the installer-only Activation route. The read-only sensor may still work from Settings. Other owner-level integration features can continue. See [Installer Access](Installer-Access). |
 | **Grid profile control is unavailable** | The runtime or Activation data is temporarily unavailable; this is distinct from a confirmed permission denial. Retry after cloud access recovers. |
 | No regions available | Activation returned no region for the site's country. Confirm the site country and installer access, then retry. |

@@ -126,6 +126,12 @@ Other backend pass-through values can appear on some firmware versions.
 
 ## Notes
 
+### Action targets and reload recovery
+
+The `enphase_ev.start_charging`, `stop_charging`, and `trigger_message` actions require a Home Assistant administrator when invoked with a user context. In v4.3.0, charger entity targets resolve to their owning charger, and area/floor/label charging targets ignore unrelated devices. See [action permissions and targets](Using-the-Integration#action-permissions).
+
+Startup enrichment preserves newer charger commands and telemetry received while background requests run. Topology changes create a fresh runtime from detached discovery data, preserving known entity discovery while the old runtime shuts down.
+
 ### Scheduler
 
 - Scheduler editor entities appear only when scheduler support is enabled and the Enphase schedule APIs are available.

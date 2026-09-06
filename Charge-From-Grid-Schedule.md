@@ -10,6 +10,8 @@ Use `enphase_ev.update_cfg_schedule` when you want to change the charge-from-gri
 - [Notes](#notes)
 - [Related pages](#related-pages)
 
+`enphase_ev.update_cfg_schedule` requires a Home Assistant administrator in addition to Enphase battery write access. In v4.3.0, you can select a battery/site entity as the target; use `site_id` only for the numeric Enphase site ID, not a Home Assistant device ID.
+
 ## Action example
 
 ```yaml

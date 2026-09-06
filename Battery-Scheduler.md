@@ -39,6 +39,8 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 
 ## Automation actions
 
+**Home Assistant permissions:** `add_schedule`, `update_schedule`, `delete_schedule`, and `update_cfg_schedule` require an administrator when called with a user context. `force_refresh` and `validate_schedule` retain their normal feature/Enphase permission checks. Entity targets are supported in v4.3.0; choose a battery/site entity belonging to one loaded Enphase site. See [action targets](Using-the-Integration#selecting-action-targets).
+
 | Action | Use it for |
 | --- | --- |
 | `enphase_ev.force_refresh` | Refresh battery schedule data from Enphase immediately. Optional fields: `site_id`, `config_entry_id`. |

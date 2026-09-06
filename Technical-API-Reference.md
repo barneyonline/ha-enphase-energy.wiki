@@ -5,7 +5,11 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last synced with the v4.2.1 runtime (`b87b7f64`): August 6, 2026.
+Last reviewed against the v4.3.0 runtime (`91eaa5bf`): September 5, 2026. Historical capture dates and observations are retained.
+
+Home Assistant action schemas are separate from these HTTP endpoints. In v4.3.0, supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
+
+Authenticated retries rebuild headers from current credentials after login. Sanitized HTTP errors retain bounded `enphase_error_status` metadata so battery-profile cancellation recognizes `409 ALREADY_PROCESSED` without relying on raw response text. Optional weather errors are normalized before logging.
 
 _This reference consolidates observed Enlighten mobile/web APIs across EV charging, site energy, gateway, battery, and microinverter features._
 
@@ -17,7 +21,7 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 - **Base URL:** `https://enlighten.enphaseenergy.com`
 - **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Implementation statements include the v4.2.1 tag (`b87b7f64`), released 2026-08-06. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Runtime implementation statements were reviewed through v4.3.0 (`91eaa5bf`), released 2026-09-05. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -290,7 +294,7 @@ Status labels:
 | AC Battery sleep | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/sleep?sleep_min_soc=<value>` | `e-auth-token` + cookies; browser-style HTML headers | Runtime |
 | AC Battery wake | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/wake` | `e-auth-token` + cookies; browser-style HTML headers | Runtime |
 | AC Battery events page | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/events` | `e-auth-token` + cookies; browser-style HTML headers | Diagnostics |
-| HEMS device inventory | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices[?include-retired=true|refreshData=false]` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
+| HEMS device inventory | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices[?include-retired=true\|refreshData=false]` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
 | HEMS heat-pump runtime state | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/heatpump/<device_uid>/state?timezone=<iana_tz>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
 | HEMS daily device energy consumption | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/energy-consumption?from=<iso8601>&to=<iso8601>&timezone=<iana_tz>&step=<period>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
 | HEMS supported device models | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/list-supported-models?deviceType=<device_type>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `e-auth-token`, `requestId`, `username` when available | Browser capture only |
@@ -2173,9 +2177,11 @@ Notes:
 GET /service/system_dashboard/api_internal/cs/sites/<site_id>/data/parameter-view?serial_numbers=<csv>&per_page=<n>&page=<page>&range=today&parameter_id=<id>&start_date=&end_date=&sort_by_date=desc
 ```
 
-The installer telemetry runtime requests at least 50 rows per page and follows up to 10 pages for each supported parameter. Paging stops after every requested inverter has a reading, explicit paging metadata reaches the final page, or an empty metadata-free page proves exhaustion. At most two parameter requests run concurrently, each with an independent 15-second timeout.
+The installer telemetry runtime requests at least 50 rows per page and follows up to 10 pages for each supported parameter. Paging stops after every requested inverter has a reading, explicit paging metadata reaches the final page, or an empty metadata-free page proves exhaustion. Successful batches run no more than once every 15 minutes. At most two parameter requests run concurrently, each with an independent 15-second timeout.
 
 Fresh readings from completed pages are published even if a later page fails or the safety limit is reached. Only unresolved device/parameter pairs reuse cached values, and each reading has its own freshness timestamp and 30-minute stale limit. A partial batch remains healthy while it still contains useful current or bounded cached telemetry.
+
+Full-batch failures retry after one, two, four, then six hours while usable cached values remain bounded by the per-reading freshness limit. A partial HTTP 429 publishes successful readings while retaining the same cooldown. Optional telemetry HTTP 429 responses are reported with a concise, URL-free reason and do not degrade overall Enphase Cloud service health.
 
 <a id="api-2-9-4-c"></a>
 
@@ -4034,7 +4040,9 @@ The equivalent advanced actions are admin-only. `request_grid_toggle_otp` requir
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-Cloud-only Grid Profile monitoring and control first bootstrap the short-lived Activation context from authenticated Enlighten Settings, then use the installer routes when permitted:
+Grid Profile monitoring and control are gated by **Options -> Devices -> Device Features -> Enable installer Grid Profile controls** (default off since v4.2.3). Disabled entries make no profile requests. Migration preserves prior use when an existing Current Grid Profile entity is present.
+
+When enabled, cloud-only Grid Profile monitoring and control first bootstrap the short-lived Activation context from authenticated Enlighten Settings, then use the installer routes when permitted:
 
 ```http
 GET /systems/<site_id>/details
@@ -4049,8 +4057,8 @@ Implementation rules:
 
 - Parse the validated JWT and exact launch referer from `/systems/<site_id>/details`. Current Settings pages use a cross-origin `https://activations-ui.enphaseenergy.com/` template; older pages used a same-origin `/app/activation_ui/` URL. Keep the context in memory only.
 - Synchronize the JWT into `enlighten_manager_token_production`, use it as `enlm-token` for reference data, and use `Authorization: Bearer <activation_jwt>` plus the exact bootstrapped referer for Activation backend calls. On `401`/`403`, clear the context, bootstrap once, rebuild headers, and retry once.
-- When an owner account is denied by installer-only Activation calls but Settings exposes Gateway profile labels, publish those labels with `support_state=read_only_available`. Refresh them hourly without recording the expected role denial as an endpoint failure.
-- Confirm installer access before exposing the Options flow, catalogs, or browse/refresh/set actions. Read-only state never grants write capability.
+- When an owner account is denied by installer-only Activation calls but Settings exposes Gateway profile labels, publish those labels with `support_state=read_only_available`. Refresh them hourly without recording the expected role denial as an endpoint failure. A preserved installer denial still permits Settings-based discovery; denied discovery without a readable label backs off from one hour to six hours, then daily.
+- Confirm installer access before exposing the Options flow, catalogs, or browse/refresh/set actions. Read-only state never grants write capability. The set action additionally requires a Home Assistant administrator.
 - Derive the site country from Activation metadata first, then compatible site metadata fallbacks; expose only regions for that country.
 - The filtered profile request sends `country`, `state`, and `commonly_used`.
 - Apply sends a list containing `grid_profile_id`, `serial_num`, `ensemble_envoy`, and `part_num` when available. Preserve the complete `agf:` profile ID.

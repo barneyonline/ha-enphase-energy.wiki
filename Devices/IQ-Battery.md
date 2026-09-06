@@ -14,6 +14,7 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 - [Sensors](#sensors)
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Attributes](#attributes)
+- [Recovery and freshness](#recovery-and-freshness)
 - [Notes](#notes)
 - [Scheduler workflow](#scheduler-workflow)
 - [Related pages](#related-pages)
@@ -136,6 +137,12 @@ Notes:
 | `schedule_count`, `schedule_ids`, `schedules` | Battery schedule inventory sensors | Schedule inventory returned by Enphase, normalized into attributes. |
 | `state` | Per-battery Status | Raw numeric LED/runtime state behind the friendly status. |
 | `serial_number`, `status`, `sampled_at_utc` | Per-battery Charge Level | Compact identity and operational sample status. Detailed device payloads remain in integration diagnostics, and these attributes are excluded from Recorder history. The charge sensor intentionally excludes raw `led_status`; use the Status sensor for that state. |
+
+## Recovery and freshness
+
+In v4.2.7 and later, cancelling a stale battery-profile request treats Enphase's `ALREADY_PROCESSED` conflict as an already completed cancellation outcome. Other conflicts still report errors; upgrade if repeated cancellation failures occur with that status.
+
+In v4.3.0, instantaneous battery measurements expire after 30 minutes without a successful battery-family update, even when core site polling succeeds. Historical energy totals remain available.
 
 ## Notes
 

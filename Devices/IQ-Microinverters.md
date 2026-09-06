@@ -82,8 +82,11 @@ Type inventory sensors are exposed for applicable non-device-specific inventory 
 ### Inventory behavior
 
 - Retired devices are filtered from inventory-backed entities.
+- In v4.3.0, incomplete, repeated, or malformed inventory pages preserve known inverters; pruning requires a complete inventory result.
 - Mixed hardware sites can add or remove entities dynamically as inventory changes.
 - Entity and device parent links are synchronized as inventory updates.
+
+Invalid nonfinite lifetime-energy readings retain the last valid measurement. v4.3.0 also refreshes inverter snapshots when underlying telemetry changes, so delayed updates reach existing entities.
 
 ### Dedicated device surfaces
 
@@ -95,8 +98,8 @@ Type inventory sensors are exposed for applicable non-device-specific inventory 
 
 - Power entities are created only after installer-level bulk parameter reads return data and are disabled by default. Enable the feature under **Options -> Devices -> Device Features**, then enable individual entities if required from the IQ Microinverters device page.
 - These entities were previously named Telemetry and categorized as Diagnostic. In v4 they are named Power and appear under Sensors without changing their registry identity.
-- Bulk reads are rate-limited and run with at most two concurrent requests plus an independent timeout for each parameter. Results are paginated until every requested inverter resolves, paging metadata reaches the end, or a bounded safety limit is reached. Fresh results from completed pages are published while only unresolved inverters retain bounded stale data; empty authoritative reads clear old values.
-- Partial results do not degrade the overall Service Status while useful fresh telemetry remains. Sanitized failure reasons and retry times are exposed through Service Status when the family genuinely degrades.
+- Successful bulk reads run no more than once every 15 minutes and run with at most two concurrent requests plus an independent timeout for each parameter. Results are paginated until every requested inverter resolves, paging metadata reaches the end, or a bounded safety limit is reached. Fresh results from completed pages are published while only unresolved inverters retain bounded stale data; empty authoritative reads clear old values.
+- Partial results retain useful readings with a 30-minute per-reading freshness limit. Full-batch failures retry after one, two, four, then six hours; a partial HTTP 429 keeps successful readings and the same cooldown. Optional telemetry HTTP 429 responses do not degrade overall Service Status and use concise, URL-free diagnostic reasons.
 - Per-inverter entities and telemetry capabilities discovered during delayed warmup are published after the later inventory/parameter response instead of remaining unavailable from the startup snapshot.
 
 ![Per-inverter Power telemetry details](images/microinverter-power-details.png)

@@ -5,8 +5,10 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 ## Contents
 
 - [Authentication and session issues](Troubleshooting-and-Support#authentication-and-session-issues)
+- [Compatibility after upgrading](#compatibility-after-upgrading)
 - [Missing entities or controls](Troubleshooting-and-Support#missing-entities-or-controls)
 - [Update frequency and rate limits](Troubleshooting-and-Support#update-frequency-and-rate-limits)
+- [Measurement freshness](#measurements-become-unavailable-while-other-sensors-still-update)
 - [Cloud vs local endpoints](Troubleshooting-and-Support#cloud-vs-local-endpoints)
 - [Charging at 8A (safe mode)](Troubleshooting-and-Support#charging-at-8a-safe-mode)
 - [Charging paused after changing amps](Troubleshooting-and-Support#charging-paused-after-changing-amps)
@@ -31,9 +33,15 @@ If you see **401 Unauthorized**, open integration options and run **Start reauth
 
 In v4, reauthentication and password removal are under **Options -> Authentication**. **Start reauthentication** refreshes credentials/tokens without removing the entry. **Forget stored password** removes only the optional saved password and disables automatic password-based refresh; it does not remove the integration. Authentication uses Enphase's current first-party session-token endpoint and retains rotated session cookies; the retired Entrez token mint is no longer used.
 
+v4.3.0 fixes automatic reauthentication waiting on the active polling lock and authenticated retries retaining old headers after login succeeds. Upgrade if automatic recovery stalls; remembered credentials and normal Enphase lockout rules still apply.
+
 If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. Repeated retries can extend the lockout window. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
 
 If Enphase reports too many active sessions, disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions. See [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
+
+### Compatibility after upgrading
+
+v4.3.0 requires **Home Assistant 2026.8.0 or newer**. If an update is unavailable or setup fails on an older installation, upgrade Home Assistant first. v4.2.6 includes the device-collection fix for Home Assistant 2026.9; v4.3.0 includes it too.
 
 ### Missing entities or controls
 
@@ -45,7 +53,7 @@ For missing battery/grid controls, confirm battery/system-controller capabilitie
 
 The **Grid Control Status** sensor and **Request Grid Toggle OTP** button were retired by PR #789 and are removed automatically during config-entry migration. Use **Configure -> Advanced -> Grid Mode** for the guided workflow. The read-only **Grid Mode** sensor remains available on supported sites.
 
-Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. **VPP Events** and its next-event sensors require **Enable VPP events** plus confirmed enrollment and a valid event response. Active System Events and per-inverter Power telemetry require installer access. Grid Profile Control also requires installer access, but owner accounts can receive the read-only Grid Profile sensor from Enlighten Settings. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
+Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. **VPP Events** and its next-event sensors require **Enable VPP events** plus confirmed enrollment and a valid event response. Active System Events and per-inverter Power telemetry require installer access. Grid Profile monitoring and control require **Enable installer Grid Profile controls** under Device Features (off by default since v4.2.3). Once enabled, controls require installer access, while owner accounts may receive the read-only Grid Profile sensor from Enlighten Settings. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
 
 For missing Heat Pump or IQ Energy Router entities, confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices. The integration checks HEMS support from the Enphase system-dashboard summary endpoint; if a site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
 
@@ -60,6 +68,12 @@ If reconfigure shows `wrong_account`, the existing entry is still tied to the or
 The default scan interval is 60 seconds at setup. Fast and slow polling behavior can be adjusted in integration options.
 
 If you see rate limiting, increase polling intervals and avoid frequent manual refresh loops.
+
+### Measurements become unavailable while other sensors still update
+
+v4.3.0 expires instantaneous site measurements after 15 minutes of core polling failure. Battery and heat-pump measurements expire after 30 minutes without their own family succeeding, even if the rest of the cloud service works. Timers publish expiry without waiting for another poll; historical energy totals remain available. Check family last-success times and endpoint backoff before reducing polling intervals.
+
+**Current Power Consumption** is a bucket-derived average, normally over five minutes. It needs consecutive comparable consumption samples and becomes unavailable after three source intervals without a fresh sample. After startup, a day change, or a bucket/interval discontinuity, allow new cloud samples to establish its baseline. It measures consumption; **Current Production Power** measures solar production.
 
 ### Cloud vs local endpoints
 
@@ -88,6 +102,11 @@ The integration may pause/restart charging to apply a new amps limit immediately
 ### Automation targets stopped working
 
 The integration uses typed devices for Gateway, Battery, EV Chargers, Heat Pump, Microinverters, and Generator when available. System-controller and grid-control entities are documented under **IQ Gateway**.
+
+- Since v4.2.4, credential-backed Enphase actions reject non-admin user contexts. Check the [action permission table](Using-the-Integration#action-permissions), including the context inherited by manually run scripts or dashboards.
+- If an action rejects `entity_id` with an extra-keys validation error, upgrade to v4.3.0. It fixes entity targeting for charging, battery schedules, Grid Profile, refresh, authentication, and live-stream actions.
+- `device_id` is a Home Assistant registry ID. A numeric Enphase identifier belongs in `site_id`. Single-site actions reject multi-site selections; Grid Mode requires `config_entry_id` instead of a target.
+- An action can remain listed while the integration is unloaded or retrying setup. Its target entry must be loaded before the call can run.
 
 Open the automation and re-select targets if they no longer resolve to the expected devices/entities.
 
@@ -126,7 +145,7 @@ After clearing other sessions or waiting for the account block to expire, use **
 
 When scheduler/session-history/site-energy/auth-settings/HEMS auth are degraded, the integration:
 
-- Keeps cached sensor values
+- Retains useful cached data within its freshness policy; historical energy totals remain available
 - Backs off affected service polling
 - Reports degraded states in System Health
 - Raises a Home Assistant Repair issue for the affected subservice when **Options -> Notifications -> Enable degraded service repairs** is on
@@ -139,6 +158,8 @@ Optional degraded-service Repairs now default off for entries without a saved pr
 
 An optional Grid Profile failure does not mark the overall Enphase site service degraded. An expected owner-role denial that still yields a Settings profile label is recorded as read-only success. HEMS authentication context is also kept out of unrelated Repair issues, so battery or other Repairs do not present an irrelevant HEMS failure.
 
+Grid Mode status failures reuse a fresh cached grid state without degrading Service Status; degradation begins when that cache expires. Optional inverter telemetry HTTP 429 responses use independent backoff and do not degrade overall cloud health. Failure causes and retry times remain in diagnostics.
+
 **Enable System Event Repair Notifications**, on the same Notifications page, is also default off. When enabled, authoritative Enphase standing alarms create Repairs. A matching explicitly resolved event or confirmed recovery clears its Repair even if the standing-alarm endpoint briefly retains a stale copy. Disabling notifications suppresses Repair creation only: read-only System Dashboard event collection and the supported Active System Events diagnostic Problem sensor continue.
 
 #### Repair issues you may see
@@ -148,7 +169,7 @@ An optional Grid Profile failure does not mark the overall Enphase site service 
 - `site_energy_unavailable`: Triggered when the lifetime-energy endpoint is unavailable. Site energy flow sensors keep their last cached values until recovery.
 - `auth_settings_unavailable`: Triggered when the charger auth-settings endpoint is unavailable. **Auth via App** and auth-related entities become temporarily unavailable.
 - `hems_auth_degraded`: Triggered when HEMS endpoints need separate auth recovery or are repeatedly refused. Heat Pump and IQ Energy Router runtime data may be degraded until recovery.
-- `cloud_unreachable`: Triggered by repeated network failures reaching the cloud. Global polling slows via backoff and entities retain prior state until success.
+- `cloud_unreachable`: Triggered by repeated network failures reaching the cloud. Global polling slows via backoff; instantaneous measurements expire according to their freshness policy, while historical totals are retained.
 - `cloud_dns_resolution`: Triggered by repeated DNS resolution failures. Same impact as `cloud_unreachable`, with DNS-specific guidance in Repairs.
 - `cloud_service_unavailable`: Triggered by repeated `5xx` cloud responses. Polling backs off and the integration retries automatically.
 - `rate_limited`: Triggered by repeated `429` responses. Polling is slowed temporarily to reduce API pressure.
@@ -161,6 +182,8 @@ Most availability-related issues clear automatically after successful recovery p
 `reauth_required` and `auth_blocked` clear after successful recovery/reauthentication or via `enphase_ev.clear_reauth_issue`.
 An ignored Repair stays ignored if the transient condition clears and later recurs. Battery profile writes are confirmed when either the configured cloud profile or the live hardware profile reaches the request, avoiding a false long-running pending issue when Enphase leaves the configured field stale.
 
+v4.2.7 fixes stale battery-profile cancellation when Enphase returns `409 ALREADY_PROCESSED`. This outcome is treated as already processed while unrelated conflicts still raise an error. Upgrade if that specific cancellation failure repeats.
+
 Example site-energy service repair issue and details:
 
 ![Site energy unavailable repair](images/site-energy-unavailable-repair.png)
@@ -171,9 +194,11 @@ Example site-energy service repair issue and details:
 
 ### Grid Profile Control is missing or delayed
 
+- First check **Options -> Devices -> Device Features -> Enable installer Grid Profile controls**. It is off by default and disabled entries perform no profile discovery or refresh. Existing Current Grid Profile entities preserve prior use during migration.
 - If the **Grid Profile** sensor exists but **Options -> Advanced -> Grid Profile Control** is absent, check its `support_state`. `read_only_available` is expected for owner accounts: the Settings label is readable, but browse/apply remains installer-only.
-- If both are absent, Enphase did not expose a readable Settings label and installer Activation access was not confirmed, or the Activation bootstrap is temporarily unavailable.
+- If both are absent with the feature enabled, Enphase did not expose a readable Settings label and installer Activation access was not confirmed, or the Activation bootstrap is temporarily unavailable.
 - **Installer access required** means Enphase denied the Activation route for this account. **Grid profile control is unavailable** instead means the runtime or Activation data could not currently be loaded.
+- A denied discovery with no owner-readable label backs off from one hour to six hours, then daily. A readable owner label refreshes hourly. Repeated manual retries increase optional request pressure.
 - If no profiles match, switch between commonly used and all profiles, clear any search, or choose another offered region.
 - If a region/profile becomes invalid, restart the workflow and select from the current country-scoped catalog.
 - Applying requires Gateway metadata in the Activation record. A missing Gateway or failed cloud apply must be corrected before retrying.
@@ -224,9 +249,11 @@ Settings -> System -> Repairs -> System Health includes cloud reachability, back
 
 ### Diagnostics
 
-Downloaded JSON redacts sensitive credentials/headers.
+Downloaded JSON redacts sensitive credentials/headers, raw inverter and device identifiers, and identifier-keyed maps.
 Downloaded diagnostics also redact known site IDs when they appear inside nested payload values, keys, URLs, endpoint labels, cache state, or error text.
 Cloud/system-health diagnostics include endpoint-level payload failure details such as the failing source/endpoint and whether stale cached data is currently being used.
+The bounded, redacted `endpoint_failure_history` retains the source, failure reason, HTTP status when available, and retry timing after an optional endpoint recovers. This helps distinguish a recovered cloud failure from a current outage.
+
 Refresh diagnostics include setup/warmup milestones; successful, failed, and cancelled refresh counts; per-stage timing; request queue/network/parsing totals; and operation-scoped cloud-call counts. Session-history diagnostics include cache-state counts for valid, stale-reused, and unavailable entries.
 
 ## Support and issue reporting

@@ -30,6 +30,8 @@ Use the UI to select the target device or entity. Replace placeholders like `<de
 - [Energy dashboard trigger: daily solar production threshold](Automation-Examples#energy-dashboard-trigger-daily-solar-production-threshold)
 - [Related pages](Automation-Examples#related-pages)
 
+Credential-backed Enphase actions require a Home Assistant administrator when invoked with a user context (since v4.2.4). Review the [action permission table](Using-the-Integration#action-permissions) if a dashboard or manually run script fails for a non-admin user. In v4.3.0, supported entity targets resolve to the owning charger or site; `device_id` always means a Home Assistant device-registry ID.
+
 ## Service call snippets
 
 ### Start charging (stored amps)
@@ -74,6 +76,8 @@ data:
 ```
 
 ### Start live stream (short burst of fast updates)
+
+This administrator-only action starts IQ EV Charger live updates for the selected Enphase site. The selected device identifies its site; it does not limit the stream to that device. Use a Home Assistant device ID below, or pass the numeric Enphase ID as `data.site_id`.
 
 ```yaml
 service: enphase_ev.start_live_stream

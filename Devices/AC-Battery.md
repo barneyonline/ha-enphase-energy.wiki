@@ -71,6 +71,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 - AC Battery support is sourced from the legacy Enlighten AC Battery page rather than the JSON BatteryConfig member model, so this surface is marked **BETA**.
 - Entities require `BatteryConfig.hasAcb=true` and the **AC Battery** category to be selected.
 - Sleep-mode controls also require confirmed owner or installer battery write access.
+- In v4.3.0, aggregate **AC Battery Power** expires after 30 minutes without a successful AC Battery telemetry update, even when other site services still respond.
 
 ### Entity layout
 

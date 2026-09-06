@@ -25,7 +25,7 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Requirements and compatibility
 
-- Minimum supported Home Assistant version: 2026.6.0.
+- Minimum supported Home Assistant version: **2026.8.0** for v4.3.0 and later. Upgrade Home Assistant before installing v4.3.0.
 - Requires an Enphase Enlighten account.
 - Requires cloud connectivity to Enphase services.
 
@@ -121,13 +121,16 @@ Device categories control whether category-specific entities are created. Availa
 | **Enable EV Charger Scheduler** | On | Exposes the on-device IQ EV Charger schedule editor on supported chargers. |
 | **Enable Battery Scheduler** | On | Exposes IQ Battery schedule editors, schedule inventory sensors, and related actions on supported sites. Turning it off removes the CFG, DTG, RBD, and summary sensors from the entity registry. |
 | **Enable Pricing Edits** | On | Exposes editable import/export tariff-rate number entities when Enphase returns writable tariff locators. Read-only tariff sensors and `enphase_ev.update_tariff` are independent. |
+| **Enable installer Grid Profile controls** | Off | Enables Grid Profile discovery/monitoring and installer catalog/actions. Disabled entries make no Grid Profile requests. Installer access is still required for catalogs and writes; owner accounts may receive a read-only label when enabled. Upgrades preserve the option for entries with an existing Current Grid Profile entity. |
 | **Enable weather** | Off | Fetches authenticated current site weather and creates a weather entity only when the endpoint is available and returns a valid temperature. Turning the option off removes a weather entity previously created by the integration. |
 | **Enable VPP events** | Off | For enrolled sites, fetches read-only VPP/ELRP events and creates a **VPP Events** calendar plus five next-event sensors on the Enphase Cloud device. No VPP service requests are made while disabled. |
 | **Enable Microinverter Lifetime Energy** | On | Creates all supported per-microinverter lifetime-production sensors. |
 | **Enable Microinverter Power** | Off | Creates per-microinverter parameter telemetry only when installer-level telemetry is available. |
 | **EV Charger nominal voltage (V)** | Site/locale-derived | Fallback for estimated charger power only when live voltage is unavailable. It does not replace live readings and should match the site's actual supply. |
 
-![Devices and Device Features options](images/options-v4-devices.png)
+![Device Features options including installer Grid Profile controls, VPP events, and microinverter features](images/options-v4-devices.png)
+
+The screenshot shows example selections; the table above lists the defaults.
 
 ### Notifications
 
@@ -152,7 +155,7 @@ Remembering the password is optional. Do not repeatedly start reauthentication w
 Installer-only Enphase features require additional account permissions. If you own or are authorised to service the site, see [Requesting Enphase installer access](Installer-Access) for the current training, certification, and Enphase Support request process. Enphase makes the final access decision, and requirements vary by region and product.
 
 - **Grid Mode** starts a guided control workflow. It refreshes eligibility, shows the current mode, requests one OTP after a different mode is selected, requires the OTP and explicit confirmation, revalidates eligibility, and reports when Enphase accepts the request. The read-only Grid Mode sensor remains available independently and observes the physical result.
-- **Grid Profile Control** appears only with confirmed installer-level Activation access and at least one country-scoped region. It stages country/region-valid profiles and requires a separate apply confirmation. Owner accounts may still receive the read-only **Grid Profile** sensor even though this control workflow is absent.
+- **Grid Profile Control** requires **Options -> Devices -> Device Features -> Enable installer Grid Profile controls** first (off by default), confirmed installer-level Activation access, and at least one country-scoped region. It stages country/region-valid profiles and requires a separate apply confirmation. Owner accounts may still receive the read-only **Grid Profile** sensor even though this control workflow is absent.
 
 See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-Profile-Control), [IQ Gateway Device](IQ-Gateway), and [Requesting Enphase Installer Access](Installer-Access).
 
@@ -193,7 +196,7 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 5. If upgrading to `v2.4.0` or later, use `Current Production Power` instead of `Current Power Consumption` in older cloud live-power docs/cards.
 6. If upgrading to `v2.4.0` or later, review heat-pump cards and automations: runtime activity now lives on `Heat Pump Runtime Status`, and the legacy `Heat Pump SG-Ready Gateway` entity was removed.
 7. If upgrading to `v2.5.0` or later, review battery cards and automations: per-battery `Status` now reports runtime state, and the legacy battery inventory / battery active-microinverters sensors were removed.
-8. If upgrading to `v3.0.0`, confirm Home Assistant is already on `2026.3.0` or newer. Current v4 releases require Home Assistant `2026.6.0` or newer.
+8. If upgrading to `v3.0.0`, confirm Home Assistant is already on `2026.3.0` or newer. v4.0–v4.2 require Home Assistant `2026.6.0` or newer; v4.3.0 raises the minimum to `2026.8.0`.
 9. If upgrading to `v2.7.5` or later, enable the new **AC Battery** category when it appears for supported sites and review the new AC Battery device/entities.
 10. If upgrading to `v2.8.0` or later, review integration options and enable **EV Charger Scheduler** and **Battery Scheduler** separately as needed; charger schedule editing now uses an on-device editor instead of Home Assistant schedule helpers, and battery schedule editing uses a shared editor on the battery device instead of separate create/edit entity sets.
 11. If upgrading to `v3.0.0` or later, review tariff entities on the IQ Gateway device and any automations that call OCPP trigger messages; advanced trigger messages now require explicit confirmation.
@@ -221,7 +224,14 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
     - `v4.1.1` fixes battery and per-microinverter entities that could remain unavailable after delayed cloud warmup.
     - `v4.2.0` adds default-off VPP/ELRP event monitoring, owner-readable Grid Profile state, control-only DTG windows, complete grid-export totals, and battery LED status `7` as **Error**.
     - **Site Grid Export** now includes solar-to-grid, battery-to-grid, and generator-to-grid energy. The integration preserves existing Energy Dashboard statistics continuity when it first adopts the expanded total.
-16. Review release notes for additional fixes and internal reliability changes.
+16. If upgrading from `v4.2.1` through `v4.3.0`, review these changes:
+    - **v4.2.2:** adds **Current Power Consumption**, a default-enabled, non-negative average from consecutive consumption-energy buckets. This is a new consumption sensor; keep **Current Production Power** for solar generation.
+    - **v4.2.3:** adds the default-off **Enable installer Grid Profile controls** Device Features option. Existing Current Grid Profile entities preserve prior use during migration. Otherwise enable the option before expecting profile monitoring or controls. Installer telemetry now polls no more than every 15 minutes, and optional rate limits have independent backoff. Zero-only consumption payloads no longer reset established lifetime totals.
+    - **v4.2.4:** restricts credential-backed charging, reauthentication, live-stream, schedule-write, tariff-update, and Grid Profile apply actions to Home Assistant administrators. Review dashboards and scripts invoked by non-admin users against the [action permissions](Using-the-Integration#action-permissions). Exported diagnostics also redact inverter/device identifiers and identifier-keyed maps.
+    - **v4.2.5–v4.2.7:** correct non-English terminology, fix Home Assistant 2026.9 device cleanup, and fix stale battery-profile cancellation when Enphase reports the request was already processed.
+    - **v4.3.0:** requires **Home Assistant 2026.8.0 or newer**. Entity, device, area, floor, and label action targets resolve correctly; live-stream targets select the owning site. Grid Mode actions still require `config_entry_id`.
+    - **v4.3.0:** improves automatic reauthentication, setup/reload cleanup, preservation of current charger state and user options, incomplete-inventory handling, and sensor statistics. Instantaneous site data expires after a 15-minute core outage; battery and heat-pump measurements expire after 30 minutes without a successful family update. Historical energy totals remain available. Current-power and VPP data retain their own freshness rules.
+17. Review the [release changelog](https://github.com/barneyonline/ha-enphase-energy/blob/v4.3.0/CHANGELOG.md) for the complete changes.
 
 If you need to roll back:
 
