@@ -18,8 +18,8 @@ Battery schedule editing is optional and independent from EV charger schedule sy
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy** and choose **Devices**. | <a href="images/options-v4-menu.png" target="_blank" rel="noopener"><img src="images/options-v4-menu.png" alt="Enphase Energy v4 options menu" width="420"></a> |
-| 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v4-devices.png" target="_blank" rel="noopener"><img src="images/options-v4-devices.png" alt="Device Features with Battery Scheduler enabled" width="420"></a> |
+| 1. Open integration options for **Enphase Energy** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v5-features-device.png" target="_blank" rel="noopener"><img src="images/options-v5-features-device.png" alt="Device Features form showing example saved selections; defaults are described in the adjacent table." width="420"></a> |
 
 ## Use the editor
 
@@ -34,8 +34,8 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **IQ Battery** device and use the shared schedule editor to select, create, edit, save, or delete a battery schedule. | <a href="images/battery-schedule-editor.png" target="_blank" rel="noopener"><img src="images/battery-schedule-editor.png" alt="Battery schedule editor" width="420"></a> |
-| 2. Review the schedule summary sensors for schedule IDs and full schedule details. | <a href="images/battery-schedule-summary-sensors.png" target="_blank" rel="noopener"><img src="images/battery-schedule-summary-sensors.png" alt="Battery schedule summary sensors" width="420"></a> |
+| 1. Open the **IQ Battery** device and use the shared schedule editor to select, create, edit, save, or delete a battery schedule. | — |
+| 2. Review the schedule summary sensors for schedule IDs and full schedule details. | — |
 
 ## Automation actions
 
@@ -56,6 +56,8 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 - These actions require the same confirmed owner/installer battery write access as other battery write helpers.
 - `Battery Schedule Refresh` and `enphase_ev.force_refresh` refresh battery schedule data only; they do not modify schedules.
 - In v4 the Battery Schedule Summary and CFG/DTG/RBD schedule sensors are removed from the entity registry whenever **Enable Battery Scheduler** is off. Re-enable the feature to restore the editor and those diagnostic sensors.
+
+Writes preserve confirmed schedule state while [Update Status](Control-Updates) reports progress. Fresh responses requested before a newer accepted write cannot confirm or overwrite that write. Avoid conflicting schedule edits while confirmation is pending.
 
 ## Related pages
 

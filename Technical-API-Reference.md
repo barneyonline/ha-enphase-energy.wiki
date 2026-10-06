@@ -5,7 +5,7 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last reviewed against the v4.3.0 runtime (`91eaa5bf`): September 5, 2026. Historical capture dates and observations are retained.
+Last reviewed against the v5.0.0b6 runtime (`924cf4e3`): October 5, 2026. Historical capture dates and observations are retained.
 
 Home Assistant action schemas are separate from these HTTP endpoints. In v4.3.0, supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
 
@@ -21,7 +21,7 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 - **Base URL:** `https://enlighten.enphaseenergy.com`
 - **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Runtime implementation statements were reviewed through v4.3.0 (`91eaa5bf`), released 2026-09-05. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Runtime implementation changes were reviewed through v5.0.0b6 (`924cf4e3`), published 2026-10-03. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -76,7 +76,7 @@ Example response:
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-- **Auth and discovery:** `1.1`, `6.1`-`6.6`
+- **Auth and discovery:** `1.1`, `6.1`-`6.8`
 - **Site/system inventory and telemetry:** `2.9`-`2.21`
 - **VPP/ELRP enrollment and events:** `2.10.2`
 - **EV charger telemetry and metadata:** `2.1`-`2.8`
@@ -179,7 +179,9 @@ Example response:
   - [4.4 List Schedules](#api-4-4)
   - [4.5 Update Schedules](#api-4-5)
 - [5. BatteryConfig APIs (System Profile and Battery Controls)](#api-5)
-  - [5.0 AC Battery cloud UI routes](#api-5-0)
+  - [Installer Export Limit runtime](#installer-export-limit-runtime)
+  - [2.30 Installer Gateway Export Limiting (PEL)](#230-installer-gateway-export-limiting-pel)
+  - [5.0 Historical AC Battery cloud UI routes](#api-5-0)
   - [5.1 MQTT Signed URL / Authorizer Bootstrap](#api-5-1)
   - [5.2 Site Settings](#api-5-2)
   - [5.3 Profile Details (System + EVSE)](#api-5-3)
@@ -240,6 +242,15 @@ Status labels:
 | Site inventory | `GET` | `/app-api/<site_id>/devices.json` | `e-auth-token` + cookies | Runtime |
 | Multi-gateway phase map | `GET` | `/app-api/<site_id>/phase_map_multiple_envoy` | `e-auth-token` + cookies | Runtime |
 | Site weather | `GET` | `/systems/<site_id>/weather.json?locale=<locale>` | authenticated Enlighten browser/session headers | Runtime when enabled |
+| Installer Grid Services eligibility | `GET` | `https://gs.enphaseenergy.com/enrollment-mgr/api/v1/enrollment/site/<site_id>` | installer access; see `2.10.3` | Browser capture only |
+| Installer Grid Services battery context | `GET` | `https://gs.enphaseenergy.com/site-mgr/api/v1/site/<site_id>/battery_info` | installer access; standalone auth unverified | Not implemented; frontend source only |
+| Installer Grid Services notifications | `GET` / `PUT` | `https://gs.enphaseenergy.com/enrollment-mgr/api/v1/notification/site/<site_id>` | installer access; standalone auth unverified | Not implemented; frontend source only |
+| Installer application authorizations | `GET` | `/app_user_auth` | installer session | Browser capture only |
+| Installer Grid Services application authorizations | `GET` | `https://gs.enphaseenergy.com/enrollment-mgr/api/v1/app_user_auths/<site_id>` | installer access; standalone auth unverified | Not implemented; frontend source only |
+| Installer PEL summary | `GET` | `/app-api/<site_id>/get_pel_details` | authenticated session; installer-only feature policy; see `2.30` | Browser capture only |
+| Installer gateway settings read | `POST` | `/service/site-device/api/v1/<site_id>/site-device-settings` (JSON `{}`) | authenticated session; installer-only feature policy | Runtime (opt-in) |
+| Installer PEL form | `GET` | `/site_pel_settings/<site_id>/edit?settings_view=true` | authenticated session; installer-only feature policy | Runtime (opt-in) |
+| Installer PEL form write | `PUT` / `POST` with `_method=put` | `/site_pel_settings/<site_id>` | authenticated session + live form authenticity token; installer-only feature policy | Runtime (opt-in); integration-session validation pending |
 | Site bootstrap payload | `GET` | `/app-api/<site_id>/data.json?app=<id>&device_status=non_retired&is_mobile=<id>` | authenticated session cookies + `e-auth-token` | Browser capture only |
 | Filtered site-device inventory | `POST` | `/service/site-device/api/v2/devices/list` | `e-auth-token` + cookies | Browser capture only |
 | Site live-stream flags | `GET` | `/app-api/<site_id>/show_livestream` | authenticated session cookies | Runtime |
@@ -285,15 +296,13 @@ Status labels:
 | Activation grid profile apply | `PUT` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/envoys` | same synchronized Activation context; installer access and explicit confirmation | Runtime |
 | Dry contact settings | `GET` | `/pv/settings/<site_id>/dry_contacts` | `e-auth-token` + cookies | Runtime |
 | Microinverter inventory | `GET` | `/app-api/<site_id>/inverters.json` | `e-auth-token` + cookies | Runtime |
+| Array Builder capacity inventory | `GET` | `/service/builder/api/v3/systems/<site_id>/arrays?locale=<locale>` | authenticated session cookies; general homeowner access unverified | Runtime |
+| Array panel STC ratings | `GET` | `/systems/<site_id>/details` | authenticated session cookies; HTML selected panel options | Runtime |
+| Array panel model catalog | `GET` | `/enlm_internal/pv_module_models/<array_id>/<manufacturer_id>` | authenticated session cookies | Browser capture only |
+| Array Builder site context | `GET` | `/service/builder/api/v3/systems/<site_id>/site_info?locale=<locale>` | authenticated session cookies | Browser capture only |
 | Microinverter array layout | `GET` | `/systems/<site_id>/site_array_layout_x` | authenticated Enlighten session cookies | Browser capture only |
 | Microinverter jellyfish bootstrap | `GET` | `/systems/<site_id>/jellyfish_initializer?range=<range>&view=<view>` | authenticated Enlighten session cookies | Browser capture only |
 | Battery status | `GET` | `/pv/settings/<site_id>/battery_status.json` | `e-auth-token` + cookies | Runtime |
-| AC Battery devices page | `GET` | `/systems/<site_id>/devices?status=active` | `e-auth-token` + cookies; browser-style HTML headers | Runtime |
-| AC Battery detail page | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>` | `e-auth-token` + cookies; browser-style HTML headers | Runtime |
-| AC Battery telemetry fragment | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/show_stat_data` | `e-auth-token` + cookies; XHR/browser-style HTML headers | Runtime |
-| AC Battery sleep | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/sleep?sleep_min_soc=<value>` | `e-auth-token` + cookies; browser-style HTML headers | Runtime |
-| AC Battery wake | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/wake` | `e-auth-token` + cookies; browser-style HTML headers | Runtime |
-| AC Battery events page | `GET` | `/systems/<site_id>/ac_batteries/<battery_id>/events` | `e-auth-token` + cookies; browser-style HTML headers | Diagnostics |
 | HEMS device inventory | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/hems-devices[?include-retired=true\|refreshData=false]` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
 | HEMS heat-pump runtime state | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/heatpump/<device_uid>/state?timezone=<iana_tz>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
 | HEMS daily device energy consumption | `GET` | `https://hems-integration.enphaseenergy.com/api/v1/hems/<site_id>/energy-consumption?from=<iso8601>&to=<iso8601>&timezone=<iana_tz>&step=<period>` | HEMS read headers: bearer-preferred auth, cookies/base headers, `requestId`, `username` when available | Runtime |
@@ -332,7 +341,7 @@ The integration currently implements these feature groups:
 - Site energy, inventory, and events: latest power, weather, today snapshot, lifetime energy, battery backup/grid eligibility, homeowner event history, device/phase-map/microinverter inventory, live-stream capability flags, tariff reads/writes, dry contacts, System Dashboard summary/tree/details/events/standing alarms, and installer bulk parameter telemetry.
 - HEMS: inventory, heat-pump runtime state, HEMS daily energy split metadata, HEMS lifetime merge, and heat-pump power derivation from split deltas.
 - VPP/ELRP: opt-in enrolled-program resolution and read-only event monitoring through the Grid Services host, with bounded normalized caching and no eligible-program fallback.
-- Battery and BatteryConfig: site settings, profile/details, battery settings writes, ITC disclaimer acceptance, DTG/RBD/CFG controls, dry-contact parsing, schedules, validation/XSRF bootstrap, and AC Battery HTML runtime/control paths.
+- Battery and BatteryConfig: site settings, profile/details, battery settings writes, ITC disclaimer acceptance, DTG/RBD/CFG controls, dry-contact parsing, schedules, and validation/XSRF bootstrap.
 - Grid controls and firmware: on-demand, OTP-confirmed Grid Mode workflow and admin actions; installer Activation profile browse/apply/current-state monitoring; repository-managed firmware catalogs; and live-debug gateway software-update progress.
 - Diagnostics: endpoint health/backoff summaries, operation-scoped request metrics, setup/warmup milestones, payload/tariff/firmware health, heat-pump diagnostics, and redacted system-health output.
 
@@ -1229,6 +1238,7 @@ Example response shape:
   },
   "connectionDetails": [
     {
+      "serial_num": "GW0000000000",
       "cellular": false,
       "wifi": null,
       "ethernet": true,
@@ -1258,7 +1268,7 @@ Example response shape:
     "very_low_soc": 5
   },
   "system": {
-    "connection_type": "ethernet",
+    "connection_type": {"key": "ethernet", "name": "Ethernet"},
     "statusCode": "normal"
   },
   "loggers": ["<redacted>"],
@@ -1274,6 +1284,12 @@ Observed structure:
 - The integration treats this `heatpump` daily total as the authoritative displayed heat-pump energy. The HEMS `energy-consumption` endpoint is optional split metadata for source attribution and power derivation.
 - `siteStatus="normal"` coexisted with `statusDetails.statusSeverity="warning"` in the observed capture.
 - `batteryConfig` mirrors several BatteryConfig-service concepts (`usage`, backup percentage, grid-mode settings, storm state) but adds internal class/ID fields and gateway-serial keyed maps.
+
+Gateway connectivity (live website inspection, 2026-09-25):
+- `/today.connectionDetails` records include `serial_num`, matching the gateway serial, and `ethernet`, `wifi`, and `cellular` flags. An observed record had `ethernet: true`, `wifi: null`, and `cellular: false`; the UI showed Ethernet Active, Wi-Fi Not Available, and the cellular modem Idle.
+- Enlighten's `envoyConnectionType` helper matches these records by `serial_num`, with a fallback to bootstrap device `connectionDetails`. This is separate from the dashboard endpoint's snake-case `connection_details` field.
+- `system.connection_type` was observed as an object with `key` and `name`; the previous specification example used a string. It is site-level data and must not be assigned to an arbitrary gateway on multi-gateway sites.
+- In `devices.json`, `primary_gw_connectivity` describes connection to a parent gateway, not network transport. The frontend maps `connected` and `not_connected` to connected/disconnected from IQ Gateway, using `parent_id` for the parent serial. The inspected gateway reported `null` while Ethernet was active.
 
 <a id="api-2-b"></a>
 
@@ -1752,6 +1768,8 @@ Notes:
 GET /app-api/<site_id>/data.json?app=1&device_status=non_retired&is_mobile=0
 ```
 Returns the site bootstrap payload used by the mobile/web app shell. It includes site paths, locale/timezone, and sanitized user/owner metadata.
+
+Runtime use: optional Cloud diagnostic metadata. The integration retains only `app.timezone` and boolean account flags, derives ownership by comparing user and owner IDs, and discards personal fields. Missing flags leave Account access unavailable. Country and currency are read separately from the site summary in §2.9.4.
 
 Example response excerpt (anonymized):
 ```json
@@ -2635,14 +2653,14 @@ Observed structure:
 GET /service/system_dashboard/api_internal/cs/sites/<site_id>/events?range=today&cassandra_toggle=false&filter_columns=<...>&serial_numbers=&type=table&event_state=default&page=<page>&per_page=200
 ```
 
-Returns current System Dashboard event rows plus event type/state/severity lookup catalogs. The runtime paginates this endpoint and uses it with Standing Alarms for the installer-only Active System Events entity.
+Returns current System Dashboard event rows plus event type/state/severity lookup catalogs. The runtime paginates this endpoint and uses it with Standing Alarms for the installer-only System Events entity.
 
 Implementation rules:
 
 - Ordinary stateful event records are informational and do not by themselves set the problem binary sensor.
 - Standing alarms and explicitly high-impact events drive the active problem summary.
 - A matching explicitly resolved event clears the corresponding optional Repair immediately, even if the Standing Alarms endpoint temporarily retains a stale copy.
-- `active_events` is bounded and identifier-free. It is excluded from Recorder history.
+- `active_events` exposes at most 20 identifier-free rows with sanitized descriptions. It is excluded from Recorder history. Explicitly informational severity rows are excluded from the Problem summary; a stateful event alone does not set it.
 - Owner-only `401`/`403` responses suppress the entity rather than creating an unavailable installer-only surface.
 
 <a id="api-2-9-8"></a>
@@ -3772,6 +3790,57 @@ Enrollment lookup refreshes every six hours and can reuse a confirmed program fo
 
 <a id="api-2-11"></a>
 
+### 2.10.3 Installer Grid Services Eligibility
+
+```http
+GET https://gs.enphaseenergy.com/enrollment-mgr/api/v1/enrollment/site/<site_id>
+Headers:
+  Authorization: <manager_token>
+  e-auth-token: <session_value>
+```
+
+Auth: installer access required. Observed in the supplied specification v0.3.6
+(2026-09-27); documentation only. No request body. Other observed header names
+were `Accept`, `Content-Type`, `Referer`, and `User-Agent`. Frontend source supplies
+the token/session values above; a `Bearer` prefix and minimum standalone
+credential recipe were not established.
+
+Response fields:
+
+| Field | Observed shape |
+| --- | --- |
+| `meta.serverTimeStamp` | Envelope timestamp. |
+| `data` | Eligibility data including `eligible_programs`, `program_key`, and `eligible`; complete nesting/types were not retained. |
+| `error` | Error envelope; representative error payloads unverified. |
+
+Eligibility does not establish enrollment or partner dispatch access. This
+capture does not replace the runtime enrollment endpoints or their isolated
+authentication policy in 2.10.2, and is not a runtime enrollment fallback.
+
+### 2.10.4 Installer Grid Services Battery Context
+
+```http
+GET https://gs.enphaseenergy.com/site-mgr/api/v1/site/<site_id>/battery_info
+```
+
+Auth: installer access required; standalone header requirements unverified.
+Source evidence: frontend route reported in the supplied specification v0.3.6
+(2026-09-27), not an executed request. No request-body contract was retained.
+Response consumers reference `lock_profile` and `reserved_soc`; full schema,
+access behavior, and semantics remain unverified.
+
+### 2.10.5 Installer Grid Services Notification Preferences
+
+```http
+GET https://gs.enphaseenergy.com/enrollment-mgr/api/v1/notification/site/<site_id>
+PUT https://gs.enphaseenergy.com/enrollment-mgr/api/v1/notification/site/<site_id>
+```
+
+Auth: installer access required; standalone header requirements unverified.
+Source evidence: frontend routes reported in the supplied specification v0.3.6
+(2026-09-27), not executed requests. PUT request body and response schemas were
+not retained. These routes concern notification preferences, not DR activation.
+
 ### 2.11 Battery Backup History
 
 <p align="right"><a href="#top">Back to top</a></p>
@@ -4040,7 +4109,7 @@ The equivalent advanced actions are admin-only. `request_grid_toggle_otp` requir
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-Grid Profile monitoring and control are gated by **Options -> Devices -> Device Features -> Enable installer Grid Profile controls** (default off since v4.2.3). Disabled entries make no profile requests. Migration preserves prior use when an existing Current Grid Profile entity is present.
+Grid Profile monitoring and control are gated by **Options -> Features -> Advanced Features -> Enable Installer Grid Profile Controls** (default off since v4.2.3). Disabled entries make no profile requests. Migration preserves prior use when an existing Current Grid Profile entity is present.
 
 When enabled, cloud-only Grid Profile monitoring and control first bootstrap the short-lived Activation context from authenticated Enlighten Settings, then use the installer routes when permitted:
 
@@ -4149,6 +4218,21 @@ Observed property values from the capture:
 - `part_num`: `800-01395-r03`, `800-01391-r03`
 - `fw1`: `521-00005-r06-v08.13.01`
 - `fw2`: `549-00071-r01-v08.13.01`, `549-00047-r01-v08.13.01`
+
+Additional panel-metadata evidence (supplied specification v0.3.6, 2026-09-27):
+- The bootstrap endpoint in 2.9.3.b also exposes `module.detail.array_details`;
+  the 2026-09-27 capture returned `name`, localized `tilt`/`azimuth`/`modules`
+  strings, and `inverter_count`, but no numeric panel rating. See 2.15.4 for
+  the verified per-array STC rating source.
+- For a homogeneous installation, a verified panel count times panel STC rating
+  can derive DC nameplate capacity. Mixed arrays require per-array/module ratings;
+  inverter count alone is not a universal panel count.
+- Panel metadata is editable in Manager Settings / Array Details. DC Array Size
+  and System Losses under Estimated Production configure PVWatts estimates,
+  not gateway export targets. No panel-metadata write API is established here.
+- Panel capacity is power in W; the slew-rate setting uses W/sec. The recommended
+  numerical setting is described in 2.30.2. PEL `installed_capacity` is a
+  reference setting, not a verified nameplate source.
 
 <a id="api-2-14"></a>
 
@@ -4381,6 +4465,117 @@ Observed behavior:
 <a id="api-2-e"></a>
 
 ### 2.E Site Battery Runtime Status
+
+### 2.15.3 Array Builder Inventory and Inverter Capacity
+```
+GET /service/builder/api/v3/systems/<site_id>/arrays?locale=<locale>
+Headers:
+  Accept: application/json
+  Cookie: <authenticated Enlighten session cookies>
+```
+Returns array membership and per-inverter nameplate capacity. Observed through
+Safari Array Builder on 2026-09-27. `locale=en-AU` was used by the browser;
+capacity fields are numeric. Runtime uses the same route without a locale override.
+
+Example response excerpt (anonymized):
+```json
+{
+  "system_id": 1234567,
+  "arrays": [
+    {
+      "id": 9000001,
+      "label": "Array A",
+      "angle": 188,
+      "tilt": "22.0",
+      "modules": [{"id": 9100001, "serial_num": "12XXXXXXXXXX"}]
+    }
+  ],
+  "inventory_details": [
+    {"type": "IQ7A", "count": 1, "serialNum": "12XXXXXXXXXX", "label_name": null, "capacity": 349}
+  ]
+}
+```
+
+Observed structure and interpretation:
+- Top-level keys also include `created_at`, `updated_at`, `angle`, `inventory`,
+  and `layers`. Array records also contain layout coordinates and gateway references.
+- Join `arrays[].modules[].serial_num` to `inventory_details[].serialNum`.
+  Array `id` joins to the Settings form's `pv_module_model_<array_id>` selector.
+- Sixteen IQ7A records each returned `count: 1` and `capacity: 349`.
+  The field has no explicit unit. The value matches the IQ7A maximum continuous
+  AC output rating of 349 VA in the [Enphase ANZ datasheet](https://enphase.com/es-mx/media/3361).
+  This establishes the observed IQ7A interpretation, not a universal contract
+  for every future inverter family. Do not substitute peak output or measured power.
+- Runtime totals unique inverter records in VA, converts to kVA, and exposes
+  per-array values in the same unit. Duplicate or incomplete membership must not
+  yield a partial total. The observed `count` was one; other values are unsupported.
+- Access succeeded with the existing Enlighten session and no separately supplied
+  installer token. General homeowner entitlement remains unverified.
+- Runtime reads this optional static metadata no more often than every six hours
+  after complete success or HTTP 401/403 denial; other incomplete/failed reads
+  retry no sooner than one hour. These optional reads disable stored-credential
+  reauthentication so missing endpoint permissions do not trigger login attempts.
+- Capacity entities are discovered individually only after complete usable data.
+  Denied builder access creates neither entity; denied Settings access can still
+  create Total Inverter Capacity. Later success discovers sensors dynamically.
+  Existing entities become unavailable on failed reads and retain their history;
+  unrelated telemetry and core authentication remain independent.
+
+### 2.15.4 Array Panel Ratings and Model Catalog
+```
+GET /systems/<site_id>/details
+Headers:
+  Accept: text/html,application/xhtml+xml
+  Cookie: <authenticated Enlighten session cookies>
+```
+The existing Settings HTML also supplies array-specific panel selections. The
+runtime extracts only selected panel STC ratings; it does not retain the raw HTML,
+which contains personal information and short-lived authentication material.
+
+Minimal HTML shape:
+```html
+<select id="pv_module_model_9000001" name="device_group[pv_module_model_id]">
+  <option value="14969" data-stc-rating="435" selected="selected">SPR-MAX6-435-E3-AC</option>
+</select>
+```
+
+- The selector suffix is the array ID. Only the selected option establishes its
+  configured panel rating; unselected catalog options are not installed equipment.
+- `data-stc-rating` is panel DC nameplate power in watts. Multiply by the matched
+  layout's module count and sum complete arrays to derive Total Array Size in kW
+  (DC nameplate, conventionally kWp). No power-measurement state class is assigned.
+- This is configured metadata, not independent verification of installed hardware.
+- The capture selected 435 W panels in both arrays, while the site's legacy
+  `inverters.json` `panel_info` reported a different model and `"425 W"`.
+  Consequently, runtime uses per-array Settings ratings and never falls back to a
+  conflicting site-wide rating or parses wattage from a model name.
+- Settings' editable PVWatts DC Array Size is rounded to one decimal place by the
+  frontend. It is a production-estimate input, not the precise nameplate source.
+
+The Settings page's `site_arrays.js` loads panel models using:
+```
+GET /enlm_internal/pv_module_models/<array_id>/<manufacturer_id>
+Headers:
+  Cookie: <authenticated Enlighten session cookies>
+```
+Observed HTTP `200`, `Content-Type: text/html; charset=utf-8`. The response contains
+`<option>` elements with model IDs, names, `data-stc-rating`, and the selected model.
+For the observed SunPower manufacturer, the selected model had `data-stc-rating="435"`.
+The route is documented only; runtime already obtains the selected rating from
+Settings and does not request every manufacturer's catalog.
+
+### 2.15.5 Array Builder Site Context
+```
+GET /service/builder/api/v3/systems/<site_id>/site_info?locale=<locale>
+Headers:
+  Cookie: <authenticated Enlighten session cookies>
+```
+Observed alongside the Array Builder inventory request. Returns `stage`, `type`,
+`name`, `installer`, `user_id`, and feature flags such as
+`array_builder_button_change`, `array_builder_sn_validation`,
+`array_builder_module_bulk_scan`, `array_builder_grouping_mode`, and
+`array_builder_backend_service`. No panel STC rating or inverter capacity was
+returned in this capture. This route is documentation-only. Redact names and IDs.
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -5096,9 +5291,368 @@ Implementation notes:
 - EV charger installed/target versions still come from `/service/evse_management/fwDetails/<site_id>` when available; the catalog provides latest-version and release metadata.
 - Firmware update entities persist a bounded `installed_version_history` attribute and write a Logbook entry when the observed installed version changes.
 
+**Catalog generation after b6:** [PR #913](https://github.com/barneyonline/ha-enphase-energy/pull/913) repairs discovery from Enphase’s `docCenterV1` documentation widget using public Drupal category/topic/product mappings and an anonymous published-only OpenSearch query. Legacy HTML and product/language/country filtering remain supported. Missing topics, malformed/incomplete results, and empty required global results abort generation. These public documentation requests belong to the maintenance script, not site-authenticated Home Assistant polling. The PR contains no generated catalog artifacts; a successful generation/publication is separate from merging the fix.
+
 ---
 
 <a id="api-3"></a>
+
+<a id="installer-export-limit-runtime"></a>
+
+### Installer Export Limit runtime
+
+In v5.0.0b6, Export Limit is disabled by default under Features -> Advanced Features. The client reads installer gateway settings and the browser-style PEL form, binds writes to one supported current gateway, and verifies unchanged settings before submission. The write transport does not retry uncertain outcomes. Matching fresh settings confirm a request; a ten-minute observation window is followed by an unconfirmed Repair and standard-interval checks. Positive current gateway slew rate is preserved when the form supplies a zero default. See [Export Limit](Export-Limit) for the user/action contract. Grid Services eligibility and unrelated installer tools described below remain observational unless explicitly marked implemented.
+
+### 2.30 Installer Gateway Export Limiting (PEL)
+
+Observed: supplied observational specification v0.3.6, dated 2026-09-27.
+The integration implements an opt-in Export Limit surface based on these contracts.
+The IQ Gateway selector enables the saved default watts (initially zero) or disables
+limiting. Advanced defaults include an optional slew-rate override; restoring it
+clears the override after fresh gateway readback. Saving defaults is local only.
+Automation writes accept an optional positive `slew_rate` (W/sec, up to two decimal
+places); omission preserves the live gateway value. Readback must match the
+requested slew rate as well as the requested limit. The Export Limit sensor
+shows `pending` or `unconfirmed` while a write is unresolved; confirmed and
+requested settings remain separate attributes. Runtime readback uses the configured
+fast polling interval for 10 minutes, then raises a repair warning and uses the
+configured standard interval without repeating the write.
+PEL writes reject incomplete or ambiguous live forms and require their current
+mode, watts, and slew rate to match the fresh gateway readback. The sole automatic
+exception is a zero form slew-rate default: when the requested rate preserves the
+positive gateway rate and all other settings match, the runtime independently
+verifies the current gateway identity, checks that the snapshot is unchanged,
+and validates a newly fetched form before submitting. Required controls must
+occur once; unrelated repeated successful controls are preserved.
+Integration-session writes still require live validation. Reported write verification means
+configuration readback in that investigation, not physical export-ceiling
+verification. Initial feature policy requires installer access; these browser
+captures do not establish an installer-only server entitlement rule. Activation
+installer access alone does not prove PEL entitlement. An actual integration-session
+PEL write, minimum required headers, entitlement errors, and cross-site
+compatibility remain unverified.
+
+Additional evidence: read-only PEL implementation supplement, 2026-09-27. That
+investigation made no PEL writes or energy-setting changes. Named JSON excerpt
+files were referenced but not included with the supplied text; the structural
+example below is illustrative, not a captured full response.
+
+#### 2.30.1 PEL Summary
+
+```http
+GET /app-api/<site_id>/get_pel_details
+Headers:
+  Cookie: <authenticated_installer_session_cookies>
+```
+
+Auth: authenticated Enlighten session; installer-only feature policy. No request body.
+
+Response fields:
+
+| Field | Observed meaning |
+| --- | --- |
+| `pel_type` | PEL type label; exhaustive values unverified. |
+| `export_limit` | Summary label; not a numerical target or the gateway settings boolean of the same name. |
+
+Literal values and a complete response snapshot were not retained. This summary
+does not establish instantaneous curtailment or the active watt target.
+
+#### 2.30.2 Gateway Settings Read
+
+```http
+POST /service/site-device/api/v1/<site_id>/site-device-settings
+Headers:
+  Content-Type: application/json
+  Cookie: <authenticated_installer_session_cookies>
+Body: {}
+```
+
+Auth: authenticated Enlighten session; installer-only feature policy. This POST reads settings.
+
+Response structure: `data.gateway_settings[]` contains gateway records identified
+by `device_id` (a string). Historical records may omit `pel_settings_infos`;
+absence must not be interpreted as disabled limiting. Match the active gateway
+by identity when interpreting readback. Writes target the site, not a selectable
+gateway; behavior with multiple active gateways remains unknown.
+
+Illustrative sanitized response structure (selected fields only):
+
+```json
+{
+  "type": "site-device-settings",
+  "timestamp": "<response_timestamp>",
+  "data": {
+    "site_settings": {},
+    "gateway_settings": [
+      {
+        "device_id": "<gateway_device_id>",
+        "site_id": "<site_id>",
+        "device_type": "ENVOY",
+        "pel_settings_infos": {}
+      },
+      {
+        "device_id": "<historical_gateway_device_id>",
+        "site_id": "<site_id>",
+        "device_type": "ENVOY"
+      }
+    ],
+    "device_settings": {}
+  },
+  "errors": null
+}
+```
+
+Only the envelope keys and gateway structure are established here; empty objects
+for `site_settings`, `device_settings`, and `pel_settings_infos` stand in for
+omitted contents, not observed empty values. The timestamp placeholder does not
+assert the original JSON type.
+
+Observed response types:
+
+| Field | JSON type observed |
+| --- | --- |
+| `device_id`, `site_id`, `device_type` | String; inspected gateway type was `ENVOY`. |
+| `enable`, `export_limit`, `enable_dynamic_limiting` | Boolean. |
+| `reference_value`, `free_limit_value`, `limit_value` | Number. |
+| `slew_rate`, `max_power_export`, `installed_capacity` | Number. |
+| `relays_count`, `levels_count`, `default_pct_limit` | Number. |
+| `created_at`, `updated_at` | Number, consistent with epoch seconds. |
+| `pct_limits`, `limit_levels` | Object; empty objects observed. |
+| `agg_power_export_limit`, `max_back_feed`, various breaker fields | Null observed; non-null schemas unverified. |
+
+No numeric strings were observed in these PEL fields; cross-version consistency
+is unverified. Missing PEL objects mean unavailable, not disabled. A disabled gateway can retain
+`export_limit=false` and `reference_value=1`; these retained defaults do not mean
+an active production limit. A known reference mode and positive existing slew
+rate are still required before allowing configuration. Do not coerce
+null/missing numbers to zero or use generic truthiness for string `"false"`.
+
+No top-level `active`, `retired`, or serial field was present in inspected gateway
+records. An independently known active serial from bootstrap
+`state.devices[].serialNumber` also appeared inside
+`data.gateway_settings[].der_if_report.DevCert`, allowing a device-ID cross-check.
+This observed certificate-path association is not a general identity resolver;
+certificate URLs may be absent and must not enter diagnostics unredacted.
+The 2026-09-28 integration-session read verified that
+`devices_details?type=envoy` returned one current `envoys[]` entry with a numeric
+`id`, `serial_number`, and normal status. Its `id` matched exactly one settings
+`device_id` among three retained gateway records. Runtime uses this independent
+current-device ID when historical records are present; it rejects missing,
+multiple, retired, or unmatched current identities rather than selecting by
+record ordering or PEL values.
+A replacement-flow frontend helper reads
+`gateway_settings[0].power_export_limiting.pel_power_ctrl_set_point`; this separate
+flow does not make index zero a valid selector for PEL control.
+
+Observed unauthenticated response: HTTP `401`, empty body, no `Content-Type`
+header when the settings POST omitted credentials. Handle status before JSON
+parsing. Permission-denial and expired-token variants remain uncaptured.
+
+Settings fields and corresponding form semantics:
+
+| Field | Meaning / boundary |
+| --- | --- |
+| `enable` | Overall gateway limiting gate. |
+| `export_limit` | Export target when true; production target when false while limiting is enabled. Not an independent disable command. |
+| `reference_value` | Form mapping: `1` DC installed capacity [Wp], `2` AC installed capacity [W], `3` absolute watts. Availability depends on mode. |
+| `free_limit_value` | Active absolute-watt target in reference mode `3`. |
+| `limit_value` | Form label Installed DC Capacity [Wp]; must not be assumed to hold the active absolute export target. |
+| `max_power_export` | Form percentage relative to DC installed capacity; nonzero backend conversion unverified. |
+| `installed_capacity` | Relay reference maximum capacity [Wp or W], depending on reference. Not a verified source of panel capacity or slew rate. |
+| `slew_rate` | Power-change rate in W/sec, not a power ceiling. Recommended numerical value: the installation's maximum panel production in W (see guidance below). Preserve the existing valid value during unrelated limit changes. |
+| `enable_dynamic_limiting` | Form `false` selects ordinary gateway limiting; `true` selects digital-input relay limiting; `disable_settings` requests disablement. Distinct from response `enable`. |
+| `relays_count` | Form options 1–4 digital-input relays; electrical polarity unverified. |
+| `levels_count` | Source adjusts levels to `2 ** relays_count`; backend bounds unverified. |
+| `limit_levels` | Relay-state combinations; backend serialization unverified. |
+| `pct_limits` | Form percentage per relay level; frontend inputs specify 0–100. Backend representation unverified. |
+| `default_pct_limit` | Default Power Limit [%]; fallback trigger/fault behavior unverified. |
+| `updated_at` | Settings timestamp; not a proven command-execution acknowledgement. |
+
+Slew-rate recommendation (contributor guidance): set the numerical `slew_rate`
+value to the installation's maximum total panel production in W. For example,
+a maximum panel production of 6,000 W gives a recommended setting of
+6,000 W/sec. This is configuration guidance, not a verified API default or
+server requirement. Preserve the gateway's existing valid slew rate when only
+changing the export limit or disabling limiting, unless intentionally applying
+this recommendation.
+
+Panel-rating source: `GET /app-api/<site_id>/inverters.json` (2.13) returns
+`panel_info.stc_rating` and the inventory `total`. For a homogeneous installation
+with one panel per microinverter, derive maximum total panel production by
+multiplying `total` by the panel STC rating in W. This is a derived DC nameplate
+value, not an explicit aggregate-capacity field or measured production peak.
+Confirm the panel count and units before using it; mixed installations require
+per-array/module ratings. Missing or null panel metadata cannot supply this
+recommendation. The bootstrap `module.detail.array_details` metadata (2.9.3.b)
+provides array descriptions and inverter counts, but no numeric panel rating
+in the 2026-09-27 capture. Prefer the per-array Settings ratings in 2.15.4.
+
+Zero export requires enabled limiting, an export target and an effective target of zero. In absolute mode, use `free_limit_value`; `limit_value=0` alone cannot identify zero export. A stored zero target does not constrain export when limiting is disabled.
+
+Zero export still permits solar to supply local loads and charging. Configuration alone does not establish instantaneous curtailment or curtailed watts. DR flags, PV mode and separate `PEL`/`Hard_PEL`/`Soft_PEL` objects must not substitute for this gateway configuration.
+
+#### 2.30.3 PEL Settings Form
+
+```http
+GET /site_pel_settings/<site_id>/edit?settings_view=true
+Headers:
+  Cookie: <authenticated_installer_session_cookies>
+```
+
+Auth: authenticated Enlighten session; installer-only feature policy. No request body.
+
+Observed unauthenticated response outside the browser, with redirects disabled:
+HTTP `302`, `Location: /login`, and no `Content-Type` header. In-browser manual
+redirect handling with credentials omitted returned `opaqueredirect`, status 0,
+and an empty body. Neither result establishes successful form retrieval.
+
+Integration-session verification on 2026-09-28 required browser HTML headers:
+`Accept: text/html,application/xhtml+xml` and no `X-Requested-With`, using the
+stored cookies without shared-session cookie merging. Dashboard JSON/AJAX
+headers redirected this route to `/public/not_found` despite valid installer
+access; HTML headers returned HTTP 200 and the expected form. The disabled form
+retained `enable_dynamic_limiting=false`, `export_limit=false`, and
+`reference_value=1`. Its slew rate differed from current gateway readback, so
+no write was performed during this verification. The integration now automatically
+restores that zero form default from the positive gateway slew rate when enabling,
+changing, or disabling a non-dynamic limit, including service and selector calls.
+It requires an independently verified single current gateway, unchanged settings
+across the identity read, matching remaining form settings, and a requested rate
+that preserves the gateway rate. The guided flow displays and freezes the
+requested rate before confirmation; changes to saved defaults cannot alter the
+rate being confirmed. A changed gateway snapshot requires a new review. Nonzero
+form disagreements and requested rate overrides that differ from the gateway
+remain blocked when the form supplies a zero default.
+
+Response: authenticated HTML form containing `authenticity_token`, hidden fields,
+and `info_pel_settings_info[...]` controls. There is no gateway selector; the
+write targets the site. No device/serial identifier input was present. Do not
+invent a `device_id` write field. Initial control support should require an
+unambiguous supported gateway configuration; multiple-active-gateway selection
+or fan-out remains unverified. Field semantics are listed in 2.30.2;
+relay serialization and complete response placement remain unverified. Preserve
+live hidden fields when constructing a write; redact tokens and identifiers
+before sharing form captures.
+
+#### 2.30.4 Update PEL Settings
+
+```http
+PUT /site_pel_settings/<site_id>
+Headers:
+  Content-Type: application/x-www-form-urlencoded
+  Cookie: <authenticated_installer_session_cookies>
+Body (form, retaining other live form fields):
+  authenticity_token=<authenticity_token>
+  commit=Save
+  info_pel_settings_info[enable_dynamic_limiting]=false
+  info_pel_settings_info[export_limit]=true
+  info_pel_settings_info[reference_value]=3
+  info_pel_settings_info[free_limit_value]=<export_limit_watts>
+  info_pel_settings_info[slew_rate]=<existing_slew_rate_watts_per_second>
+```
+
+Auth: the same authenticated Enlighten session and live form authenticity token
+are required; installer-only feature policy. An Activation JWT-only PEL contract
+has not been established.
+The native form alternative is `POST /site_pel_settings/<site_id>` with
+`_method=put`; direct PUT omits `_method`. The minimum standalone body is unknown.
+
+Observed UI validation: absolute export limits allow **0–100,000 W**, in
+**1 W** steps. Detached validation rejects negative values, fractions, and
+values above that maximum. These are confirmed UI constraints; server bounds
+and server-validation response bodies remain unverified. The input has
+`min="0"`, `max="100000"`, and no explicit `step`; detached browser validation
+confirmed the effective whole-number step. Inputs -1, 0.5, and 100001 failed;
+0, 1, and 100000 passed. No detached form was submitted. This UI maximum is not
+a site's permitted grid-export capacity or proof of server acceptance at the
+maximum. Panel capacity is not the API upper bound.
+
+Implementation note: `api_client/request_surface.py` supports authenticated HTML
+requests through `_text_response`. On HTTP `401`, it can invoke reauthentication
+and automatically replay the request once. PEL writes need explicit retry
+handling so a generic helper does not silently resubmit a mutation. Existing
+HTML transport support does not verify an actual integration-session PEL write;
+permission-denial and expired-token behavior still need validation.
+`_text_response` now consumes `allow_reauth`; PEL writes explicitly pass
+`allow_reauth=False` and `allow_replay=False`. The latter installs a per-request
+single-attempt guard because aiohttp can otherwise replay a PUT after a dropped
+connection. Existing callers retain their default retry behavior. Reacquire
+a fresh form/token after session renewal and distinguish definite auth rejection
+from an uncertain submitted write. Activation's JSON transport also retries and
+is not a verified PEL transport.
+
+Use the integration's own session for validation; do not copy browser credentials.
+Fetch the form with redirects disabled and verify the intended form/action,
+nonempty authenticity token, and absence of login-wall markers before any write.
+HTTP 200 HTML alone does not prove that the intended form was returned.
+
+Observed write sequence:
+
+1. Open the PEL settings form (2.30.3) in the signed-in browser and obtain its live form and authenticity token.
+2. Read gateway settings (2.30.2) to identify the gateway and preserve its valid slew rate.
+3. Build `URLSearchParams` from the form's `FormData`, retaining authentication,
+   unrelated successful controls, repeated names, and exact bracket spelling.
+   Unchecked radios, disabled controls, and ordinary submit buttons are excluded;
+   explicitly add `commit=Save`. URL-encoded values are strings, including
+   `"false"`, `"true"`, `"3"`, and watt values.
+4. For direct PUT, remove `_method` and set `commit=Save`.
+5. Apply only the intended enable/target or disable overrides.
+6. Send once with `redirect: 'manual'`, then verify through gateway settings (2.30.2).
+
+The request example above enables an absolute export limit. Set
+`<export_limit_watts>` to `0` for zero export. The supplied investigation reports
+configuration readback for both nonzero targets and zero export.
+
+Disable existing gateway limiting:
+
+```text
+info_pel_settings_info[enable_dynamic_limiting]=disable_settings
+info_pel_settings_info[slew_rate]=<existing_slew_rate_watts_per_second>
+```
+
+Disablement has been verified through response `enable=false`. The tested requests retained other form values; a minimum standalone payload has not been isolated. For native POST submission, retain `_method=put`. Preserve `info_pel_settings_info[settings_view]` where supplied by the form.
+
+Live verification on 2026-09-28 confirmed zero export followed by restoration to
+disabled, preserving the gateway's 6,980 W/s slew rate in both readbacks. The
+enabled form marked both production/export radios and both percentage/absolute
+reference radios as checked. Browser radio-group semantics select the last
+checked control; parsing must reproduce that selection without accepting
+duplicate hidden or other successful controls. The form continued to show a
+zero slew rate while limiting was enabled, so gateway-rate restoration is needed
+for disablement as well as enablement on this site. The shared runtime now handles
+this restoration automatically under the checks described in 2.30.3.
+
+The form can display a zero slew-rate default inconsistent with gateway readback. Frontend validation requires a positive value, including on disablement. It uses `parseFloat`, checks for NaN and nonpositive input, normalizes negative input and rounds excess decimal places to two. The slew input itself has `min="0"`, `step="0.01"`, and no maximum; the separate
+script enforces positivity. Other UI inputs: `limit_value` has minimum 0,
+maximum 100000, step 1; `installed_capacity` has minimum 0 and maximum 100000;
+percentage fields have minimum 0 and maximum 100. These are not complete server
+validation contracts.
+
+Response and verification:
+
+No JSON success body or exact redirect status/location was retained.
+Manual browser redirect handling can return `opaqueredirect` with status zero. Automatic redirect following can produce a downstream error even when the gateway write succeeds. Neither an opaque redirect nor an HTTP redirect proves application. Inspect
+`Location`: a redirect to `/login` is an authentication failure, not success.
+An empty 401 must not become a JSON parsing error classified as pending.
+Expired-session, invalid-authenticity-token, installer permission-denial, and
+server-validation responses remain uncaptured. No authenticated malformed or
+out-of-range write was attempted in the supplement.
+
+A gateway-sent banner indicates submission, not completion. Absence of that text is also insufficient to declare failure. Verify the intended fields through gateway settings (2.30.2):
+
+- Enable/target change: compare `enable`, `export_limit`, `reference_value` and `free_limit_value`.
+- Disablement: verify `enable=false`.
+- Confirm the slew rate remains the intended preserved value.
+
+Propagation takes minutes; an immediate unchanged response is inconclusive. Suggested client behavior: poll about once per minute over a five-minute observation window before investigating an unchanged result. This is an operational starting point, not a rate-limit contract or guaranteed maximum latency. Compare actual fields, not only `updated_at`. Report timeout as pending/unconfirmed; do not automatically repeat writes without a verified idempotency contract.
+
+Limitations:
+
+An inactive legacy inline handler references absent controls and a nonexistent `#save` element. Its computed limit and relay serialization are not the working form contract. Do not use those calculations as verified write DTOs.
+
+No explicit instantaneous solar-curtailment flag or curtailed-watts field was established. Configuration confirmation does not prove physical ceiling enforcement under all conditions. Other grid-profile or utility constraints can remain when gateway limiting is disabled.
+
+---
 
 ## 3. EV Charger Control Operations
 
@@ -5451,11 +6005,11 @@ Observed shared requirements:
 
 <a id="api-5-0"></a>
 
-### 5.0 AC Battery cloud UI routes
+### 5.0 Historical AC Battery cloud UI routes
 
 <p align="right"><a href="#top">Back to top</a></p>
 
-Legacy AC Battery systems expose runtime discovery, telemetry, and sleep-mode control through the Enlighten web UI rather than the JSON BatteryConfig service.
+**Historical reference only:** v5 removes AC Battery discovery, telemetry, sleep/wake controls, and polling. The endpoint observations below describe older Enphase web behaviour and are not a supported v5 runtime surface. IQ Battery is unaffected.
 
 Observed integration rules:
 - `BatteryConfig siteSettings.hasAcb=true` is the canonical capability signal.
@@ -6303,6 +6857,17 @@ Example response (anonymized):
 Observed structure:
 - The captured site returned an empty `data` object, so field semantics remain unknown.
 
+Observed DR interpretation (supplied specification v0.3.6, 2026-09-27):
+
+Legacy DR fields (`dr_event_active`, `dr_event_mode`) and modern fields
+(`drEventActive`, `drEventMode`) can disagree. Preserve source and freshness;
+missing/failed reads are unknown. Frontend display precedence was Storm Guard,
+then a `TPC`-prefixed context, then active DR with the feature flag, then the base
+profile. Outside Live Status, TPC context displays External Control; in Live
+Status exact `TPC` displays Self-Consumption and other TPC-prefixed modes display
+Event Active. This source-derived display logic is not a dispatch enum or
+mode-to-watts contract. No homeowner DR-activation setter was established.
+
 <a id="api-5-8"></a>
 
 ### 5.8 Battery Schedules
@@ -6949,6 +7514,31 @@ There is no single universal header set; the implementation varies headers by en
 ---
 
 <a id="api-7"></a>
+
+### 6.7 Installer Application Authorizations
+
+```http
+GET /app_user_auth
+```
+
+Auth: authenticated installer session required. Observed in the supplied
+specification v0.3.6 (2026-09-27); no request body.
+
+Response: HTML containing an `app_list` element. It is not JSON, and an empty
+list does not establish a complete inventory of partner authorizations.
+
+### 6.8 Installer Grid Services Application Authorizations
+
+```http
+GET https://gs.enphaseenergy.com/enrollment-mgr/api/v1/app_user_auths/<site_id>
+```
+
+Auth: installer access required; standalone header requirements unverified.
+Source evidence: frontend route reported in the supplied specification v0.3.6
+(2026-09-27), not an executed request. Request-body and response schemas were not
+retained; access has not been verified by this capture.
+
+---
 
 ## 7. Response Field Reference
 

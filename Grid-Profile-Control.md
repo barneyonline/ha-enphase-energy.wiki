@@ -9,12 +9,15 @@ Use this page for the Enphase cloud workflow that reads the IQ Gateway grid-prof
 - [Options workflow](#options-workflow)
 - [Grid Profile sensor](#grid-profile-sensor)
 - [Grid Profile actions](#grid-profile-actions)
+  - [Browse Grid Profiles](#browse-grid-profiles)
+  - [Refresh Grid Profiles](#refresh-grid-profiles)
+  - [Set Grid Profile](#set-grid-profile)
 - [Troubleshooting](#troubleshooting)
 - [Related pages](#related-pages)
 
 ## Eligibility and architecture
 
-First enable **Options -> Devices -> Device Features -> Enable installer Grid Profile controls**. Since v4.2.3 this feature is **off by default**, and disabled entries make no Grid Profile discovery or refresh requests. Migration preserves prior use for entries with an existing Current Grid Profile entity. The toggle gates both profile monitoring and control; enabling it does not grant installer permissions.
+First enable **Options -> Features -> Advanced Features -> Enable Installer Grid Profile Controls**. Since v4.2.3 this feature is **off by default**, and disabled entries make no Grid Profile discovery or refresh requests. Migration preserves prior use for entries with an existing Current Grid Profile entity. The toggle gates both profile monitoring and control; enabling it does not grant installer permissions.
 
 Reading and changing the profile use different capability levels:
 
@@ -31,7 +34,7 @@ If you own or are authorised and qualified to service the site but do not have t
 
 ## Options workflow
 
-1. Enable **Options -> Devices -> Device Features -> Enable installer Grid Profile controls**, then open **Options -> Advanced -> Grid Profile Control** after discovery confirms access.
+1. Enable **Options -> Features -> Advanced Features -> Enable Installer Grid Profile Controls**, then open **Options -> Advanced -> Grid Profile Control** after discovery confirms access.
 2. Choose a region. Only regions returned for the site's country are offered.
 3. Choose **Commonly used** or **All profiles** for the profile list.
 4. Choose a grid profile. This stages the selection; it does not apply anything.
@@ -102,11 +105,14 @@ The action rejects a missing confirmation and profiles outside the site's valid 
 
 ## Troubleshooting
 
+An enabled Grid Profile Control stays visible during session failures and shows reauthentication guidance. An expired/rejected session is distinct from installer permission denial and takes precedence when errors are mixed. Pending-profile polling stops until session access recovers. Complete **Authentication -> Start Reauthentication**, then reopen the workflow. Accepted requests and confirmed state are reported separately through gateway [Update Status](Control-Updates). Intermediate filter/selection forms use **Next** before the explicit apply confirmation.
+
 | Symptom | Meaning and next step |
 | --- | --- |
-| Grid Profile Control does not appear | First enable **Enable installer Grid Profile controls** under Device Features. If already enabled, installer Activation access was not confirmed, no country-scoped regions were returned, or Activation data is temporarily unavailable. Reload after access/data recovers. |
+| Grid Profile Control does not appear | First enable **Enable Installer Grid Profile Controls** under Features -> Advanced Features. If already enabled, installer Activation access was not confirmed, no country-scoped regions were returned, or Activation data is temporarily unavailable. Reload after access/data recovers. |
 | Grid Profile sensor appears but control does not | Expected for an owner account. `support_state: read_only_available` means the Settings label is readable but profile catalogs and writes remain installer-only. |
-| **Enable installer Grid Profile controls** error | The feature toggle is off. Enable it under **Options -> Devices -> Device Features**, then allow discovery to complete. |
+| **Enable Installer Grid Profile Controls** error | The feature toggle is off. Enable it under **Options -> Features -> Advanced Features**, then allow discovery to complete. |
+| **Session expired or rejected** | Complete Authentication -> Start Reauthentication, then retry. This is not evidence of installer-role denial. |
 | **Installer access required** | Enphase denied the installer-only Activation route. The read-only sensor may still work from Settings. Other owner-level integration features can continue. See [Installer Access](Installer-Access). |
 | **Grid profile control is unavailable** | The runtime or Activation data is temporarily unavailable; this is distinct from a confirmed permission denial. Retry after cloud access recovers. |
 | No regions available | Activation returned no region for the site's country. Confirm the site country and installer access, then retry. |

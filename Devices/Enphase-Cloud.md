@@ -11,10 +11,16 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 - [System Event History calendar](#system-event-history-calendar)
 - [VPP Events calendar and sensors](#vpp-events-calendar-and-sensors)
 - [Sensors](#sensors)
-- [Current Power Consumption](#current-power-consumption)
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Attributes](#attributes)
 - [Notes](#notes)
+  - [Cloud resilience](#cloud-resilience)
+  - [Consumption Power](#consumption-power)
+  - [Energy sensors](#energy-sensors)
+  - [Device placement](#device-placement)
+  - [Diagnostics](#diagnostics)
+  - [System events and Repairs](#system-events-and-repairs)
+  - [VPP/ELRP monitoring](#vppelrp-monitoring)
 - [Related pages](#related-pages)
 
 ## Where to find it
@@ -25,18 +31,16 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 | View | Screenshot |
 | --- | --- |
-| **Sensors** show site energy totals and current power values. | <a href="images/enphase-cloud-sensors.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-sensors.png" alt="Enphase Cloud v4 sensors" width="360"></a> |
-| **Diagnostic** shows Cloud Reachable, optional Active System Events, polling health, latency, error, and backoff status. | <a href="images/enphase-cloud-diagnostic.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-diagnostic.png" alt="Enphase Cloud v4 diagnostic entities" width="360"></a> |
+| **Sensors** show site energy totals and current power values. | <a href="images/enphase-cloud-sensors-v5.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-sensors-v5.png" alt="Enphase Cloud Sensors card with Battery Power, Grid Power, Consumption Power, Production Power and cumulative site energy totals. Used for Energy dashboard/migration examples too." width="420"></a> |
+| **Diagnostic** shows Cloud Reachable, optional System Events, polling health, latency, error, and backoff status. | <a href="images/enphase-cloud-diagnostics-v5.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-diagnostics-v5.png" alt="Cloud Diagnostic card with System Events, Site information, Account access, and cloud health. Enable optional login counters only if you want to show them; no central Control Update Status." width="420"></a> |
 
 ## Controls
 
-| Name | Type | Description | Entity | Attributes |
-| --- | --- | --- | --- | --- |
-| None | - | No controls are exposed on this device. | - | - |
+Tariff-rate controls can attach here on site-only entries without an owning gateway. Their Update Status follows them. See [IQ Gateway tariff entities](IQ-Gateway#tariff-entities). Other site control surfaces are documented on their owning devices.
 
 ## Weather
 
-Weather is disabled by default. Enable it under **Options -> Devices -> Device Features -> Enable weather**. The integration then fetches current site conditions from an authenticated Enphase endpoint and creates `weather.<site_name>_weather` only after that endpoint returns a valid current temperature. Enabling the option does not guarantee that the account/site supports the entity. Turning the option off stops weather discovery and polling and removes any weather entity previously created by this integration.
+Weather is disabled by default. Enable it under **Options -> Features -> Device Features -> Enable Weather**. The integration then fetches current site conditions from an authenticated Enphase endpoint and creates `weather.<site_name>_weather` only after that endpoint returns a valid current temperature. Enabling the option does not guarantee that the account/site supports the entity. Turning the option off stops weather discovery and polling and removes any weather entity previously created by this integration.
 
 Weather polls independently every 15 minutes. Temporary endpoint failures are treated as an optional-service problem: unaffected integration entities continue operating and the entire integration is not marked failed.
 
@@ -46,7 +50,7 @@ Weather polls independently every 15 minutes. Temporary endpoint failures are tr
 
 `System Event History` is a site-level `Calendar` entity on the Enphase Cloud device. It exposes the localized Enphase homeowner event feed for the date range requested by a Home Assistant calendar card, dashboard, or automation. The entity is created only after the homeowner-events endpoint succeeds; an account or site for which Enphase confirms the endpoint is unsupported does not retain a permanently unavailable calendar entity.
 
-This calendar uses the ordinary authenticated homeowner event feed. It does not require the installer-only System Dashboard access used by `Active System Events`. Event summaries prefer Enphase's localized description, with the event type or event key as a fallback. Site IDs, serial numbers, and other device identifiers are removed before summaries and recommended-action descriptions are exposed to Home Assistant.
+This calendar uses the ordinary authenticated homeowner event feed. It does not require the installer-only System Dashboard access used by `System Events`. Event summaries prefer Enphase's localized description, with the event type or event key as a fallback. Site IDs, serial numbers, and other device identifiers are removed before summaries and recommended-action descriptions are exposed to Home Assistant.
 
 The integration follows Enphase's cursor pagination only as far as needed for the requested range and applies bounded page and row limits. Identical range and locale requests are cached for 15 minutes. If an event does not include a later clear time, Home Assistant represents it as a one-minute calendar event.
 
@@ -56,7 +60,7 @@ The integration follows Enphase's cursor pagination only as far as needed for th
 
 ## VPP Events calendar and sensors
 
-VPP/ELRP monitoring is read-only and disabled by default. Enable **Options -> Devices -> Device Features -> Enable VPP events**. While disabled, the integration makes no requests to Enphase's VPP service.
+VPP/ELRP monitoring is read-only and disabled by default. Enable **Options -> Features -> Device Features -> Enable VPP Events**. While disabled, the integration makes no requests to Enphase's VPP service.
 
 On an enrolled site, the first valid event response creates six entities on the Enphase Cloud device:
 
@@ -75,8 +79,8 @@ A confirmed unenrolled response removes these entities. Ambiguous enrollment kee
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
-| Current Power Consumption | `Sensor` | Non-negative site consumption power in watts, averaged from consecutive Enphase consumption-energy buckets (normally five minutes). Enabled by default since v4.2.2. | <code>sensor.<wbr>enphase_<wbr>cloud_<wbr>current_<wbr>power_<wbr>consumption</code> (name may vary) | <code>sampled_at_utc</code><br><code>last_window_seconds</code><br><code>method</code> |
-| Current Production Power | `Sensor` | Current live site production power in watts from the cloud `get_latest_power` path. Keeps the last good sample and attributes across restart restore and temporary malformed payloads. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>current_<wbr>production_<wbr>power</code> | <code>sampled_at_utc</code><br><code>cached_at_utc</code><br><code>source</code><br><code>reported_units</code><br><code>reported_precision</code><br><code>using_stale</code> |
+| Consumption Power | `Sensor` | Non-negative site consumption power in watts, calculated immediately from published production + signed grid + signed battery power when inputs are valid. Consumption-energy bucket deltas are the fallback. | <code>sensor.<wbr>enphase_<wbr>cloud_<wbr>current_<wbr>power_<wbr>consumption</code> (name may vary) | <code>sampled_at_utc</code><br><code>last_window_seconds</code><br><code>method</code><br><code>source_entities</code><br><code>source_sampled_at_utc</code><br><code>using_cached</code> |
+| Production Power | `Sensor` | Current live site production power in watts from the cloud `get_latest_power` path. Keeps the last good sample and attributes across restart restore and temporary malformed payloads. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>current_<wbr>production_<wbr>power</code> | <code>sampled_at_utc</code><br><code>cached_at_utc</code><br><code>source</code><br><code>reported_units</code><br><code>reported_precision</code><br><code>using_stale</code> |
 | Site Solar Production | `Sensor` | Cumulative solar production in `kWh` from lifetime-energy flow data. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>solar_<wbr>production</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Site Consumption | `Sensor` | Cumulative total site load or consumption in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>consumption</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
 | Site Grid Import | `Sensor` | Cumulative imported grid energy in `kWh`. Sparse direct import buckets can fall back to fuller component totals so the lifetime value does not remain stale when Enphase omits some direct samples. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>site_<wbr>grid_<wbr>import</code> | <code>sampled_at_utc</code><br><code>last_reset_at</code> |
@@ -93,57 +97,65 @@ A confirmed unenrolled response removes these entities. Ambiguous enrollment kee
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
+| Site information | `Diagnostic sensor` | Enphase site ID; attributes show `timezone`, `country`, and `currency` when supplied. Redact site ID before sharing. | Select the actual entity in Home Assistant. | `site_id`, `timezone`, `country`, `currency` |
+| Account access | `Diagnostic sensor` | Highest observed role among administrator, installer, owner, host, consumption_data, or viewer; attributes retain explicit role flags. This is descriptive and does not grant endpoint write permission. | Select the actual entity in Home Assistant. | Role flags |
+| Update Status | `Diagnostic sensor` | Tariff-only progress when tariff controls are hosted on Cloud rather than a gateway device. See [Control Updates](Control-Updates). | Select the actual entity in Home Assistant. | `updates` |
+| Stored-Credential Login Attempts / Successes / Failures | `Diagnostic sensors` | Disabled-by-default cumulative credential-login counters added in v4.3.2; persist through reload/restart. | Enable the desired diagnostic entities in Home Assistant. | - |
 | Cloud Reachable | `Binary sensor` | Reachability to Enphase cloud. `on` means recent successful updates are within threshold. | <code>binary_<wbr>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>cloud_<wbr>reachable</code> | - |
-| Active System Events | `Problem binary sensor` | Installer-only System Dashboard monitoring. Turns on only for active standing alarms or explicitly high-impact events. Rows explicitly classified as informational are excluded, even if otherwise stateful. Created only after the installer endpoint succeeds. | <code>binary_<wbr>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>active_<wbr>system_<wbr>events</code> | <code>active_count</code><br><code>high_impact_count</code><br><code>standing_alarm_count</code><br><code>severity_counts</code><br><code>device_type_counts</code><br><code>active_events</code><br><code>last_success_utc</code><br><code>using_cached_data</code> |
+| System Events | `Problem binary sensor` | Installer-only System Dashboard monitoring. Turns on only for active standing alarms or explicitly high-impact events. Rows explicitly classified as informational are excluded, even if otherwise stateful. Created only after the installer endpoint succeeds. | <code>binary_<wbr>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>active_<wbr>system_<wbr>events</code> | <code>active_count</code><br><code>high_impact_count</code><br><code>standing_alarm_count</code><br><code>severity_counts</code><br><code>device_type_counts</code><br><code>active_events</code><br><code>last_success_utc</code><br><code>using_cached_data</code> |
 | Last Successful Update | `Timestamp sensor` | Last successful cloud update time from the coordinator. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>last_<wbr>successful_<wbr>update</code> | <code>last_failure_utc</code><br><code>last_failure_status</code><br><code>code_description</code><br><code>backoff_ends_utc</code> |
 | Cloud Latency | `Sensor` | End-to-end cloud polling latency in milliseconds. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>cloud_<wbr>latency</code> | - |
 | Cloud Error Code | `Sensor` | Last active cloud or network error code, such as `none`, `dns_error`, `network_error`, or an HTTP status like `401`, `429`, or `500`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>cloud_<wbr>error_<wbr>code</code> | - |
 | Cloud Backoff Ends | `Timestamp sensor` | Backoff window end time, or `none` when no active backoff exists. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>cloud_<wbr>backoff_<wbr>ends</code> | - |
 
-![Active System Events details](images/active-system-events.png)
+<a href="images/system-events-details-v5.png" target="_blank" rel="noopener"><img src="images/system-events-details-v5.png" alt="System Events in OK state, with History and ordinary Activity transitions. This does not illustrate the optional descriptive Activity message format." width="420"></a>
 
 ## Attributes
 
 | Attribute(s) | Applies to | Description |
 | --- | --- | --- |
 | `sampled_at_utc`, `last_reset_at` | Site lifetime energy sensors | Source sample time and reset boundary used for long-term statistics. |
-| `sampled_at_utc`, `cached_at_utc`, `source`, `reported_units`, `reported_precision`, `using_stale` | Current Production Power | Live-power sample metadata, unit normalization, and cache state. |
-| `sampled_at_utc`, `last_window_seconds`, `method` | Current Power Consumption | Source timestamp, averaging window, and bucket calculation/reseeding method; excluded from Recorder history. |
+| `sampled_at_utc`, `cached_at_utc`, `source`, `reported_units`, `reported_precision`, `using_stale` | Production Power | Live-power sample metadata, unit normalization, and cache state. |
+| `sampled_at_utc`, `last_window_seconds`, `method` | Consumption Power | Fallback sample/window/method, or power-balance source entities, source timestamps, and cached-state context; volatile calculation details are excluded from Recorder history. |
 | `last_flow_kwh`, `last_window_seconds`, `method`, `source_flows` | Grid Power, Battery Power | Calculation context for derived live power from lifetime-energy deltas. |
 | `last_failure_utc`, `last_failure_status`, `code_description`, `backoff_ends_utc` | Last Successful Update | Sanitized cloud failure and retry context retained for troubleshooting. |
-| `active_count`, `high_impact_count`, `standing_alarm_count`, `severity_counts`, `device_type_counts`, `active_events` | Active System Events | Bounded, identifier-free active alarm/event summary. `active_events` is excluded from Recorder history. |
+| `active_count`, `high_impact_count`, `standing_alarm_count`, `severity_counts`, `device_type_counts`, `active_events` | System Events | Bounded, identifier-free active alarm/event summary. `active_events` is excluded from Recorder history. |
 
 ## Notes
 
 ### Cloud resilience
 
 - Historical site-energy totals can restore cached values during a cloud outage. Instantaneous site measurements have a 15-minute grace period after core polling fails; battery and heat-pump measurements expire after 30 minutes without a successful family update. Current-power and VPP data have separate freshness policies.
-- `Current Production Power` keeps the last good value and metadata within its cache freshness policy when `get_latest_power` returns a malformed payload. v4.3.0 restores its native power value correctly when a user has selected a different display unit.
+- Production, grid, and battery source power expire independently even when other endpoints keep polling. Returning lifetime data reseeds grid/battery baselines, preventing a lifetime total from becoming a short-window power spike.
+- `Production Power` keeps the last good value and metadata within its cache freshness policy when `get_latest_power` returns a malformed payload. v4.3.0 restores its native power value correctly when a user has selected a different display unit.
 - When cloud or site-energy endpoints are unavailable, polling backs off and unaffected entities keep working. Optional-service Repairs are raised only when enabled under **Options -> Notifications**. See [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices).
 - Startup prioritizes cloud power acquisition and publishes each completed warmup stage without waiting for all optional endpoints. Current-power and site-energy reads run in parallel under a bounded startup deadline.
 
-### Current Power Consumption
+### Consumption Power
 
-The registry unique ID is `enphase_ev_site_<site_id>_site_consumption_power`; the entity ID follows Home Assistant naming and can be customized.
+The registry unique ID remains `enphase_ev_site_<site_id>_site_consumption_power`; existing or customized entity IDs can keep their old names.
 
-This sensor measures consumption independently of **Current Production Power**, which measures solar generation. It uses source timestamps and consumption-energy deltas instead of adding independently updated production, grid, and battery power values. It is an average, so it will not follow immediate load changes like a local meter.
+In v5 the sensor first calculates **production + grid + battery power**, clamped to zero. Grid import is positive and export negative; battery discharge is positive and charge negative. It recalculates when a published input changes, accounts for user-selected power units, and can publish immediately without a second consumption-energy sample. A site confirmed to have no battery can omit the battery input.
 
-It needs consecutive comparable samples before publishing power. Day/bucket resets, changed intervals, invalid data, or a gap longer than three source intervals reseed the baseline. Values never go negative, and a sample expires after three source intervals (normally 15 minutes). A restored baseline must be validated against current cloud data before the sensor becomes available.
+The balance uses cloud readings that can have different source timestamps; it is not a simultaneous local meter reading. Its attributes are `method: power_balance`, `source_entities`, `source_sampled_at_utc`, and `using_cached`. If valid balance inputs are not available, a previously computed balance can be retained with `using_cached: true`; before a balance is established, comparable consumption-energy samples provide a bucket-delta fallback.
 
-<a href="images/current-power-consumption-details.png" target="_blank" rel="noopener"><img src="images/current-power-consumption-details.png" alt="Current Power Consumption details showing the current reading and recent consumption history" width="420"></a>
+The fallback needs consecutive comparable buckets and retains the last accepted value across invalid/discontinuous samples without adding the old 15-minute consumption-value expiry. Source freshness is still enforced independently for Production Power, Grid Power, and Battery Power. Consumption power diagnostics record rejected samples, source/baseline timing, and balance source context. Use cumulative **Site Consumption** for energy statistics.
 
 ### Energy sensors
 
+- In b6, lifetime totals restore the last accepted value across restart and missing/invalid cloud data. Lower cloud corrections are held until the total catches up, avoiding false Recorder decreases; confirmed lifetime resets are still recognized. Nonfinite readings are ignored. Grid-export reset handling compares the original export composition before clearing migration offsets.
 - Lifetime-energy flow sensors expose `sampled_at_utc` and `last_reset_at` when those values are available from the current payload or restored state.
 - Since v4.2.3, a zero-only consumption response cannot reset an established **Site Consumption** lifetime total or start a false statistics cycle.
 - `Site Grid Import` prefers direct lifetime-energy channels when they are complete enough, and can fall back to richer component totals when the direct channel is sparse.
 - `Site Grid Export` combines solar, battery, and generator export. On first upgrade from the former solar-only composition, a persisted offset preserves total-increasing Energy Dashboard statistics; that offset clears when Enphase reports a real source reset.
-- `Current Grid Power` replaced the old split `grid_import_power` and `grid_export_power` entities. Import is positive and export is negative.
+- `Grid Power` replaced the old split `grid_import_power` and `grid_export_power` entities. Import is positive and export is negative.
 - Derived grid and battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore.
 - Device lifetime channels (`evse`, `heatpump`, `water_heater`) can be backfilled from the HEMS lifetime endpoint when missing from the primary lifetime-energy payload.
 - Derived power rejects implausible startup spikes until a newer comparable sample confirms them and reseeds its baseline when the lifetime-flow source changes.
 
 ### Device placement
+
+The Service info card no longer shows the integration version. Device/service cards link to the Enlighten site; use Site information and Account access for context.
 
 - Optional lifetime entities are skipped when unsupported, and stale optional entities are pruned on refresh.
 - Heat-pump lifetime consumption attaches to the **Heat Pump** device when heat-pump inventory exists.
@@ -158,19 +170,26 @@ It needs consecutive comparable samples before publishing power. Day/bucket rese
 
 ### System events and Repairs
 
+The label is **System Events** in v5, retaining its registry identity. Optional [descriptive Activity entries](Activity) include sanitized fault descriptions where Enphase supplies them.
+
 - System Event History uses the homeowner feed and is independent of installer-only active-event monitoring and Repair creation.
-- Active System Events is read-only and requires installer access. Owner-only accounts do not receive an unavailable entity.
-- Rows explicitly labelled `Info` or `Informational` in their event metadata are excluded from Active System Events. Standing alarms and active high-impact events continue to drive its Problem state.
+- System Events is read-only and requires installer access. Owner-only accounts do not receive an unavailable entity.
+- Rows explicitly labelled `Info` or `Informational` in their event metadata are excluded from System Events. Standing alarms and active high-impact events continue to drive its Problem state.
 - Optional System Event Repairs are default off under **Options -> Notifications**. When enabled, only authoritative standing alarms create Repairs; matching explicitly resolved events clear them.
 - Event reads are paginated, and diagnostics expose when a bounded result was truncated. Missing prior-day Repairs use a persisted six-hour grace period before expiry.
 
 ### VPP/ELRP monitoring
 
-- VPP event monitoring is independent of System Event History and Active System Events; it does not create Repairs or provide battery control.
+- VPP event monitoring is independent of System Event History and System Events; it does not create Repairs or provide battery control.
 - Only the authoritative enrolled program is used. A valid empty enrollment means the site is unenrolled; a valid empty event list means it is enrolled with no events.
 - Turning the feature off clears its runtime cache, removes its entities, and stops VPP endpoint traffic.
 
+<a href="images/consumption-power-details-v5.png" target="_blank" rel="noopener"><img src="images/consumption-power-details-v5.png" alt="Consumption Power detail with power_balance method, source entity/timestamp metadata and Using cached false." width="420"></a>
+
 ## Related pages
+
+- [Activity](Activity)
+- [Control Updates](Control-Updates)
 
 - [Using the Integration](Using-the-Integration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)

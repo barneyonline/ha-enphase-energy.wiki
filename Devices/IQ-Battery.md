@@ -11,12 +11,18 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 - [Controls](#controls)
 - [Battery scheduler editor controls](#battery-scheduler-editor-controls)
 - [Calendar entity](#calendar-entity)
+  - [Backup history](#backup-history)
 - [Sensors](#sensors)
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Attributes](#attributes)
 - [Recovery and freshness](#recovery-and-freshness)
 - [Notes](#notes)
+  - [Device placement](#device-placement)
+  - [Controls and access](#controls-and-access)
+  - [Scheduler behavior](#scheduler-behavior)
+  - [Per-battery state](#per-battery-state)
 - [Scheduler workflow](#scheduler-workflow)
+  - [Scheduler troubleshooting](#scheduler-troubleshooting)
 - [Related pages](#related-pages)
 
 ## Where to find it
@@ -47,8 +53,8 @@ These entities appear only when the site reports compatible battery or system-co
 | Step | Screenshot |
 | --- | --- |
 | 1. Open the **IQ Battery** device and review **Controls** for battery reserve, charge-from-grid, and schedule toggles. | <a href="images/iq-battery-controls.png" target="_blank" rel="noopener"><img src="images/iq-battery-controls.png" alt="IQ Battery controls" width="360"></a> |
-| 2. Review **Sensors** for battery state, available energy and power, operating mode, and backup-history state. | <a href="images/iq-battery-sensors.png" target="_blank" rel="noopener"><img src="images/iq-battery-sensors.png" alt="IQ Battery sensors" width="360"></a> |
-| 3. Review **Diagnostic** for schedule inventory, last reported time, overall status, and per-battery diagnostics. | <a href="images/iq-battery-diagnostic.png" target="_blank" rel="noopener"><img src="images/iq-battery-diagnostic.png" alt="IQ Battery diagnostic sensors" width="360"></a> |
+| 2. Review **Sensors** for battery state, available energy, and backup-history state. | — |
+| 3. Review **Diagnostic** for Battery Mode, Battery Available Power, Update Status, schedule inventory, and per-battery diagnostics. | — |
 
 Use [IQ Gateway Device](IQ-Gateway) for system profile, storm, and grid-control entities.
 
@@ -102,18 +108,21 @@ Notes:
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
-| Battery Mode | `Sensor` | Human-readable battery grid mode, usually `Import and Export`, `Import Only`, or `Export Only`, with backend-specific labels passed through when needed. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>mode</code> | <code>mode_raw</code><br><code>charge_from_grid_allowed</code><br><code>discharge_to_grid_allowed</code><br><code>shutdown_level</code> |
-| Battery Overall Charge | `Sensor` | Aggregate site battery state of charge in percent. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>overall_<wbr>charge</code> | - |
+| Battery Overall Charge | `Sensor` | Aggregate site battery state of charge rounded down to a whole percentage (20.5% becomes 20%). | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>overall_<wbr>charge</code> | - |
 | Battery Overall Status | `Sensor` | Worst normalized health or severity state across included batteries: `normal`, `warning`, `error`, or `unknown`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>overall_<wbr>status</code> | <code>worst_storage_key</code><br><code>worst_status</code><br><code>per_battery_status</code><br><code>battery_order</code> |
 | Battery Available Energy | `Sensor` | Reported site battery available energy in `kWh`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>available_<wbr>energy</code> | <code>sampled_at_utc</code> |
-| Battery Available Power | `Sensor` | Reported site battery available power in `kW`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>available_<wbr>power</code> | <code>sampled_at_utc</code> |
 | Battery Last Reported | `Timestamp sensor` | Most recent telemetry report time across battery members. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>last_<wbr>reported</code> | <code>latest_reported_device</code><br><code>without_last_report_count</code><br><code>total_batteries</code> |
 | Charge Level | `Sensor` | Per-battery state of charge for an individual storage member. High-cardinality device metadata was removed in v4. | <code>sensor.<wbr>&lt;battery_<wbr>serial&gt;_<wbr>charge_<wbr>level</code> | <code>serial_number</code><br><code>status</code><br><code>sampled_at_utc</code> |
 
 ## Diagnostic sensors
 
+Battery Mode and Battery Available Power are in **Diagnostic** from b4. The battery-system **Update Status** tracks reserve, settings, and schedule requests; System Profile progress belongs to the IQ Gateway.
+
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
+| Battery Mode | `Sensor` | Human-readable battery grid mode, usually `Import and Export`, `Import Only`, or `Export Only`, with backend-specific labels passed through when needed. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>mode</code> | <code>mode_raw</code><br><code>charge_from_grid_allowed</code><br><code>discharge_to_grid_allowed</code><br><code>shutdown_level</code> |
+| Battery Available Power | `Sensor` | Reported site battery available power in `kW`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>available_<wbr>power</code> | <code>sampled_at_utc</code> |
+| Update Status | `Diagnostic sensor` | Battery-system control progress: idle, pending, unconfirmed, or failed. See [Control Updates](Control-Updates). | Select the actual entity ID in Home Assistant. | `updates` |
 | Battery CFG Schedule Status | `Sensor` | Charge-from-grid schedule sync state: `None`, `Pending`, or `Active`. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>cfg_<wbr>schedule_<wbr>status</code> | - |
 | Battery Schedule Summary | `Sensor` | Combined battery schedule inventory summary with schedule IDs and normalized schedule objects in attributes. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>schedule_<wbr>summary</code> | <code>schedule_count</code><br><code>schedule_ids</code><br><code>schedules</code> |
 | Battery CFG Schedules | `Sensor` | Inventory summary for charge-from-grid schedules discovered from the Enphase battery schedule payload. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>cfg_<wbr>schedules</code> | <code>schedule_type</code><br><code>schedule_count</code><br><code>schedule_ids</code><br><code>schedules</code> |
@@ -140,16 +149,18 @@ Notes:
 
 ## Recovery and freshness
 
-In v4.2.7 and later, cancelling a stale battery-profile request treats Enphase's `ALREADY_PROCESSED` conflict as an already completed cancellation outcome. Other conflicts still report errors; upgrade if repeated cancellation failures occur with that status.
+Battery settings and related sensors keep confirmed values while a write is pending. Use [Control Updates](Control-Updates) to inspect requested and confirmed values. Profile/reserve responses started before a newer accepted write cannot confirm that request or replace newer readback.
 
-In v4.3.0, instantaneous battery measurements expire after 30 minutes without a successful battery-family update, even when core site polling succeeds. Historical energy totals remain available.
+After ten minutes without System Profile confirmation, use **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. **Check again** refreshes status; **Cancel change** opens a separate confirmation tied to that specific request. Cancellation does not restore a profile already applied. The Cancel Pending Profile Change button is removed in b6.
+
+Instantaneous battery measurements expire after 30 minutes without a successful battery-family update, even when core site polling succeeds. Historical energy totals remain available. Recovery republishes availability even when recovered readings are unchanged.
 
 ## Notes
 
 ### Device placement
 
 - Battery controls and per-battery entities attach to the **IQ Battery** device.
-- `System Profile`, `Cancel Pending Profile Change`, storm, and grid-control entities attach to the **IQ Gateway** device; see [IQ Gateway Device](IQ-Gateway).
+- `System Profile`, storm, and grid-control entities attach to the **IQ Gateway** device; see [IQ Gateway Device](IQ-Gateway).
 - A generic type-inventory sensor is not created for IQ Battery. Use the dedicated battery sensors and per-member battery sensors on this page.
 
 ### Controls and access
@@ -181,8 +192,8 @@ Battery scheduler support is optional and independent from EV charger schedule s
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy** and choose **Devices**. | <a href="images/options-v4-menu.png" target="_blank" rel="noopener"><img src="images/options-v4-menu.png" alt="Enphase Energy v4 options menu" width="420"></a> |
-| 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v4-devices.png" target="_blank" rel="noopener"><img src="images/options-v4-devices.png" alt="Device Features with Battery Scheduler enabled" width="420"></a> |
+| 1. Open integration options for **Enphase Energy** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v5-features-device.png" target="_blank" rel="noopener"><img src="images/options-v5-features-device.png" alt="Device Features form showing example saved selections; defaults are described in the adjacent table." width="420"></a> |
 
 When enabled on supported battery sites, the **IQ Battery** device gains the shared schedule editor and schedule inventory sensors listed above.
 
@@ -193,6 +204,10 @@ For automations, use `enphase_ev.force_refresh`, `add_schedule`, `update_schedul
 - If battery schedule entities do not appear, confirm **Battery Scheduler** is enabled, the site exposes compatible battery schedule APIs, and the account has confirmed owner/installer battery write access.
 - `update_cfg_schedule` remains the simpler CFG-only helper when you want to update the existing charge-from-grid window without selecting a schedule ID.
 - Battery schedule CRUD supports the Enphase battery schedule families `cfg`, `dtg`, and `rbd`.
+
+<a href="images/iq-battery-sensors-v5.png" target="_blank" rel="noopener"><img src="images/iq-battery-sensors-v5.png" alt="Battery Sensors with member serials redacted and whole-percent Battery Overall Charge." width="420"></a>
+
+<a href="images/iq-battery-diagnostics-v5.png" target="_blank" rel="noopener"><img src="images/iq-battery-diagnostics-v5.png" alt="Battery Diagnostic card with member serials redacted, Battery Mode, Battery Available Power and Update Status. Schedule diagnostics are not shown in this example." width="420"></a>
 
 ## Related pages
 

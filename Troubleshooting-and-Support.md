@@ -4,26 +4,35 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 
 ## Contents
 
-- [Authentication and session issues](Troubleshooting-and-Support#authentication-and-session-issues)
-- [Compatibility after upgrading](#compatibility-after-upgrading)
-- [Missing entities or controls](Troubleshooting-and-Support#missing-entities-or-controls)
-- [Update frequency and rate limits](Troubleshooting-and-Support#update-frequency-and-rate-limits)
-- [Measurement freshness](#measurements-become-unavailable-while-other-sensors-still-update)
-- [Cloud vs local endpoints](Troubleshooting-and-Support#cloud-vs-local-endpoints)
-- [Charging at 8A (safe mode)](Troubleshooting-and-Support#charging-at-8a-safe-mode)
-- [Charging paused after changing amps](Troubleshooting-and-Support#charging-paused-after-changing-amps)
-- [Automation targets stopped working](Troubleshooting-and-Support#automation-targets-stopped-working)
-- [Auth settings unavailable](Troubleshooting-and-Support#auth-settings-unavailable)
-- [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions)
-- [Degraded Enphase subservices](Troubleshooting-and-Support#degraded-enphase-subservices)
-- [Repair issues you may see](Troubleshooting-and-Support#repair-issues-you-may-see)
-- [Grid Profile Control is missing or delayed](Troubleshooting-and-Support#grid-profile-control-is-missing-or-delayed)
-- [VPP event entities are missing or unavailable](Troubleshooting-and-Support#vpp-event-entities-are-missing-or-unavailable)
-- [Grid mode change is blocked](Troubleshooting-and-Support#grid-mode-change-is-blocked)
-- [Known limitations](Troubleshooting-and-Support#known-limitations)
-- [System health and diagnostics](Troubleshooting-and-Support#system-health-and-diagnostics)
-- [Support and issue reporting](Troubleshooting-and-Support#support-and-issue-reporting)
-- [Privacy and rate limits](Troubleshooting-and-Support#privacy-and-rate-limits)
+- [Troubleshooting](#troubleshooting)
+  - [Authentication and session issues](#authentication-and-session-issues)
+  - [Compatibility after upgrading](#compatibility-after-upgrading)
+  - [Missing entities or controls](#missing-entities-or-controls)
+  - [Update frequency and rate limits](#update-frequency-and-rate-limits)
+  - [Measurements become unavailable while other sensors still update](#measurements-become-unavailable-while-other-sensors-still-update)
+  - [Charger-status outages](#charger-status-outages)
+  - [Export Limit unavailable or unconfirmed](#export-limit-unavailable-or-unconfirmed)
+  - [Battery profile pending](#battery-profile-pending)
+  - [Cloud vs local endpoints](#cloud-vs-local-endpoints)
+  - [Charging at 8A (safe mode)](#charging-at-8a-safe-mode)
+  - [Charging paused after changing amps](#charging-paused-after-changing-amps)
+  - [Automation targets stopped working](#automation-targets-stopped-working)
+  - [Auth settings unavailable](#auth-settings-unavailable)
+  - [Too many active Enphase sessions](#too-many-active-enphase-sessions)
+  - [Degraded Enphase subservices](#degraded-enphase-subservices)
+  - [Grid Profile Control is missing or delayed](#grid-profile-control-is-missing-or-delayed)
+  - [VPP event entities are missing or unavailable](#vpp-event-entities-are-missing-or-unavailable)
+  - [Grid mode change is blocked](#grid-mode-change-is-blocked)
+- [Known limitations](#known-limitations)
+- [System health and diagnostics](#system-health-and-diagnostics)
+  - [System health](#system-health)
+  - [Diagnostics](#diagnostics)
+- [Support and issue reporting](#support-and-issue-reporting)
+  - [Where to report issues](#where-to-report-issues)
+  - [Before opening an issue](#before-opening-an-issue)
+  - [Diagnostics and logs](#diagnostics-and-logs)
+- [Privacy and rate limits](#privacy-and-rate-limits)
+- [Related pages](#related-pages)
 
 ## Troubleshooting
 
@@ -41,7 +50,7 @@ If Enphase reports too many active sessions, disable the integration temporarily
 
 ### Compatibility after upgrading
 
-v4.3.0 requires **Home Assistant 2026.8.0 or newer**. If an update is unavailable or setup fails on an older installation, upgrade Home Assistant first. v4.2.6 includes the device-collection fix for Home Assistant 2026.9; v4.3.0 includes it too.
+v4.3.5 and v5.0.0b6 require **Home Assistant 2026.9.0 or newer**. Upgrade Home Assistant before installing. v5.0.0b6 is a pre-release; select it explicitly in HACS. See [Upgrade to v5](Upgrade-to-v5) for removed AC Battery entities, charger buttons, the central b5 progress sensor, and the profile cancellation button.
 
 ### Missing entities or controls
 
@@ -49,13 +58,17 @@ If no entities appear after setup, verify the selected categories in setup/optio
 
 The integration can run without EV chargers. Disable **EV Chargers** and leave the categories you want enabled.
 
-For missing battery/grid controls, confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Options -> Devices -> Device Features -> Enable Battery Scheduler** is on and the account has confirmed owner/installer battery write access. Turning it off now removes the schedule summary plus CFG/DTG/RBD sensors from the registry. See [Battery Scheduler](Battery-Scheduler).
+For missing battery/grid controls, confirm battery/system-controller capabilities are present for the selected site. If battery schedule entities are missing, also confirm **Options -> Features -> Device Features -> Enable Battery Scheduler** is on and the account has confirmed owner/installer battery write access. Turning it off now removes the schedule summary plus CFG/DTG/RBD sensors from the registry. See [Battery Scheduler](Battery-Scheduler).
 
 The **Grid Control Status** sensor and **Request Grid Toggle OTP** button were retired by PR #789 and are removed automatically during config-entry migration. Use **Configure -> Advanced -> Grid Mode** for the guided workflow. The read-only **Grid Mode** sensor remains available on supported sites.
 
-Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. **VPP Events** and its next-event sensors require **Enable VPP events** plus confirmed enrollment and a valid event response. Active System Events and per-inverter Power telemetry require installer access. Grid Profile monitoring and control require **Enable installer Grid Profile controls** under Device Features (off by default since v4.2.3). Once enabled, controls require installer access, while owner accounts may receive the read-only Grid Profile sensor from Enlighten Settings. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
+Weather is default off and appears only after **Enable weather** is selected under Device Features and the site's authenticated endpoint returns a valid current reading. Turning the option off removes an existing Enphase site weather entity. **System Event History** is created on the Enphase Cloud device after the ordinary homeowner event endpoint first succeeds and does not require installer-only System Dashboard access. **VPP Events** and its next-event sensors require **Enable VPP events** plus confirmed enrollment and a valid event response. System Events and per-inverter Power telemetry require installer access. Grid Profile monitoring and control require **Enable Installer Grid Profile Controls** under Features -> Advanced Features (off by default). Once enabled, controls require installer access, while owner accounts may receive the read-only Grid Profile sensor from Enlighten Settings. See [Requesting Enphase Installer Access](Installer-Access) and [Grid Profile Control](Grid-Profile-Control).
 
 For missing Heat Pump or IQ Energy Router entities, confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices. The integration checks HEMS support from the Enphase system-dashboard summary endpoint; if a site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
+
+Legacy AC Battery support is removed in v5. For removed charger/profile buttons and b5 Control Update Status, use [Upgrade to v5](Upgrade-to-v5); those entities are intentionally retired.
+
+For missing individual Lifetime Energy, enable **Features -> Device Features -> Enable Microinverter Lifetime Energy**. Both individual features now default off. For Power, use **Features -> Advanced Features -> Enable Microinverter Power**. Arrays and static capacity are independent of individual-entity switches and require their own complete source data.
 
 For missing microinverter entities, reconfigure the integration or open **Options -> Devices** and enable **Microinverters**. Installer parameter entities are named **Power**, appear under Sensors, and are disabled by default, so enable each required entity from the device page.
 
@@ -69,11 +82,30 @@ The default scan interval is 60 seconds at setup. Fast and slow polling behavior
 
 If you see rate limiting, increase polling intervals and avoid frequent manual refresh loops.
 
+
+**Post-b6 backoff fix:** [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915), merged after v5.0.0b6, prevents rapid coordinator callbacks near backoff expiry when Home Assistant rounds its scheduling clock. This does not shorten Enphase's backoff or introduce a one-second cloud poll interval. Builds containing the fix preserve the deadline and longer waits; the expiry timer still requests recovery. If b6 shows high local CPU or repeated backoff-guard activity near expiry, use a release/build containing this fix. Reducing polling intervals is not a remedy.
+
 ### Measurements become unavailable while other sensors still update
 
 v4.3.0 expires instantaneous site measurements after 15 minutes of core polling failure. Battery and heat-pump measurements expire after 30 minutes without their own family succeeding, even if the rest of the cloud service works. Timers publish expiry without waiting for another poll; historical energy totals remain available. Check family last-success times and endpoint backoff before reducing polling intervals.
 
-**Current Power Consumption** is a bucket-derived average, normally over five minutes. It needs consecutive comparable consumption samples and becomes unavailable after three source intervals without a fresh sample. After startup, a day change, or a bucket/interval discontinuity, allow new cloud samples to establish its baseline. It measures consumption; **Current Production Power** measures solar production.
+**Consumption Power** uses production + signed grid + signed battery power in v5 and recalculates when inputs change. Before valid balance inputs are established it can fall back to consumption-energy bucket deltas. Check `method`, source timestamps, and `using_cached` rather than assuming a simultaneous meter sample. Production, grid, and battery power have independent freshness limits; see [Enphase Cloud](Enphase-Cloud#consumption-power).
+
+### Charger-status outages
+
+Charger-status HTTP 5xx failures are isolated in b6, including startup in degraded mode. Fresh battery/gateway reads can continue while charger telemetry and affected writes remain unavailable. Cached status is not reparsed as current and does not confirm a command. Explicit Stop remains permitted and needs fresh readback for confirmation.
+
+Retries begin around one minute and grow to a locally chosen maximum of ten minutes with jitter; a longer provider Retry-After takes precedence. A shared HTTP 429 cooldown remains authoritative. HTTP 5xx does not cause reauthentication. Recovery waits for the fresh normalized charger state and required storage/follow-up work before restoring availability.
+
+Check **Service Status**, **Cloud Backoff Ends**, endpoint diagnostics, and the optional **Charger status unavailable** Repair. When a shared cooldown is active it takes precedence over the charger-specific deadline. The latest 16 server-failure incidents survive recovery and restart, retaining validated timestamps/status, allowlisted backend codes, and UUID request IDs without credentials, raw URLs, responses, or telemetry. Disabling charger polling clears the active charger outage/Repair but retains history.
+
+### Export Limit unavailable or unconfirmed
+
+Enable **Features -> Advanced Features -> Enable Export Limit Controls** and confirm supported installer/single-gateway access. Reauthenticate for an expired session. If a form disagrees with current configuration, refresh and review; if the configuration changed, reconfirm the fresh settings. After ten minutes without matching readback, use the unconfirmed Repair, inspect requested/confirmed values, and refresh status. The integration does not automatically repeat the write. See [Export Limit](Export-Limit).
+
+### Battery profile pending
+
+After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. Use **Check again** for fresh status or **Cancel change** followed by confirmation. The Repair is bound to one pending request; if that request changes, reopen the current Repair. Cancelling does not restore an already applied profile. The old cancellation button is removed in b6. See [Control Updates](Control-Updates#recover-an-overdue-system-profile-change).
 
 ### Cloud vs local endpoints
 
@@ -154,13 +186,13 @@ The service-status monitor treats expected `4xx` responses from optional probe e
 
 See [Service Status History](Service-Status-History) for the last 30 days of hourly synthetic checks and incident timelines.
 
-Optional degraded-service Repairs now default off for entries without a saved preference. Enable or disable them under **Options -> Notifications -> Enable degraded service repairs**. Disabling clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, and `hems_auth_degraded`) for that entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues remain active.
+Optional degraded-service Repairs now default off for entries without a saved preference. Enable or disable them under **Options -> Notifications -> Enable degraded service repairs**. Disabling clears and suppresses only the optional degraded-service Repairs (`scheduler_unavailable`, `session_history_unavailable`, `site_energy_unavailable`, `auth_settings_unavailable`, `hems_auth_degraded`, and `evse_status_unavailable`) for that entry. System Health, diagnostic attributes, backoff behavior, and critical Repairs such as reauthentication, cloud connectivity, DNS, rate limiting, and battery-profile pending issues remain active.
 
 An optional Grid Profile failure does not mark the overall Enphase site service degraded. An expected owner-role denial that still yields a Settings profile label is recorded as read-only success. HEMS authentication context is also kept out of unrelated Repair issues, so battery or other Repairs do not present an irrelevant HEMS failure.
 
 Grid Mode status failures reuse a fresh cached grid state without degrading Service Status; degradation begins when that cache expires. Optional inverter telemetry HTTP 429 responses use independent backoff and do not degrade overall cloud health. Failure causes and retry times remain in diagnostics.
 
-**Enable System Event Repair Notifications**, on the same Notifications page, is also default off. When enabled, authoritative Enphase standing alarms create Repairs. A matching explicitly resolved event or confirmed recovery clears its Repair even if the standing-alarm endpoint briefly retains a stale copy. Disabling notifications suppresses Repair creation only: read-only System Dashboard event collection and the supported Active System Events diagnostic Problem sensor continue.
+**Enable System Event Repair Notifications**, on the same Notifications page, is also default off. When enabled, authoritative Enphase standing alarms create Repairs. A matching explicitly resolved event or confirmed recovery clears its Repair even if the standing-alarm endpoint briefly retains a stale copy. Disabling notifications suppresses Repair creation only: read-only System Dashboard event collection and the supported System Events diagnostic Problem sensor continue.
 
 #### Repair issues you may see
 
@@ -175,7 +207,9 @@ Grid Mode status failures reuse a fresh cached grid state without degrading Serv
 - `rate_limited`: Triggered by repeated `429` responses. Polling is slowed temporarily to reduce API pressure.
 - `reauth_required`: Triggered when session or credentials are no longer valid. Reauthentication is required to restore full cloud access.
 - `auth_blocked`: Triggered when Enphase temporarily blocks authentication after repeated rejected refresh attempts or login-wall responses. Wait until the repair card's `blocked_until` time before retrying reauthentication.
-- `battery_profile_pending`: Triggered when a battery profile write remains pending for more than 15 minutes. Warns that the battery profile update may be stalled in Enphase cloud.
+- `evse_status_unavailable`: Optional Charger status unavailable Repair for isolated charger-status server errors, with HTTP status and next retry. Other site endpoints continue independently.
+- `export_limit_pending`: Export Limit has not been confirmed after ten minutes. Checks continue at the standard interval and the write is not repeated automatically.
+- `battery_profile_pending`: Triggered when a battery profile write remains pending for more than ten minutes. Opens a fix flow with Check again and confirmed Cancel change for that request; standard checks continue.
 - `system_event_<event>`: Optional installer-only Repair for an authoritative active standing alarm. Controlled by **Enable System Event Repair Notifications** and cleared when Enphase explicitly resolves the matching event.
 
 Most availability-related issues clear automatically after successful recovery polling.
@@ -189,12 +223,11 @@ Example site-energy service repair issue and details:
 ![Site energy unavailable repair](images/site-energy-unavailable-repair.png)
 ![Site energy unavailable repair details](images/site-energy-unavailable-details.png)
 
-![Session history unavailable repair](images/session-history-unavailable-repair.png)
-![Repair flow success](images/repair-success.png)
-
 ### Grid Profile Control is missing or delayed
 
-- First check **Options -> Devices -> Device Features -> Enable installer Grid Profile controls**. It is off by default and disabled entries perform no profile discovery or refresh. Existing Current Grid Profile entities preserve prior use during migration.
+- An enabled control remains visible during session failures. **Session expired or rejected** means reauthenticate under Authentication; it is distinct from an installer access denial and takes precedence over mixed permission errors. Pending-profile polling stops during the session failure.
+
+- First check **Options -> Features -> Advanced Features -> Enable Installer Grid Profile Controls**. It is off by default and disabled entries perform no profile discovery or refresh. Existing Current Grid Profile entities preserve prior use during migration.
 - If the **Grid Profile** sensor exists but **Options -> Advanced -> Grid Profile Control** is absent, check its `support_state`. `read_only_available` is expected for owner accounts: the Settings label is readable, but browse/apply remains installer-only.
 - If both are absent with the feature enabled, Enphase did not expose a readable Settings label and installer Activation access was not confirmed, or the Activation bootstrap is temporarily unavailable.
 - **Installer access required** means Enphase denied the Activation route for this account. **Grid profile control is unavailable** instead means the runtime or Activation data could not currently be loaded.
@@ -208,7 +241,7 @@ See [Grid Profile Control](Grid-Profile-Control#troubleshooting) for the complet
 
 ### VPP event entities are missing or unavailable
 
-- Confirm **Options -> Devices -> Device Features -> Enable VPP events** is on. The feature is off by default and sends no VPP requests while disabled.
+- Confirm **Options -> Features -> Device Features -> Enable VPP Events** is on. The feature is off by default and sends no VPP requests while disabled.
 - A confirmed unenrolled response intentionally removes the calendar and sensors. The integration monitors only the site's authoritative enrolled program and does not choose from an eligible-program list.
 - A valid enrolled response with no events still confirms support; the next-event sensor values remain empty until Enphase supplies a current or future non-terminal event.
 - After a transient event-service failure, existing entities can use cached data for up to one hour. Ambiguous enrollment keeps registered entities unavailable instead of guessing.

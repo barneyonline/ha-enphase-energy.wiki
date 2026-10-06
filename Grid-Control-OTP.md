@@ -12,6 +12,8 @@ For the sensor definition and Gateway context, see [IQ Gateway Device](IQ-Gatewa
 - [Guided Configure workflow](#guided-configure-workflow)
 - [Advanced actions](#advanced-actions)
 - [Bundled blueprints](#bundled-blueprints)
+  - [Script blueprint](#script-blueprint)
+  - [Automation blueprint](#automation-blueprint)
 - [Safety and result semantics](#safety-and-result-semantics)
 - [Troubleshooting](#troubleshooting)
 - [Related pages](#related-pages)
@@ -30,7 +32,7 @@ There is no longer an **Enable Grid Mode controls** option. The retired **Grid C
 1. Open **Settings -> Devices & services -> Enphase Energy**.
 2. Select **Configure -> Advanced -> Grid Mode**.
 3. The integration force-refreshes Enphase grid-control eligibility. If the endpoint is unavailable or Enphase reports a blocking condition, the workflow stops without sending an OTP.
-4. Review **Current Grid Mode**, select **On Grid** or **Off Grid**, and continue. Selecting the already active mode is rejected.
+4. Review **Current Grid Mode**, select **On Grid** or **Off Grid**, and choose **Next**. Selecting the already active mode is rejected.
 5. The integration rechecks eligibility and requests the OTP once.
 6. On **Confirm Grid Mode Change**, verify the current and requested modes, enter the four-digit OTP, select the confirmation checkbox, and submit.
 7. Eligibility is refreshed again before the OTP is validated and the relay command is sent.
@@ -38,7 +40,7 @@ There is no longer an **Enable Grid Mode controls** option. The retired **Grid C
 
 | Step | Screenshot |
 | --- | --- |
-| Select the requested mode after the eligibility refresh. | <a href="images/grid-mode-workflow-select.png" target="_blank" rel="noopener"><img src="images/grid-mode-workflow-select.png" alt="Grid Mode workflow showing current mode and requested mode selector" width="420"></a> |
+| Select the requested mode after the eligibility refresh. | <a href="images/grid-mode-select-v5.png" target="_blank" rel="noopener"><img src="images/grid-mode-select-v5.png" alt="Grid Mode current/requested mode form with translated Next button. Capture before advancing; advancing may send an OTP." width="420"></a> |
 | Enter the OTP and explicitly confirm the safety-sensitive change. | <a href="images/grid-mode-workflow-otp-confirm.png" target="_blank" rel="noopener"><img src="images/grid-mode-workflow-otp-confirm.png" alt="Grid Mode confirmation showing current and requested modes, OTP field, and confirmation checkbox" width="420"></a> |
 
 ## Advanced actions
@@ -86,6 +88,8 @@ The runtime `operation` field is required. The OTP field is optional for the req
 `blueprints/automation/enphase_ev/grid_mode_otp_helper.yaml` requests the OTP when its configured trigger runs, sends an actionable notification, validates the submitted four-digit code, and applies the configured mode. Select the Enphase config entry when creating the automation; the previous target and optional `site_id` inputs have been removed.
 
 ## Safety and result semantics
+
+Gateway [Update Status](Control-Updates) reports request progress separately from the confirmed Grid Mode. Use the observed mode and fresh readback to assess completion.
 
 - Opening the guided workflow does not enable persistent grid-control polling. Eligibility is fetched only while using the workflow or advanced actions.
 - The integration checks eligibility before OTP delivery and again before the mode submission. Passing an earlier check does not bypass a newly active Enphase guard.

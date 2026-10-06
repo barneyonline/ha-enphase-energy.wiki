@@ -10,8 +10,6 @@ Use `enphase_ev.update_cfg_schedule` when you want to change the charge-from-gri
 - [Notes](#notes)
 - [Related pages](#related-pages)
 
-`enphase_ev.update_cfg_schedule` requires a Home Assistant administrator in addition to Enphase battery write access. In v4.3.0, you can select a battery/site entity as the target; use `site_id` only for the numeric Enphase site ID, not a Home Assistant device ID.
-
 ## Action example
 
 ```yaml
@@ -31,6 +29,8 @@ data:
 - This is the simplest path for an existing CFG schedule when you do not need the full battery schedule editor or schedule ID based CRUD actions.
 - Use the shared [Battery Scheduler](Battery-Scheduler) editor when you want to create a new CFG/DTG/RBD slot or edit a non-CFG battery schedule by schedule ID.
 - If the current CFG schedule is still `Pending`, wait for it to return to `Active` before sending another schedule update.
+
+Use the IQ Battery diagnostic [Update Status](Control-Updates) to distinguish the requested window/limit from confirmed values. A successful action call alone is not confirmation that Enphase has applied the schedule.
 
 ## Related pages
 

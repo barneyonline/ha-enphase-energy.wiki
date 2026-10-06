@@ -6,31 +6,39 @@ Use the UI to select the target device or entity. Replace placeholders like `<de
 
 ## Contents
 
-- [Service call snippets](Automation-Examples#service-call-snippets)
-- [Start charging (stored amps)](Automation-Examples#start-charging-stored-amps)
-- [Start charging (explicit amps)](Automation-Examples#start-charging-explicit-amps)
-- [Stop charging](Automation-Examples#stop-charging)
-- [Trigger an OCPP message](Automation-Examples#trigger-an-ocpp-message)
-- [Start live stream](Automation-Examples#start-live-stream-short-burst-of-fast-updates)
-- [Grid Mode actions](Automation-Examples#grid-mode-actions)
-- [IQ EV Charger device triggers](Automation-Examples#iq-ev-charger-device-triggers)
-- [Automation recipes](Automation-Examples#automation-recipes)
-- [Simple time-based automation](Automation-Examples#simple-time-based-automation-start-at-2300)
-- [Start charging when price is extremely low and the EV is plugged in](Automation-Examples#start-charging-when-price-is-extremely-low-and-the-ev-is-plugged-in)
-- [Start charging when solar surplus exceeds a threshold](Automation-Examples#start-charging-when-solar-surplus-exceeds-a-threshold)
-- [Stop charging when price becomes high](Automation-Examples#stop-charging-when-price-becomes-high)
-- [Start charging when plugged in during off-peak window](Automation-Examples#start-charging-when-plugged-in-during-off-peak-window)
-- [Stop charging after a target energy amount](Automation-Examples#stop-charging-after-a-target-energy-amount-session-kwh)
-- [Stop charging after a fixed duration](Automation-Examples#stop-charging-after-a-fixed-duration)
-- [Switch to Green charge mode on solar surplus](Automation-Examples#switch-to-green-charge-mode-on-solar-surplus)
-- [Switch back to Scheduled charge mode when surplus ends](Automation-Examples#switch-back-to-scheduled-charge-mode-when-surplus-ends)
-- [Load shedding: stop charging on high home load](Automation-Examples#load-shedding-stop-charging-on-high-home-load)
-- [Load shedding: resume charging when load recovers](Automation-Examples#load-shedding-resume-charging-when-load-recovers)
-- [Energy dashboard trigger: daily grid import cap](Automation-Examples#energy-dashboard-trigger-daily-grid-import-cap)
-- [Energy dashboard trigger: daily solar production threshold](Automation-Examples#energy-dashboard-trigger-daily-solar-production-threshold)
-- [Related pages](Automation-Examples#related-pages)
+- [v5 control and target changes](#v5-control-and-target-changes)
+- [Service call snippets](#service-call-snippets)
+  - [Start charging (stored amps)](#start-charging-stored-amps)
+  - [Start charging (explicit amps)](#start-charging-explicit-amps)
+  - [Stop charging](#stop-charging)
+  - [Trigger an OCPP message](#trigger-an-ocpp-message)
+  - [Start live stream (short burst of fast updates)](#start-live-stream-short-burst-of-fast-updates)
+  - [Export Limit actions](#export-limit-actions)
+  - [Grid Mode actions](#grid-mode-actions)
+- [IQ EV Charger device triggers](#iq-ev-charger-device-triggers)
+  - [Create a trigger in the automation editor](#create-a-trigger-in-the-automation-editor)
+  - [YAML fields](#yaml-fields)
+- [Automation recipes](#automation-recipes)
+  - [Simple time-based automation (start at 23:00)](#simple-time-based-automation-start-at-2300)
+  - [Start charging when price is extremely low and the EV is plugged in](#start-charging-when-price-is-extremely-low-and-the-ev-is-plugged-in)
+  - [Start charging when solar surplus exceeds a threshold](#start-charging-when-solar-surplus-exceeds-a-threshold)
+  - [Stop charging when price becomes high](#stop-charging-when-price-becomes-high)
+  - [Start charging when plugged in during off-peak window](#start-charging-when-plugged-in-during-off-peak-window)
+  - [Stop charging after a target energy amount (session kWh)](#stop-charging-after-a-target-energy-amount-session-kwh)
+  - [Stop charging after a fixed duration](#stop-charging-after-a-fixed-duration)
+  - [Switch to Green charge mode on solar surplus](#switch-to-green-charge-mode-on-solar-surplus)
+  - [Switch back to Scheduled charge mode when surplus ends](#switch-back-to-scheduled-charge-mode-when-surplus-ends)
+  - [Load shedding: stop charging on high home load](#load-shedding-stop-charging-on-high-home-load)
+  - [Load shedding: resume charging when load recovers](#load-shedding-resume-charging-when-load-recovers)
+  - [Energy dashboard trigger (daily grid import cap)](#energy-dashboard-trigger-daily-grid-import-cap)
+  - [Energy dashboard trigger (daily solar production threshold)](#energy-dashboard-trigger-daily-solar-production-threshold)
+- [Related pages](#related-pages)
 
-Credential-backed Enphase actions require a Home Assistant administrator when invoked with a user context (since v4.2.4). Review the [action permission table](Using-the-Integration#action-permissions) if a dashboard or manually run script fails for a non-admin user. In v4.3.0, supported entity targets resolve to the owning charger or site; `device_id` always means a Home Assistant device-registry ID.
+## v5 control and target changes
+
+Replace `button.press` calls on the retired charger Start Charging / Stop Charging entities with the actions below or the Charging switch. Existing renamed entities can retain old entity IDs: Vehicle Connection replaces the Plugged In display name, and Consumption Power replaces Current Power Consumption. Re-select actual IDs in the UI.
+
+A successful call means a request was accepted, not that the observed setting changed. Use the owning device's [Update Status](Control-Updates) for progress. Stop remains available during a pending Start. The Cancel Pending Profile Change button has no replacement automation button; overdue recovery is a confirmed Repair workflow.
 
 ## Service call snippets
 
@@ -85,6 +93,36 @@ target:
   device_id: <device_id>
 ```
 
+### Export Limit actions
+
+Enable **Features -> Advanced Features -> Enable Export Limit Controls** first. Installer access and a supported current gateway are required. Write actions require an administrator; a `confirm` field is not part of these action schemas.
+
+```yaml
+action: enphase_ev.set_export_limit
+target:
+  device_id: <gateway_device_id>
+data:
+  limit_watts: 5000
+```
+
+Use `limit_watts: 0` for zero export. To remove limiting:
+
+```yaml
+action: enphase_ev.disable_export_limit
+target:
+  device_id: <gateway_device_id>
+```
+
+Refresh without writing:
+
+```yaml
+action: enphase_ev.refresh_export_limit
+target:
+  device_id: <gateway_device_id>
+```
+
+See [Export Limit](Export-Limit) for optional slew rate, selector defaults, and unconfirmed-request handling.
+
 ### Grid Mode actions
 
 Use the guided **Configure -> Advanced -> Grid Mode** flow for manual changes. For deliberate automation, the Grid Mode actions are admin-only and require an Enphase config entry; they no longer accept device/entity targets or `site_id`.
@@ -111,7 +149,7 @@ Prefer building these calls in the Home Assistant action editor so its Enphase c
 
 ## IQ EV Charger device triggers
 
-The integration provides four IQ EV Charger device triggers when the charger has the matching Charging or Plugged In binary sensor:
+The integration provides four IQ EV Charger device triggers when the charger has the matching Charging or Vehicle Connection (formerly Plugged In) binary sensor:
 
 | Trigger | Fires when |
 | --- | --- |
@@ -126,13 +164,15 @@ The charging triggers require a real transition: `charging_started` does not fir
 
 1. Open **Settings -> Automations & scenes**.
 2. Create or edit an automation.
-3. Add a **Device** trigger.
-4. Select the IQ EV Charger.
-5. Select the required charging or cable trigger.
+3. Select **Add trigger -> By type**, then scroll to **Generic -> Device**.
+4. Select the **IQ EV Charger** device in the Device field.
+5. Open the **Trigger** dropdown and choose **Charging started**, **Charging stopped**, **Plugged in**, or **Unplugged**.
+
+The **By target** picker can show generic entity triggers such as switch changes; those are different from the integration device triggers. These options depend on the matching Charging and Vehicle Connection binary sensors belonging to that charger device.
 
 Prefer creating the trigger in the editor first so Home Assistant fills in the installation-specific identifiers. If a charger is removed and re-added as a different device, review automations that reference the old `device_id`.
 
-![IQ EV Charger automation triggers](images/ev-charger-device-triggers.png)
+<a href="images/ev-charger-device-triggers-v5.png" target="_blank" rel="noopener"><img src="images/ev-charger-device-triggers-v5.png" alt="IQ EV Charger Device trigger dropdown showing Charging started and Charging stopped alongside generic entity triggers" width="420"></a>
 
 ### YAML fields
 
@@ -141,7 +181,7 @@ Prefer creating the trigger in the editor first so Home Assistant fills in the i
 | `platform` | Required. Must be `device`. |
 | `domain` | Required. Must be `enphase_ev`. |
 | `device_id` | Required. The IQ EV Charger device-registry identifier. |
-| `entity_id` | Required. The matching charging or plugged-in binary sensor. |
+| `entity_id` | Optional in the trigger schema; the editor supplies the matching Charging or Vehicle Connection binary sensor. |
 | `type` | Required. One of `charging_started`, `charging_stopped`, `plugged_in`, or `unplugged`. |
 
 #### Charging started

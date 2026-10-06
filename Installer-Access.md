@@ -1,8 +1,10 @@
 <img src="images/banners/installer-access.svg" alt="Installer Access banner" width="100%">
 
-Some Enphase cloud features used by this integration require installer-level permissions, including Activation Grid Profile catalog browsing/apply, some installer diagnostics, and Microinverter Power/parameter telemetry. A homeowner account may continue to work for the rest of the integration and may receive a read-only Grid Profile label from Enlighten Settings while these installer-only features remain unavailable.
+Some Enphase cloud features used by this integration require installer-level permissions, including Activation Grid Profile catalog browsing/apply, Export Limit controls, some installer diagnostics, and Microinverter Power/parameter telemetry. A homeowner account may continue to work for the rest of the integration and may receive a read-only Grid Profile label from Enlighten Settings while these installer-only features remain unavailable.
 
 Enphase alone controls account roles and decides whether to grant installer access. Completing training does not guarantee approval, and the required courses, products, business status, and certification schemes vary by country and region. Only request access for a system you own or are legally authorised and qualified to service. Installer access does not replace electrical licensing, commissioning qualifications, local regulatory requirements, or product-specific certification.
+
+In v5, enable these optional features under **Options -> Features -> Advanced Features** after access is available. They default off. The Enphase Cloud **Account access** sensor describes observed role flags; the relevant API must still confirm permission for each control. Export Limit also requires a supported single current gateway. See [Export Limit](Export-Limit).
 
 ## Suggested request process
 
@@ -45,6 +47,7 @@ Enphase describes its certifications as product-specific and notes that mandator
 
 ## Related pages
 
+- [Export Limit](Export-Limit)
 - [Grid Profile Control](Grid-Profile-Control)
 - [IQ Microinverters Power telemetry](IQ-Microinverters#installer-parameter-telemetry)
 - [Enphase Cloud System Events](Enphase-Cloud#system-events-and-repairs)

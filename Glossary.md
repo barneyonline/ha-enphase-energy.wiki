@@ -11,6 +11,7 @@ This glossary explains project and Enphase terms used in code, diagnostics, issu
 - [API And Data Terms](#api-and-data-terms)
 - [Integration Terms](#integration-terms)
 - [Related pages](#related-pages)
+- [v5 control and array terms](#v5-control-and-array-terms)
 
 ## Home Assistant Terms
 
@@ -56,7 +57,7 @@ The Enphase controller used for backup and grid-control capabilities on supporte
 The current Enphase battery family. Code often uses the legacy product key `encharge` because that is how many cloud payloads identify battery devices.
 
 **AC Battery**
-An older Enphase battery family with separate control and telemetry paths. Some AC Battery data is exposed through HTML pages rather than JSON endpoints.
+An older Enphase battery family that is no longer supported by this integration from v5. IQ Battery support is separate.
 
 **IQ EV Charger / EVSE**
 The Enphase EV charger family. EVSE means electric vehicle supply equipment and is the common API term for charger devices.
@@ -132,7 +133,7 @@ A delay before retrying a failing endpoint family. Backoff protects Enphase serv
 ## Integration Terms
 
 **Type key**
-A canonical inventory category such as `envoy`, `encharge`, `ac_battery`, `iqevse`, `heatpump`, `microinverter`, or `dry_contact`.
+A canonical inventory category such as `envoy`, `encharge`, `iqevse`, `heatpump`, `microinverter`, or `dry_contact`.
 
 **Type bucket**
 The normalized inventory group for one type key. It contains count, label, member devices, and selected metadata.
@@ -174,3 +175,20 @@ Data that has been redacted enough to share in GitHub issues or support discussi
 
 - [Architecture](Architecture)
 - [Technical API Reference](Technical-API-Reference)
+
+## v5 control and array terms
+
+**Export Limit / PEL**
+Installer-managed power export limiting on a supported current gateway. Zero export uses 0 W; disabling removes the configured limit. Grid-profile PEL metadata is separate from the site’s confirmed Export Limit setting.
+
+**Slew rate**
+The rate of change of the power limit in watts per second. Export Limit accepts a positive rate with up to two decimal places and preserves current gateway settings when the installer form returns a zero default.
+
+**Update Status**
+Diagnostic request progress for controls on the owning device. Pending/unconfirmed requests are separate from confirmed device state.
+
+**Array capacity**
+Static nameplate ratings: Total Array Size is DC panel capacity in kW; Total Inverter Capacity is AC apparent-power capacity in kVA. Per-array production energy and current power are separate measurements.
+
+**Descriptive Activity**
+Optional localized messages accompanying ordinary Activity state changes. Disabled by default and independent of Repair notification settings.

@@ -10,6 +10,9 @@ The **Heat Pump** device appears when dedicated HEMS inventory or fallback inven
 - [Diagnostic sensors](#diagnostic-sensors)
 - [Attributes](#attributes)
 - [Notes](#notes)
+  - [Availability](#availability)
+  - [Energy and runtime data](#energy-and-runtime-data)
+  - [Diagnostics and degraded data](#diagnostics-and-degraded-data)
 - [Related pages](#related-pages)
 
 ## Where to find it
@@ -58,6 +61,8 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | `using_stale`, `last_success_utc` | Daily split diagnostics | Whether stale HEMS split data is being reused and when it last succeeded. |
 
 ## Notes
+
+Optional [descriptive Activity entries](Activity) describe reported heat-pump status and SG Ready changes. Enable them under Configure -> Notifications; the feature defaults off and does not change entity states or add polling.
 
 ### Availability
 

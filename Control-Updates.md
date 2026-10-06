@@ -1,0 +1,68 @@
+<img src="images/banners/control-updates.svg" alt="Control Updates banner" width="100%">
+
+Use **Update Status** to distinguish a requested control change from the state confirmed by Enphase. This page describes **v5.0.0b6**.
+
+## Confirmed values and requests
+
+Controls and their related state sensors keep the last confirmed values while a write is pending. An accepted cloud command alone does not confirm the result. Fresh readback must match the request; a read started before an accepted write cannot confirm that newer write. Progress is reported separately in a diagnostic **Update Status** sensor without additional polling by the sensor itself.
+
+| State | Meaning |
+| --- | --- |
+| `idle` | No pending, unconfirmed, or failed update. Individual completed updates can remain in attributes. |
+| `pending` | A request is awaiting fresh confirmation. |
+| `unconfirmed` | Confirmation has not arrived within the bounded window, normally ten minutes. This does not prove the command failed. |
+| `failed` | A tracked write failed. Inspect the affected control and its error before retrying. |
+
+Aggregate priority is pending, then unconfirmed, then failed. The `updates` attribute identifies individual controls and usually contains `status`, `requested`, and `confirmed`. Export Limit uses its own durable request attributes inside `updates.export_limit`; Grid Profile can include a pending profile ID.
+
+## Where to look
+
+| Device | Progress covered |
+| --- | --- |
+| Each IQ EV Charger | Its charging commands, current/settings, mode, authentication, battery-assisted charging, and shared Storm Guard EV preference. |
+| IQ Gateway | System Profile, site Storm Guard and opt-out, Grid Mode, Grid Profile, Export Limit, and gateway-hosted tariff edits. System-controller control progress is reported here. |
+| IQ Battery | Reserve, shutdown level, PowerMatch, charge-from-grid, after-peak use, schedule switches, and battery schedule create/update/delete. |
+| Enphase Cloud | Tariff-only progress when tariff controls are hosted on Cloud because no gateway device owns them. |
+
+Use your actual Home Assistant entity IDs. Gateway and battery sensor registry keys are `envoy_update_status` and `encharge_update_status`; each charger has a serial-scoped `update_status` key. Names can change when the user customizes a device or entity.
+
+Charger Update Status can remain visible through later charger cloud read failures. It shows local command progress and does not make cached charger telemetry fresh or confirm a command during an outage.
+
+<a href="images/update-status-gateway-v5.png" target="_blank" rel="noopener"><img src="images/update-status-gateway-v5.png" alt="Gateway Update Status is currently Idle; Activity shows earlier Pending and Idle transitions. Requested/confirmed attributes are not expanded." width="420"></a>
+
+This example is currently Idle; its ordinary Activity history shows earlier Pending-to-Idle transitions. Open entity details to inspect `updates`, requested and confirmed values.
+
+<a href="images/update-status-battery-v5.png" target="_blank" rel="noopener"><img src="images/update-status-battery-v5.png" alt="Battery Update Status in Idle with no Activity entries. Requested/confirmed attributes are not expanded." width="420"></a>
+
+Battery Update Status in Idle. A quiet Activity panel does not prove a control write was exercised.
+
+<a href="images/update-status-charger-v5.png" target="_blank" rel="noopener"><img src="images/update-status-charger-v5.png" alt="Charger Update Status in Idle with no Activity entries. Requested/confirmed attributes are not expanded." width="420"></a>
+
+Charger Update Status in Idle. This capture illustrates the entity location/state, not a pending write.
+
+## Avoid conflicting writes
+
+Wait for readback before submitting a conflicting change. Conflict guards cover charger settings and commands, battery profiles/settings/schedules, Storm Guard, grid controls, and tariffs. Extra confirmation polling is bounded. An explicit **Stop** remains available during a pending Start and newer stop intent supersedes obsolete starts, retries, and automatic resumes.
+
+If a command remains unconfirmed, check the owning device, its requested/confirmed attributes, and relevant Repairs. Repeated writes are not a substitute for fresh readback.
+
+## Recover an overdue System Profile change
+
+System Profile controls and progress belong to **IQ Gateway**, even though the request changes battery behaviour.
+
+1. After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**.
+2. Select **Check again** to fetch fresh status. Checks continue automatically if it is still pending.
+3. If cancellation is appropriate, select **Cancel change** and review **Cancel pending profile change?** before submitting.
+4. The flow checks that it still refers to the same pending request. If the request changes, close the flow and reopen the current Repair.
+
+Cancellation does not restore a profile that has already taken effect. If the integration is unloaded, load it before reopening the Repair. Connection and account-permission failures remain visible so you can retry after recovery.
+
+The old **Cancel Pending Profile Change** button is removed in b6. There is no replacement button action for automation. The central **Control Update Status** sensor introduced in b5 is also removed; select the owning device's Update Status instead.
+
+## Related pages
+
+- [Upgrade to v5](Upgrade-to-v5)
+- [IQ Gateway](IQ-Gateway)
+- [IQ Battery](IQ-Battery)
+- [IQ EV Charger](IQ-EV-Charger)
+- [Export Limit](Export-Limit)
