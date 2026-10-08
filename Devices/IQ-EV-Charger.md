@@ -49,7 +49,8 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Charging Amps | `Number` | Requested charge-current setpoint. Uses dynamic charger limits with `1A` steps. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging_<wbr>amps</code> | - |
 | Default Charge Level | `Number` | Persistent charger default current used by Enphase when the charger config endpoint exposes `DefaultChargeLevel`. Uses the charger's discovered amp limits and step size. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>default_<wbr>charge_<wbr>level</code> | <code>min_amp</code><br><code>max_amp</code><br><code>max_current</code><br><code>amp_granularity</code><br><code>charging_amps</code><br><code>default_charge_level_supported_source</code> |
 | Storm Guard EVSE Charge | `Switch` | Enables or disables the charger-side Storm Guard EV full-charge preference. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard_<wbr>evse_<wbr>charge</code> | - |
-| Use Battery for EV Charging | `Switch` | Allows Green mode to supplement solar charging with battery power when supported. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>use_<wbr>battery_<wbr>for_<wbr>ev_<wbr>charging</code> | - |
+| Use Battery for EV Charging | `Switch` | Allows Green mode to supplement solar charging with battery power on legacy sites. **Beta:** On supported sites, controls one battery-use preference shared by all EV chargers. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>use_<wbr>battery_<wbr>for_<wbr>ev_<wbr>charging</code> | - |
+| Minimum battery for EV charging (Beta) | `Number` | Shared EV battery threshold on the **IQ Battery** device. Uses the site-reported minimum, 1% steps, and a 100% ceiling. Separate from Battery Reserve. | Select the actual entity ID on **IQ Battery**. | - |
 | Auth Via App | `Switch` | Requires Enphase app authentication before charging when the charger and auth-settings endpoint support it. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>auth_<wbr>via_<wbr>app</code> | - |
 
 ## EV charger scheduler editor controls
@@ -193,7 +194,9 @@ Availability notes:
 
 - `Storm Guard EV Charge` is exposed per charger but backs a site-level preference.
 - While a Storm Guard write is pending, the sensor keeps the confirmed setting; Update Status tracks the shared `storm_evse` request.
-- `Use Battery for EV Charging` appears only for chargers that report support. When enabled and charge mode is `Green`, charging can supplement solar with battery power.
+- On legacy sites, `Use Battery for EV Charging` allows battery-assisted **Green** charging when supported.
+- **Beta ([PR #921](https://github.com/barneyonline/ha-enphase-energy/pull/921)):** Builds containing this feature use a shared site preference on supported sites, retaining existing switch IDs. Requires confirmed battery write access. Changing the minimum percentage preserves enable state; disabling preserves the threshold.
+- The IQ EV Charger must stay connected to the IQ Gateway for the battery-use restriction to hold.
 
 ![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)
 ![Storm Guard State sensor](images/storm-guard-state-sensor.png)
