@@ -1,6 +1,6 @@
 <img src="images/banners/activity.svg" alt="Activity banner" width="100%">
 
-Descriptive Home Assistant Activity entries are optional and **disabled by default** in **v5.0.0b6**.
+Descriptive Home Assistant Activity entries are optional and **disabled by default**.
 
 ## Enable descriptive entries
 

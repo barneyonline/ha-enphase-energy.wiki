@@ -2,16 +2,13 @@
 
 Use this wiki to install the integration, find the right device page, and troubleshoot common Enphase cloud or Home Assistant issues.
 
-Drafted for [v5.0.0b6](https://github.com/barneyonline/ha-enphase-energy/releases/tag/v5.0.0b6), published October 3, 2026. This is a **pre-release** requiring **Home Assistant 2026.9.0 or newer**. See [Upgrade to v5](Upgrade-to-v5) for changes from v4.3.5 and required dashboard/automation updates.
-
-The [upgrade guide](Upgrade-to-v5#selected-changes-merged-after-b6) separately identifies the selected post-b6 changes in PRs #913, #915 and #916. The installation baseline remains v5.0.0b6.
+Requires **Home Assistant 2026.9.0 or newer**. Start with [Getting Started](Getting-Started) for installation and configuration.
 
 ## Common tasks
 
 | Task | Start here |
 | --- | --- |
 | Install or reconfigure the integration | [Getting Started](Getting-Started) |
-| Upgrade from v4.3.5 to v5.0.0b6 | [Upgrade to v5](Upgrade-to-v5) |
 | Find entities for a device | [Using the Integration](Using-the-Integration#entities-and-services) |
 | Configure installer export limiting | [Export Limit](Export-Limit) |
 | Check control confirmation and overdue requests | [Control Updates](Control-Updates) |
@@ -33,7 +30,6 @@ The [upgrade guide](Upgrade-to-v5#selected-changes-merged-after-b6) separately i
 ## Install
 
 - [Getting Started](Getting-Started)
-- [Upgrade to v5](Upgrade-to-v5)
 - [Envoy History Migration](Envoy-History-Migration)
 
 ## Operate

@@ -5,7 +5,7 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last reviewed against the v5.0.0b6 runtime (`924cf4e3`): October 5, 2026. Historical capture dates and observations are retained.
+Last reviewed against runtime commit `924cf4e3`: October 5, 2026. Historical capture dates and observations are retained.
 
 Home Assistant action schemas are separate from these HTTP endpoints. In v4.3.0, supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
 
@@ -21,7 +21,7 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 - **Base URL:** `https://enlighten.enphaseenergy.com`
 - **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Runtime implementation changes were reviewed through v5.0.0b6 (`924cf4e3`), published 2026-10-03. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Runtime implementation changes were reviewed through commit `924cf4e3` on 2026-10-05. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -5291,7 +5291,7 @@ Implementation notes:
 - EV charger installed/target versions still come from `/service/evse_management/fwDetails/<site_id>` when available; the catalog provides latest-version and release metadata.
 - Firmware update entities persist a bounded `installed_version_history` attribute and write a Logbook entry when the observed installed version changes.
 
-**Catalog generation after b6:** [PR #913](https://github.com/barneyonline/ha-enphase-energy/pull/913) repairs discovery from Enphase’s `docCenterV1` documentation widget using public Drupal category/topic/product mappings and an anonymous published-only OpenSearch query. Legacy HTML and product/language/country filtering remain supported. Missing topics, malformed/incomplete results, and empty required global results abort generation. These public documentation requests belong to the maintenance script, not site-authenticated Home Assistant polling. The PR contains no generated catalog artifacts; a successful generation/publication is separate from merging the fix.
+**Catalog generation:** [PR #913](https://github.com/barneyonline/ha-enphase-energy/pull/913) repairs discovery from Enphase’s `docCenterV1` documentation widget using public Drupal category/topic/product mappings and an anonymous published-only OpenSearch query. Legacy HTML and product/language/country filtering remain supported. Missing topics, malformed/incomplete results, and empty required global results abort generation. These public documentation requests belong to the maintenance script, not site-authenticated Home Assistant polling. The PR contains no generated catalog artifacts; a successful generation/publication is separate from merging the fix.
 
 ---
 
@@ -5301,7 +5301,7 @@ Implementation notes:
 
 ### Installer Export Limit runtime
 
-In v5.0.0b6, Export Limit is disabled by default under Features -> Advanced Features. The client reads installer gateway settings and the browser-style PEL form, binds writes to one supported current gateway, and verifies unchanged settings before submission. The write transport does not retry uncertain outcomes. Matching fresh settings confirm a request; a ten-minute observation window is followed by an unconfirmed Repair and standard-interval checks. Positive current gateway slew rate is preserved when the form supplies a zero default. See [Export Limit](Export-Limit) for the user/action contract. Grid Services eligibility and unrelated installer tools described below remain observational unless explicitly marked implemented.
+Export Limit is disabled by default under Features -> Advanced Features. The client reads installer gateway settings and the browser-style PEL form, binds writes to one supported current gateway, and verifies unchanged settings before submission. The write transport does not retry uncertain outcomes. Matching fresh settings confirm a request; a ten-minute observation window is followed by an unconfirmed Repair and standard-interval checks. Positive current gateway slew rate is preserved when the form supplies a zero default. See [Export Limit](Export-Limit) for the user/action contract. Grid Services eligibility and unrelated installer tools described below remain observational unless explicitly marked implemented.
 
 ### 2.30 Installer Gateway Export Limiting (PEL)
 

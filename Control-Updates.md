@@ -1,6 +1,6 @@
 <img src="images/banners/control-updates.svg" alt="Control Updates banner" width="100%">
 
-Use **Update Status** to distinguish a requested control change from the state confirmed by Enphase. This page describes **v5.0.0b6**.
+Use **Update Status** to distinguish a requested control change from the state confirmed by Enphase.
 
 ## Confirmed values and requests
 
@@ -57,11 +57,10 @@ System Profile controls and progress belong to **IQ Gateway**, even though the r
 
 Cancellation does not restore a profile that has already taken effect. If the integration is unloaded, load it before reopening the Repair. Connection and account-permission failures remain visible so you can retry after recovery.
 
-The old **Cancel Pending Profile Change** button is removed in b6. There is no replacement button action for automation. The central **Control Update Status** sensor introduced in b5 is also removed; select the owning device's Update Status instead.
+There is no button action for automating profile cancellation. Use the Repair workflow above and the owning device’s **Update Status** to check progress.
 
 ## Related pages
 
-- [Upgrade to v5](Upgrade-to-v5)
 - [IQ Gateway](IQ-Gateway)
 - [IQ Battery](IQ-Battery)
 - [IQ EV Charger](IQ-EV-Charger)

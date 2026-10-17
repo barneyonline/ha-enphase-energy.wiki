@@ -27,7 +27,7 @@ Use this page as the operating reference for services, entity locations, tariff 
 
 ## Entities and services
 
-See [Upgrade to v5](Upgrade-to-v5) for retired entities and display-name changes. The action domain remains `enphase_ev`.
+The action domain is `enphase_ev`.
 
 Entity details are organized by device. For controls, sensors, diagnostics, and state meanings, use:
 
@@ -325,7 +325,7 @@ tariff_payload: {...}
 
 ## Control confirmation
 
-In v5, confirmed control values remain visible while requests are processed. Use the owning device’s diagnostic **Update Status** to inspect pending/unconfirmed/failed progress and requested/confirmed attributes. The central b5 sensor and the profile cancellation button are removed in b6. See [Control Updates](Control-Updates) for ownership and the overdue profile Repair.
+In v5, confirmed control values remain visible while requests are processed. Use the owning device’s diagnostic **Update Status** to inspect pending/unconfirmed/failed progress and requested/confirmed attributes. See [Control Updates](Control-Updates) for ownership and the overdue profile Repair.
 
 ## Energy dashboard
 

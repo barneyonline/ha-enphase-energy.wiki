@@ -1,6 +1,6 @@
 <img src="images/banners/architecture.svg" alt="Architecture banner" width="100%">
 
-Reviewed against the **v5.0.0b6** runtime (`924cf4e3`). This contributor map follows the release’s architecture documentation.
+Reviewed against runtime commit `924cf4e3`. This contributor map follows that commit’s architecture documentation.
 
 ## Contents
 
@@ -161,7 +161,7 @@ The coordinator distinguishes core failures from optional endpoint failures:
 
 - Auth failures can trigger Home Assistant reauth or an auth-block repair issue.
 - Rate limits and cloud outages enter bounded backoff and expose diagnostic sensors.
-  **Post-b6:** [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915) gives the active backoff guard a scheduler-facing retry delay of at least one second, avoiding immediate reschedules caused by Home Assistant clock rounding. Longer remaining delays and the existing backoff deadline are preserved; the separate expiry timer still requests recovery at that deadline.
+  [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915) gives the active backoff guard a scheduler-facing retry delay of at least one second, avoiding immediate reschedules caused by Home Assistant clock rounding. Longer remaining delays and the existing backoff deadline are preserved; the separate expiry timer still requests recovery at that deadline.
 - Optional endpoint failures mark that family stale, preserve recent useful data where safe, and report repairs when needed.
 
 `endpoint_policies.py` defines immutable cache and cooldown policies separately
@@ -385,7 +385,7 @@ marking cloud telemetry successful or resetting the coordinator's polling schedu
 Auth and EVSE state live with their runtimes. Battery, heat-pump, and inventory
 runtimes receive their state explicitly; compatibility coordinator projections
 remain for existing consumers. Migrate those consumers incrementally instead of
-introducing additional dynamic fields. See [ADR 0001](https://github.com/barneyonline/ha-enphase-energy/blob/v5.0.0b6/docs/adr/0001-runtime-state-ownership.md) for dependency,
+introducing additional dynamic fields. See [ADR 0001](https://github.com/barneyonline/ha-enphase-energy/blob/924cf4e3e0be82cb6d5d3b3c65c93013f040ec45/docs/adr/0001-runtime-state-ownership.md) for dependency,
 ownership, and incremental migration rules.
 
 ## Inventory And Entity Gating
@@ -599,7 +599,7 @@ Concurrent refreshes share one acquisition and consumers receive detached data,
 so entries cannot modify one another's public catalog cache. Authentication and
 site telemetry are never part of this shared cache.
 
-The public catalog is built separately by `scripts/firmware_catalog.py` and published through the repository catalog workflow. **Post-b6:** [PR #913](https://github.com/barneyonline/ha-enphase-energy/pull/913) adds Enphase `docCenterV1` widget discovery and its anonymous, published-only OpenSearch feed, while retaining legacy HTML support and the existing product/language/country filters. Missing topics, malformed or incomplete search results, and empty required global results fail generation. This changes catalog acquisition, not the Home Assistant catalog schema/cache or firmware-install permissions. Merging the script does not by itself publish a regenerated catalog.
+The public catalog is built separately by `scripts/firmware_catalog.py` and published through the repository catalog workflow. [PR #913](https://github.com/barneyonline/ha-enphase-energy/pull/913) adds Enphase `docCenterV1` widget discovery and its anonymous, published-only OpenSearch feed, while retaining legacy HTML support and the existing product/language/country filters. Missing topics, malformed or incomplete search results, and empty required global results fail generation. This changes catalog acquisition, not the Home Assistant catalog schema/cache or firmware-install permissions. Merging the script does not by itself publish a regenerated catalog.
 
 ### Consumption Power Recovery
 

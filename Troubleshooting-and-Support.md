@@ -6,7 +6,7 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
 
 - [Troubleshooting](#troubleshooting)
   - [Authentication and session issues](#authentication-and-session-issues)
-  - [Compatibility after upgrading](#compatibility-after-upgrading)
+  - [Home Assistant compatibility](#home-assistant-compatibility)
   - [Missing entities or controls](#missing-entities-or-controls)
   - [Update frequency and rate limits](#update-frequency-and-rate-limits)
   - [Measurements become unavailable while other sensors still update](#measurements-become-unavailable-while-other-sensors-still-update)
@@ -48,9 +48,9 @@ If Repairs shows **Enphase Energy authentication temporarily blocked**, wait unt
 
 If Enphase reports too many active sessions, disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions. See [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
 
-### Compatibility after upgrading
+### Home Assistant compatibility
 
-v4.3.5 and v5.0.0b6 require **Home Assistant 2026.9.0 or newer**. Upgrade Home Assistant before installing. v5.0.0b6 is a pre-release; select it explicitly in HACS. See [Upgrade to v5](Upgrade-to-v5) for removed AC Battery entities, charger buttons, the central b5 progress sensor, and the profile cancellation button.
+The integration requires **Home Assistant 2026.9.0 or newer**.
 
 ### Missing entities or controls
 
@@ -66,7 +66,7 @@ Weather is default off and appears only after **Enable weather** is selected und
 
 For missing Heat Pump or IQ Energy Router entities, confirm the relevant category is enabled and that current inventory/HEMS data for the site exposes those devices. The integration checks HEMS support from the Enphase system-dashboard summary endpoint; if a site does not advertise HEMS support there, optional HEMS runtime entities are skipped until Enphase exposes them.
 
-Legacy AC Battery support is removed in v5. For removed charger/profile buttons and b5 Control Update Status, use [Upgrade to v5](Upgrade-to-v5); those entities are intentionally retired.
+Legacy AC Battery devices are unsupported. For charger controls, use the **Charging** switch or charging actions. Check the owning device’s diagnostic **Update Status** for control progress and use [Control Updates](Control-Updates#recover-an-overdue-system-profile-change) for overdue profile changes.
 
 For missing individual Lifetime Energy, enable **Features -> Device Features -> Enable Microinverter Lifetime Energy**. Both individual features now default off. For Power, use **Features -> Advanced Features -> Enable Microinverter Power**. Arrays and static capacity are independent of individual-entity switches and require their own complete source data.
 
@@ -82,8 +82,7 @@ The default scan interval is 60 seconds at setup. Fast and slow polling behavior
 
 If you see rate limiting, increase polling intervals and avoid frequent manual refresh loops.
 
-
-**Post-b6 backoff fix:** [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915), merged after v5.0.0b6, prevents rapid coordinator callbacks near backoff expiry when Home Assistant rounds its scheduling clock. This does not shorten Enphase's backoff or introduce a one-second cloud poll interval. Builds containing the fix preserve the deadline and longer waits; the expiry timer still requests recovery. If b6 shows high local CPU or repeated backoff-guard activity near expiry, use a release/build containing this fix. Reducing polling intervals is not a remedy.
+The backoff guard uses a scheduler-facing retry delay of at least one second to avoid rapid callbacks caused by Home Assistant clock rounding. Longer waits and Enphase’s backoff deadline are preserved; the expiry timer still requests recovery. This does not introduce a one-second cloud polling interval. See [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915) for the fix. Reducing polling intervals is not a remedy for rate limits.
 
 ### Measurements become unavailable while other sensors still update
 
@@ -93,7 +92,7 @@ v4.3.0 expires instantaneous site measurements after 15 minutes of core polling 
 
 ### Charger-status outages
 
-Charger-status HTTP 5xx failures are isolated in b6, including startup in degraded mode. Fresh battery/gateway reads can continue while charger telemetry and affected writes remain unavailable. Cached status is not reparsed as current and does not confirm a command. Explicit Stop remains permitted and needs fresh readback for confirmation.
+Charger-status HTTP 5xx failures are isolated, including startup in degraded mode. Fresh battery/gateway reads can continue while charger telemetry and affected writes remain unavailable. Cached status is not reparsed as current and does not confirm a command. Explicit Stop remains permitted and needs fresh readback for confirmation.
 
 Retries begin around one minute and grow to a locally chosen maximum of ten minutes with jitter; a longer provider Retry-After takes precedence. A shared HTTP 429 cooldown remains authoritative. HTTP 5xx does not cause reauthentication. Recovery waits for the fresh normalized charger state and required storage/follow-up work before restoring availability.
 
@@ -105,7 +104,7 @@ Enable **Features -> Advanced Features -> Enable Export Limit Controls** and con
 
 ### Battery profile pending
 
-After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. Use **Check again** for fresh status or **Cancel change** followed by confirmation. The Repair is bound to one pending request; if that request changes, reopen the current Repair. Cancelling does not restore an already applied profile. The old cancellation button is removed in b6. See [Control Updates](Control-Updates#recover-an-overdue-system-profile-change).
+After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. Use **Check again** for fresh status or **Cancel change** followed by confirmation. The Repair is bound to one pending request; if that request changes, reopen the current Repair. Cancelling does not restore an already applied profile. See [Control Updates](Control-Updates#recover-an-overdue-system-profile-change).
 
 ### Cloud vs local endpoints
 

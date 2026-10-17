@@ -1,6 +1,6 @@
 <img src="images/banners/getting-started.svg" alt="Getting Started banner" width="100%">
 
-Use this page for first install, authentication, device-category selection, options, reconfigure, and upgrade notes.
+Use this page for first install, authentication, device-category selection, options, and reconfiguration.
 
 ## Contents
 
@@ -21,9 +21,7 @@ Use this page for first install, authentication, device-category selection, opti
   - [Advanced](#advanced)
 - [Reconfigure](#reconfigure)
 - [Removing the integration](#removing-the-integration)
-- [Release notes and upgrading](#release-notes-and-upgrading)
-  - [Release notes](#release-notes)
-  - [Upgrading](#upgrading)
+- [Release notes](#release-notes)
 - [Related pages](#related-pages)
 
 ## Quick start
@@ -36,7 +34,7 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Requirements and compatibility
 
-- Minimum supported Home Assistant version: **2026.9.0** for v4.3.5 and v5.0.0b6. v5.0.0b6 is a **pre-release**; select that version explicitly when testing the beta.
+- Minimum supported Home Assistant version: **2026.9.0**.
 - Requires an Enphase Enlighten account.
 - Requires cloud connectivity to Enphase services.
 
@@ -47,8 +45,8 @@ Use this page for first install, authentication, device-category selection, opti
 | Step | Screenshot |
 | --- | --- |
 | 1. In Home Assistant, open HACS -> Integrations and search for **Enphase Energy**. | <a href="images/hacs-search-v5.png" target="_blank" rel="noopener"><img src="images/hacs-search-v5.png" alt="HACS search for Enphase showing the current Enphase Energy repository name." width="840"></a> |
-| 2. Open the integration listing. | <a href="images/hacs-repo-page-v5.png" target="_blank" rel="noopener"><img src="images/hacs-repo-page-v5.png" alt="Current HACS Enphase Energy repository detail page, showing the current name and repository; crop to the useful header and download controls." width="840"></a> |
-| 3. Click Download/Install. | <a href="images/hacs-download-v5-b6.png" target="_blank" rel="noopener"><img src="images/hacs-download-v5-b6.png" alt="HACS download/version dialog with v5.0.0b6 selected and custom_components/enphase_ev destination visible." width="420"></a> |
+| 2. Open the integration listing. | — |
+| 3. Click Download/Install. | — |
 | 4. Restart Home Assistant when HACS prompts you. | <a href="images/hacs-restart-required-v5.png" target="_blank" rel="noopener"><img src="images/hacs-restart-required-v5.png" alt="HACS Restart required Repair-list reminder" width="420"></a> |
 | 5. After Home Assistant restarts, go to Settings -> Devices and Services -> + Add Integration -> **Enphase Energy** and follow the prompts. | — |
 
@@ -92,7 +90,7 @@ To open options, go to **Settings -> Devices & services -> Enphase Energy -> int
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **Enphase Energy** integration entry and click the site gear icon. | <a href="images/integration-entry-v5.png" target="_blank" rel="noopener"><img src="images/integration-entry-v5.png" alt="Enphase Energy b6 integration entry with site identifier redacted." width="840"></a> |
+| 1. Open the **Enphase Energy** integration entry and click the site gear icon. | — |
 | 2. Choose **Polling**, **Devices**, **Features**, **Notifications**, **Authentication**, **Advanced**, or **Migrate Envoy History**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 
 ### Polling
@@ -210,68 +208,10 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 - Locate **Enphase Energy** and choose Delete to remove the integration and its devices/entities.
 - If installed via HACS, you can also remove the repository entry from HACS after removal.
 
-## Release notes and upgrading
-
-### Release notes
+## Release notes
 
 - GitHub Releases: <https://github.com/barneyonline/ha-enphase-energy/releases>
 - Changelog: <https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md>
-
-### Upgrading
-
-For **v4.3.5 -> v5.0.0b6**, use [Upgrade to v5](Upgrade-to-v5). It covers removed entities, Features navigation, changed defaults, renamed labels, Export Limit, and the new Repair workflow. The beta keeps the `enphase_ev` installation directory and action domain.
-
-#### Earlier upgrade history
-
-1. Update the integration in HACS.
-2. Restart Home Assistant.
-3. Confirm automation targets and category selections after the restart.
-4. If upgrading from `v2.3.4` or earlier, replace any old split grid-power usage with `Current Grid Power`.
-5. If upgrading to `v2.4.0` or later, use `Current Production Power` instead of `Current Power Consumption` in older cloud live-power docs/cards.
-6. If upgrading to `v2.4.0` or later, review heat-pump cards and automations: runtime activity now lives on `Heat Pump Runtime Status`, and the legacy `Heat Pump SG-Ready Gateway` entity was removed.
-7. If upgrading to `v2.5.0` or later, review battery cards and automations: per-battery `Status` now reports runtime state, and the legacy battery inventory / battery active-microinverters sensors were removed.
-8. If upgrading to `v3.0.0`, confirm Home Assistant is already on `2026.3.0` or newer. v4.0–v4.2 require Home Assistant `2026.6.0` or newer; v4.3.0 raises the minimum to `2026.8.0`.
-9. Legacy **AC Battery** support from v2.7.5–v4 is removed in v5. Remove its dashboard and automation targets; IQ Battery support remains.
-10. If upgrading to `v2.8.0` or later, review integration options and enable **EV Charger Scheduler** and **Battery Scheduler** separately as needed; charger schedule editing now uses an on-device editor instead of Home Assistant schedule helpers, and battery schedule editing uses a shared editor on the battery device instead of separate create/edit entity sets.
-11. If upgrading to `v3.0.0` or later, review tariff entities on the IQ Gateway device and any automations that call OCPP trigger messages; advanced trigger messages now require explicit confirmation.
-12. If upgrading to `v4.0.0b1` or later, review the following breaking and opt-in changes:
-    - Optional degraded-service Repairs and System Event Repairs default off; enable them under **Options -> Notifications** if wanted.
-    - Manual grid-mode controls initially became opt-in under **Options -> Advanced -> Grid Mode**. This b1 behavior is superseded by the guided workflow introduced in PR #789, described below.
-    - Battery CFG, DTG, RBD, and summary schedule sensors now exist only while **Enable Battery Scheduler** is on.
-    - IQ EV Charger Power and Last Reported no longer publish internal calculation or stable device metadata attributes. IQ Battery charge and microinverter lifetime-energy entities no longer publish high-cardinality device metadata; use integration diagnostics for full payloads.
-    - Editable tariff numbers are controlled by **Enable Pricing Edits**. The option defaults on and does not affect read-only tariff sensors or `enphase_ev.update_tariff`.
-    - Per-inverter Telemetry entities are now named **Power**, remain disabled by default, and appear in Sensors rather than Diagnostic without changing entity registry identities.
-13. If upgrading to `v4.0.0b2` or later, note the following non-breaking additions and reliability changes:
-    - The Enphase Cloud device can expose a new **System Event History** calendar from the homeowner event feed. It is created after that endpoint first succeeds and does not require installer-only System Dashboard access.
-    - Isolated empty IQ EV Charger status responses now preserve charger entities and their last good state while the integration awaits repeated absence and inventory confirmation.
-    - Turning **Enable weather** off now removes an existing Enphase site weather entity.
-    - Active System Events excludes rows explicitly classified as informational without changing its standing-alarm and high-impact Problem threshold.
-14. If upgrading to PR `#789` or a later release containing it, review the intentionally breaking Grid Mode changes:
-    - **Configure -> Advanced -> Grid Mode** now runs a guided, OTP-confirmed workflow; there is no persistent enable option.
-    - Config-entry migration removes the retired **Grid Control Status** sensor, **Request Grid Toggle OTP** button, and saved `grid_toggle_enabled` option. The read-only **Grid Mode** sensor remains.
-    - `enphase_ev.request_grid_toggle_otp` and `enphase_ev.set_grid_mode` are admin-only and require `config_entry_id`. Update scripts, automations, and dashboards that use a device/entity target or `site_id`.
-    - Re-import or update the bundled Grid Mode blueprints. They now select an Enphase config entry; the script blueprint uses separate **Request OTP** and **Apply Grid Mode** operations.
-    - The Grid Mode sensor no longer exposes `grid_control_supported` or `grid_toggle_allowed`; eligibility is refreshed and displayed only while the workflow or advanced actions run.
-15. If upgrading from `v4.0.0` to `v4.2.1`, note the following additions and fixes:
-    - `v4.0.1` and `v4.0.2` improve Options state preservation and Activation authentication. Disabling the Heat Pump category also stops recurring HEMS inventory/runtime polling.
-    - `v4.1.0` adds the capability-gated **PowerMatch** switch on supported IQ Battery sites. Use `v4.2.1` or later: it sends the first-party PowerMatch write payload required by Enphase.
-    - `v4.1.1` fixes battery and per-microinverter entities that could remain unavailable after delayed cloud warmup.
-    - `v4.2.0` adds default-off VPP/ELRP event monitoring, owner-readable Grid Profile state, control-only DTG windows, complete grid-export totals, and battery LED status `7` as **Error**.
-    - **Site Grid Export** now includes solar-to-grid, battery-to-grid, and generator-to-grid energy. The integration preserves existing Energy Dashboard statistics continuity when it first adopts the expanded total.
-16. If upgrading from `v4.2.1` through `v4.3.0`, review these changes:
-    - **v4.2.2:** adds **Current Power Consumption**, a default-enabled, non-negative average from consecutive consumption-energy buckets. This is a new consumption sensor; keep **Current Production Power** for solar generation.
-    - **v4.2.3:** adds the default-off **Enable Installer Grid Profile Controls** Device Features option. Existing Current Grid Profile entities preserve prior use during migration. Otherwise enable the option before expecting profile monitoring or controls. Installer telemetry now polls no more than every 15 minutes, and optional rate limits have independent backoff. Zero-only consumption payloads no longer reset established lifetime totals.
-    - **v4.2.4:** restricts credential-backed charging, reauthentication, live-stream, schedule-write, tariff-update, and Grid Profile apply actions to Home Assistant administrators. Review dashboards and scripts invoked by non-admin users against the [action permissions](Using-the-Integration#action-permissions). Exported diagnostics also redact inverter/device identifiers and identifier-keyed maps.
-    - **v4.2.5–v4.2.7:** correct non-English terminology, fix Home Assistant 2026.9 device cleanup, and fix stale battery-profile cancellation when Enphase reports the request was already processed.
-    - **v4.3.0:** requires **Home Assistant 2026.8.0 or newer**. Entity, device, area, floor, and label action targets resolve correctly; live-stream targets select the owning site. Grid Mode actions still require `config_entry_id`.
-    - **v4.3.0:** improves automatic reauthentication, setup/reload cleanup, preservation of current charger state and user options, incomplete-inventory handling, and sensor statistics. Instantaneous site data expires after a 15-minute core outage; battery and heat-pump measurements expire after 30 minutes without a successful family update. Historical energy totals remain available. Current-power and VPP data retain their own freshness rules.
-17. Review the [release changelog](https://github.com/barneyonline/ha-enphase-energy/blob/v5.0.0b6/CHANGELOG.md) for the complete changes.
-
-If you need to return from the v5 beta, restore the full pre-upgrade Home Assistant backup. Redownloading older integration files alone does not restore retired entity/device registry records or undo an Envoy history migration. For a file-only version change, use HACS **Redownload -> Need a different version?**, select the required release, then restart Home Assistant. Verify entity targets and configuration after restoration.
-
-<a href="images/hacs-prerelease-selection-v5.png" target="_blank" rel="noopener"><img src="images/hacs-prerelease-selection-v5.png" alt="HACS-managed Enphase Energy device with Pre-release enabled. Use the separate download dialog to select the version." width="840"></a>
-
-The HACS device below shows the **Pre-release** switch. Version selection is in the download dialog; restoring the full pre-upgrade backup remains the recommended rollback path.
 
 ## Related pages
 

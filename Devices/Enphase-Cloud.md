@@ -143,7 +143,7 @@ The fallback needs consecutive comparable buckets and retains the last accepted 
 
 ### Energy sensors
 
-- In b6, lifetime totals restore the last accepted value across restart and missing/invalid cloud data. Lower cloud corrections are held until the total catches up, avoiding false Recorder decreases; confirmed lifetime resets are still recognized. Nonfinite readings are ignored. Grid-export reset handling compares the original export composition before clearing migration offsets.
+- Lifetime totals restore the last accepted value across restart and missing/invalid cloud data. Lower cloud corrections are held until the total catches up, avoiding false Recorder decreases; confirmed lifetime resets are still recognized. Nonfinite readings are ignored. Grid-export reset handling compares the original export composition before clearing migration offsets.
 - Lifetime-energy flow sensors expose `sampled_at_utc` and `last_reset_at` when those values are available from the current payload or restored state.
 - Since v4.2.3, a zero-only consumption response cannot reset an established **Site Consumption** lifetime total or start a false statistics cycle.
 - `Site Grid Import` prefers direct lifetime-energy channels when they are complete enough, and can fall back to richer component totals when the direct channel is sparse.

@@ -1,6 +1,6 @@
 <img src="images/banners/export-limit.svg" alt="Export Limit banner" width="100%">
 
-Use this page to configure installer-only IQ Gateway export limiting in **v5.0.0b6**. This beta feature is disabled by default.
+Use this page to configure installer-only IQ Gateway export limiting. This feature is disabled by default.
 
 ## Requirements
 

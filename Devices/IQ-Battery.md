@@ -116,7 +116,7 @@ Notes:
 
 ## Diagnostic sensors
 
-Battery Mode and Battery Available Power are in **Diagnostic** from b4. The battery-system **Update Status** tracks reserve, settings, and schedule requests; System Profile progress belongs to the IQ Gateway.
+Battery Mode and Battery Available Power are in **Diagnostic**. The battery-system **Update Status** tracks reserve, settings, and schedule requests; System Profile progress belongs to the IQ Gateway.
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
@@ -151,7 +151,7 @@ Battery Mode and Battery Available Power are in **Diagnostic** from b4. The batt
 
 Battery settings and related sensors keep confirmed values while a write is pending. Use [Control Updates](Control-Updates) to inspect requested and confirmed values. Profile/reserve responses started before a newer accepted write cannot confirm that request or replace newer readback.
 
-After ten minutes without System Profile confirmation, use **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. **Check again** refreshes status; **Cancel change** opens a separate confirmation tied to that specific request. Cancellation does not restore a profile already applied. The Cancel Pending Profile Change button is removed in b6.
+After ten minutes without System Profile confirmation, use **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. **Check again** refreshes status; **Cancel change** opens a separate confirmation tied to that specific request. Cancellation does not restore a profile already applied.
 
 Instantaneous battery measurements expire after 30 minutes without a successful battery-family update, even when core site polling succeeds. Historical energy totals remain available. Recovery republishes availability even when recovered readings are unchanged.
 

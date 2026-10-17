@@ -27,7 +27,7 @@ The flow is anchored to an Enphase Envoy source entry, but the mapping step can 
 
 | Step | Screenshot |
 | --- | --- |
-| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Enphase Energy** integration entry. | <a href="images/integration-entry-v5.png" target="_blank" rel="noopener"><img src="images/integration-entry-v5.png" alt="Enphase Energy b6 integration entry with site identifier redacted." width="840"></a> |
+| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Enphase Energy** integration entry. | — |
 | 2. Open **Options**, then choose **Migrate Envoy history**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 | 3. If more than one Envoy source is available, choose the Enphase Envoy entry to migrate from. | - |
 | 4. Confirm that you have a recent Home Assistant backup. | — |
@@ -37,7 +37,7 @@ The flow is anchored to an Enphase Envoy source entry, but the mapping step can 
 
 ## How it works
 
-Intermediate migration forms use **Next**; the final reassignment still requires explicit confirmation. In b6, restored site totals retain the last accepted energy through missing/invalid cloud data and hold lower cloud corrections until they catch up. Confirmed resets still clear migration offsets, with grid-export reset detection comparing the original export composition. These safeguards preserve continuity; they do not change which source/target mappings are compatible.
+Intermediate migration forms use **Next**; the final reassignment still requires explicit confirmation. Restored site totals retain the last accepted energy through missing/invalid cloud data and hold lower cloud corrections until they catch up. Confirmed resets still clear migration offsets, with grid-export reset detection comparing the original export composition. These safeguards preserve continuity; they do not change which source/target mappings are compatible.
 
 The assistant:
 

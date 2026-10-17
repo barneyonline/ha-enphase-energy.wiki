@@ -4,7 +4,6 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
-- [Upgrade to v5](Upgrade-to-v5)
 - [Envoy History Migration](Envoy-History-Migration)
 - [Troubleshooting and Support](Troubleshooting-and-Support)
 - [Service Status History](Service-Status-History)

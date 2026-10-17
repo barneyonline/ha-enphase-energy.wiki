@@ -170,7 +170,7 @@ Startup enrichment preserves newer charger commands and telemetry received while
 
 ## Runtime behavior
 
-Start Charging and Stop Charging button entities are removed in b4. Use the Charging switch or `enphase_ev.start_charging` / `enphase_ev.stop_charging`, targeting the device or an existing charger entity.
+Use the Charging switch or `enphase_ev.start_charging` / `enphase_ev.stop_charging`, targeting the device or an existing charger entity.
 
 - `Connector Status` includes reason and status-info attributes for automation branching.
 - `Power` is an integration-derived estimate, not a direct live wattage field from Enphase. It seeds at `0 W` on first samples and known idle-to-charging transitions, calculates from lifetime-energy deltas over the sample window, reports `idle` while not actively charging, and marks a detected backward lifetime-energy jump as `lifetime_reset`.
