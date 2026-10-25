@@ -5,7 +5,7 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Last reviewed against runtime commit `924cf4e3`: October 5, 2026. Historical capture dates and observations are retained.
+Runtime updates reviewed through [commit `bab3047d`](https://github.com/barneyonline/ha-enphase-energy/commit/bab3047d57690a9db037ddf35fda42e37d02fee5) on **25 October 2026**, including releases through v5.2.1. Historical endpoint capture dates and observations are retained; this review does not imply new live endpoint or physical-device validation.
 
 Home Assistant action schemas are separate from these HTTP endpoints. In v4.3.0, supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
 
@@ -21,7 +21,7 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 - **Base URL:** `https://enlighten.enphaseenergy.com`
 - **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Runtime implementation changes were reviewed through commit `924cf4e3` on 2026-10-05. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Runtime implementation updates were reviewed through commit `bab3047d` on 2026-10-25. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -930,6 +930,7 @@ Notes:
 - `DefaultChargeLevel` was observed as `null` before update, which appears to indicate unset/disabled state. After writing `30`, the service returned `"30"` as a string with `status=2` and `reqValue=null`.
 - Implementation: Home Assistant exposes the Default Charge Level number entity only when this config read returns the `DefaultChargeLevel` key for that charger. Existing charge-level feature flags are treated as advisory because firmware/cloud rollout can differ across otherwise similar chargers.
 - Implementation: the Default Charge Level entity uses the same discovered charger amp limits as Charging Amps, but writes this persistent config value instead of updating the immediate/session charging setpoint.
+- Implementation: configuration `DefaultChargeLevel` readback takes priority over summary `chargeLevelDetails.defaultChargeLevel`, even when configuration explicitly reports unset. Summary values are fallback only when the config field is absent. During a pending default-current write, missing numeric readback retains the last confirmed current; only fresh matching numeric configuration confirms the write. Failed/cancelled commands can accept later unset readback. `Set Current` remains the separate session setpoint from charger status.
 - When either setting is enabled, charging sessions require user authentication before starting.
 - Observed: read responses use `status=1`; update responses use `status=2`. Authentication-setting update responses have shown `value` as the prior state and `reqValue` as the desired state, while `DefaultChargeLevel` returned the accepted target in `value` and left `reqValue` as `null`.
 - Observed: both `sessionAuthentication` and `rfidSessionAuthentication` can return `null` for both `value` and `reqValue`, which appears to represent a disabled or unset state.
@@ -3755,7 +3756,15 @@ Program resolution follows one authoritative chain and supports one active progr
 2. `GET /enrollment-mgr/api/v1/enrollment/{enrollment_id}` resolves that enrollment's `program_id`.
 3. `GET /vpp-mgr/api/v1/events/get` reads events using `site_id`, `programId`, and the empty `start_date`, `end_date`, `sort_by`, `ascending`, and `time` query parameters.
 
-Requests use the raw control token as `Authorization: <control_token>` without a `Bearer` prefix, plus the Enlighten origin and referer. Enlighten cookies, XSRF, `X-Requested-With`, and `e-auth-token` are deliberately omitted across the host boundary. Authentication headers are rebuilt after successful reauthentication.
+Requests use the raw control token as `Authorization: <control_token>` without a `Bearer` prefix, plus the Enlighten origin and referer. Enlighten cookies, XSRF, `X-Requested-With`, and `e-auth-token` are deliberately omitted across the host boundary. Authentication headers are rebuilt from current credentials.
+
+Implementation credential recovery:
+
+- Token selection prefers an eligible same-account live manager token, then stored candidates. Known-expired JWTs are excluded, and a retained shared-jar token cannot override explicit credential replacement.
+- When enabled polling has no usable VPP credential, `vpp_session.py` permits one session-only `GET /users/self/token` request using a private jar seeded from the entry’s stored cookies. It does not follow redirects or perform password login/MFA. Stored account claims must agree, and the returned token must match that account with future JWT expiry; decoded claims are consistency checks, not signature verification.
+- An entry-owned lock and persisted minimum 15-minute cooldown bound renewal across concurrent polls and reloads. Longer Retry-After values apply, including on redirects and authentication errors. Invalid sessions or ambiguous identity suspend renewal until explicit credential replacement. Late credentials from retired runtimes are discarded.
+- A Grid Services HTTP 401 can retry once with a distinct existing unexpired same-account token. Opaque/unknown-expiry or conflicting alternatives cannot authorize that retry. A Retry-After header suppresses retry, even if malformed. This retry does not mint tokens or mutate credentials; a valid-token rejection does not initiate renewal or password login.
+- VPP-only failures preserve endpoint-family isolation and do not independently request config-entry reauthentication. These recovery paths address expired credentials and eligible alternate tokens; they do not establish that all Grid Services authorization failures are resolved.
 
 Representative normalized shapes:
 
@@ -5310,6 +5319,9 @@ The integration implements an opt-in Export Limit surface based on these contrac
 The IQ Gateway selector enables the saved default watts (initially zero) or disables
 limiting. Advanced defaults include an optional slew-rate override; restoring it
 clears the override after fresh gateway readback. Saving defaults is local only.
+On Home Assistant 2026.11 and newer, Restore Slew Rate hides the manual rate field;
+on 2026.10 the field remains visible. Restoration ignores a submitted manual rate
+on either version and does not itself write gateway settings.
 Automation writes accept an optional positive `slew_rate` (W/sec, up to two decimal
 places); omission preserves the live gateway value. Readback must match the
 requested slew rate as well as the requested limit. The Export Limit sensor
@@ -5803,6 +5815,7 @@ Observed AI Optimization variant:
 Notes:
 - The current implementation resolves this bearer from the `enlighten_manager_token_production` cookie first, then falls back to the stored access token.
 - Scheduler calls are sent on top of the normal session-cookie/base EV headers; the bearer is the additional requirement that makes this family distinct from simple EV status reads.
+- Implementation: visible `smartCharging`/`greenCharging` entries remain selectable when `enabled` is false; inactive is distinct from hidden or unsupported. Missing/malformed metadata retains learned choices. Choices and acquisition time are cached per charger, so older command-confirmation snapshots cannot replace newer options. Smart and Green keep distinct write values; numeric effective status and site-wide battery profiles cannot establish another charger’s Smart support.
 
 <a id="api-4-2"></a>
 
@@ -6448,6 +6461,8 @@ Notes:
 - The reserve slider enforces a 10% minimum (Self-Consumption) and 100% for Full Backup. The Savings profile uses a reserve slider plus a "Use battery after peak hours" toggle; `operationModeSubType` appears to track this state (only `prioritize-energy` observed so far).
 - The AI Optimization flow uses the profile key `ai_optimisation` and also sends `operationModeSubType: "prioritize-energy"` with the EVSE device payload.
 - Switching away from AI Optimization may still include an EVSE `devices` payload. In the observed AI -> Self-Consumption transition, the EVSE payload included `profileConfig: "full"` and `chargeMode: "SMART"`.
+- Implementation: live `Savings Mode` normalizes to `cost_savings` for profile display, after-peak controls, and confirmation, while AI Optimisation remains distinct.
+- Implementation: Battery Reserve reports confirmed BatteryConfig configuration with `reserve_source: battery_config`, `pending`, `backend_pending`, `requested_reserve_percentage`, and `control_update_status`. A matching displayed reserve write is a no-op; repeating a different pending target reaches the usual conflict guard. Backend pending survives local confirmation until a later read replaces it. Configured cloud reserve and local tracker status do not independently verify the reserve enforced by the gateway; the reported mismatch remains under investigation.
 - After saving a mode change, the profile may remain in a pending state until the change takes effect. During this window, a separate cancel endpoint can be used.
 
 ```
@@ -7691,11 +7706,12 @@ The integration exposes diagnostics and system-health data for endpoint behavior
 Implementation notes:
 - Diagnostics include multi-site health, endpoint-family cooldown/backoff state, payload health for EVSE summary/status, site-energy per-flow metadata, tariff health, heat-pump runtime diagnostics, and firmware catalog status.
 - Recurring HEMS inventory and Heat Pump runtime polling runs only when the Heat Pump device group is selected; setup/reconfigure discovery probes and the HEMS lifetime fallback for other selected energy channels remain independent.
-- VPP diagnostics expose only enrollment/availability state, aggregate counts, last-success/cache flags, and truncation. Raw site, enrollment, program, event, Gateway, and request identifiers are excluded.
+- VPP diagnostics expose enrollment/availability state, aggregate counts, last-success/cache flags, and truncation. `coordinator.vpp_credential_selection` records credential-source, eligibility/expiry categories, and bounded fallback use at request time; downloading diagnostics makes no request or new credential selection. `coordinator.vpp.session_renewal` records attempt time, HTTP status, fixed outcome/skip/suspension reasons, and the next allowed renewal time. Tokens, account IDs, raw bodies, and exception text are excluded, as are raw site, enrollment, program, event, Gateway, and request identifiers.
 - EVSE live `Power` is derived integration state, not a raw Enphase response field. The coordinator attaches a per-charger derived snapshot after status normalization, using lifetime-energy deltas, previous samples, active connector state, nominal voltage, and charger topology/current-limit metadata.
 - EVSE charge-mode, green-battery, and app-auth writes route through the EVSE runtime so optimistic caches, pending toggle windows, degraded-service marking, and follow-up refreshes stay consistent across entity platforms.
 - Optional degraded-service Repair issues are controlled by the entry option `degraded_service_repair_issues`. When disabled, scheduler, session-history, site-energy, auth-settings, and HEMS-auth degraded states still appear in diagnostics/System Health, but their optional Repair issues are cleared and not recreated.
-- Sensitive identifiers, tokens, cookies, LAN addresses, emails, and raw payload snippets are redacted or summarized before inclusion.
+- Sensitive identifiers, tokens, cookies, LAN addresses, emails, and raw payload snippets are redacted or summarized before inclusion. Charger profile UUIDs and cached schedule serials are redacted; scheduler-mode map keys become distinct per-export `[charger_N]` markers without merging modes or changing runtime caches.
+- Production, Grid, Battery, and Consumption Power persist two accepted readings privately for short restart continuity. Original 30-minute freshness clocks remain authoritative, and restored watts never become cumulative-energy baselines. Consumption diagnostics expose `power_balance_blocker` and effective `power_balance_source_freshness` separately from historical fallback `last_rejection`; see [Architecture](Architecture#power-sensor-restart-continuity).
 
 ---
 

@@ -34,6 +34,8 @@ The integration preserves the gateway's positive slew rate when the installer fo
 
 **Default Settings** saves the limit and optional positive slew-rate override used when selecting **Enabled** in the device control. The initial default limit is **0 W**. Saving defaults does not write to the Gateway. **Restore slew rate from gateway** clears the saved override; it does not itself change gateway settings. Slew rates accept up to two decimal places.
 
+On Home Assistant **2026.11 and newer**, checking **Restore slew rate from gateway** hides the manual slew-rate field. On **2026.10**, the field remains visible, but its value is ignored while restoration is selected. Restoration reads fresh gateway settings before clearing the saved override.
+
 The IQ Gateway **Controls** section contains an **Export Limit** selector with translated choices **Enabled** and **Disabled**. Enabled submits the saved default limit, including zero export. The raw selector options for YAML are `enable_limit` and `disable_limit`. Use the actions below for an explicit watt value.
 
 <a href="images/export-limit-defaults-v5.png" target="_blank" rel="noopener"><img src="images/export-limit-defaults-v5.png" alt="Default Settings with default watts, slew rate and Restore slew rate from gateway; include description that saving defaults does not change the gateway." width="420"></a>

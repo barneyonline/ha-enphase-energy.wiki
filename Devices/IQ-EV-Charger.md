@@ -45,7 +45,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
 | Charging | `Switch` | Main start/stop control for charging sessions. `on` requests charging; `off` stops charging. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging</code> | - |
-| Charge Mode | `Select` | Chooses charger behavior. Options include `Manual`, `Scheduled`, and a solar-led third mode shown as `Green` or `Smart` depending on site context. | <code>select.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | - |
+| Charge Mode | `Select` | Chooses charger behavior. Options include `Manual`, `Scheduled`, and the `Green` and/or `Smart` solar modes advertised for that charger. Solar choices remain available while Manual or Scheduled is active. | <code>select.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | - |
 | Charging Amps | `Number` | Requested charge-current setpoint. Uses dynamic charger limits with `1A` steps. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charging_<wbr>amps</code> | - |
 | Default Charge Level | `Number` | Persistent charger default current used by Enphase when the charger config endpoint exposes `DefaultChargeLevel`. Uses the charger's discovered amp limits and step size. | <code>number.<wbr>&lt;charger_<wbr>name&gt;_<wbr>default_<wbr>charge_<wbr>level</code> | <code>min_amp</code><br><code>max_amp</code><br><code>max_current</code><br><code>amp_granularity</code><br><code>charging_amps</code><br><code>default_charge_level_supported_source</code> |
 | Storm Guard EVSE Charge | `Switch` | Enables or disables the charger-side Storm Guard EV full-charge preference. | <code>switch.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard_<wbr>evse_<wbr>charge</code> | - |
@@ -160,6 +160,8 @@ Startup enrichment preserves newer charger commands and telemetry received while
 - Charger auth/config handling tolerates partial or variant payloads, so `Auth via App`, `Charger Authentication`, and related diagnostic attributes stay available on more sites.
 - Charger Authentication reports **Off** when Enphase returns a present authentication setting with null values, matching the Enphase app, and accepts literal `on`/`off` variants.
 - `Default Charge Level` appears only after Enphase returns the `DefaultChargeLevel` config key for the charger. It writes the stored charger default; use `Charging Amps` for the immediate/session charge-current request.
+- Configuration readback takes priority over the summary’s `defaultChargeLevel`, including its `disabled` label. While a default-current write awaits numeric readback, the number retains its last confirmed value; inspect the charger’s **Update Status** for requested current and progress. An acknowledgement alone does not confirm the change.
+- `Set Current` reports the session setpoint from charger status. It can differ from the persistent default until Enphase reports an updated session value.
 
 ### Firmware and degraded services
 
@@ -177,8 +179,9 @@ Use the Charging switch or `enphase_ev.start_charging` / `enphase_ev.stop_chargi
 - EVSE power derivation treats `SUSPENDED`, `SUSPENDED_EV`, and `SUSPENDED_EVSE` as inactive for power estimation, while `CHARGING` and `FINISHING` are active.
 - The power estimate is capped by resolved charger throughput. The cap prefers `session_charge_level`, then `charging_level`, then `max_amp`, then `max_current`; voltage comes from charger metadata or the configured nominal-voltage fallback, and three-phase chargers use topology metadata when available.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
-- `Charge Mode` can surface `Green` or `Smart` as the third selectable mode depending on the site's current Enphase charging context.
-- In Manual mode, `preferred_mode` remains the scheduler preference rather than being overwritten by the numeric runtime mode; fresh battery-profile preference is retained between profile refreshes.
+- `Charge Mode` retains each charger’s advertised `Green`/`Smart` choices through Manual and Scheduled charging. An inactive mode is not automatically unsupported; hidden modes are excluded. Missing or malformed solar metadata retains previously learned choices.
+- `Smart` and `Green` remain distinct write values, so a saved Smart automation is not rewritten to Green. If choice metadata is unavailable, the select can retain the solar mode previously observed for that charger; a site-wide battery profile alone cannot establish another charger’s Smart support.
+- In Manual mode, `preferred_mode` remains the scheduler preference rather than being overwritten by the numeric runtime mode. Newer explicit charger evidence takes precedence over weaker battery-profile hints.
 - Effective `Charge Mode` also considers Enphase charger status `mode` values, so manual override/status states do not get misreported as green charging when the preference payload lags behind.
 - Safe mode is surfaced via `Set Amps` attributes (`safe_limit_state`, `safe_limit_active`, and `min_amp`).
 - When safe mode is active and the charger is charging, `Charging Amps` and `Set Amps` report the charger-side limited current instead of the normal requested setpoint.

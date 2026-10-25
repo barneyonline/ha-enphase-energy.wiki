@@ -40,6 +40,10 @@ Battery Update Status in Idle. A quiet Activity panel does not prove a control w
 
 Charger Update Status in Idle. This capture illustrates the entity location/state, not a pending write.
 
+Battery Reserve also exposes `reserve_source`, `pending`, `backend_pending`, `requested_reserve_percentage`, and `control_update_status`. These distinguish local intent from Enphase’s cloud pending flag, including when a profile transaction owns the reserve change. Local confirmation can leave `backend_pending: true`; neither idle tracking nor a matching cloud value verifies the gateway’s enforced reserve. See [IQ Battery](IQ-Battery#recovery-and-freshness).
+
+The charger’s Default Charge Level retains the last confirmed numeric current while a write awaits numeric configuration readback. Requested current remains separate in charger Update Status; an older summary or acknowledgement cannot confirm it.
+
 ## Avoid conflicting writes
 
 Wait for readback before submitting a conflicting change. Conflict guards cover charger settings and commands, battery profiles/settings/schedules, Storm Guard, grid controls, and tariffs. Extra confirmation polling is bounded. An explicit **Stop** remains available during a pending Start and newer stop intent supersedes obsolete starts, retries, and automatic resumes.
@@ -58,6 +62,16 @@ System Profile controls and progress belong to **IQ Gateway**, even though the r
 Cancellation does not restore a profile that has already taken effect. If the integration is unloaded, load it before reopening the Repair. Connection and account-permission failures remain visible so you can retry after recovery.
 
 There is no button action for automating profile cancellation. Use the Repair workflow above and the owning device’s **Update Status** to check progress.
+
+## Recover disagreement between profile sources
+
+**Battery profile sources disagree** is separate from an overdue pending-change Repair. It appears after recent Enphase configuration and live battery status readings disagree for more than ten minutes.
+
+1. Open **Settings -> System -> Repairs -> Battery profile sources disagree** and choose **Check again** to refresh both sources.
+2. If the mismatch persists and the live battery profile is the intended one, choose **Retry profile from battery status**.
+3. Review the displayed profile and reserve, then explicitly confirm. The flow rechecks current sources, alerts, and permissions before writing.
+
+The integration does not retry or restore a profile automatically. A pending write, changed evidence, stale sources, or conflicting alert command invalidates the recovery context.
 
 ## Related pages
 

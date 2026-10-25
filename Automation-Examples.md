@@ -365,6 +365,8 @@ mode: single
 
 ### Switch to Green charge mode on solar surplus
 
+Use a solar mode listed in your charger’s Charge Mode `options`. Change `Green` below to `Smart` only if that charger advertises Smart. The choices remain available during Manual/Scheduled charging, and their write values are distinct.
+
 ```yaml
 alias: Switch EV charge mode to Green on solar surplus
 description: ""

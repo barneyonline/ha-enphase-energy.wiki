@@ -62,7 +62,7 @@ Use [IQ Gateway Device](IQ-Gateway) for system profile, storm, and grid-control 
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
-| Battery Reserve | `Number` | Battery reserve target in percent. Uses dynamic site capability limits and is fixed at `100%` when `Full Backup` is active. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>reserve</code> | - |
+| Battery Reserve | `Number` | Confirmed cloud-configured battery reserve in percent. Uses dynamic site capability limits and is fixed at `100%` when `Full Backup` is active. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>reserve</code> | `reserve_source`<br>`pending`<br>`backend_pending`<br>`requested_reserve_percentage`<br>`control_update_status` |
 | Charge Battery From Grid | `Switch` | Enables or disables grid charging when the active mode allows it. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>charge_<wbr>battery_<wbr>from_<wbr>grid</code> | <code>write_pending</code><br><code>write_age_seconds</code> |
 | PowerMatch | `Switch` | Enables or disables Enphase PowerMatch on supported sites. Availability is capability- and permission-gated; v4.2.1 sends the dedicated first-party PowerMatch payload and confirms the result from fresh battery settings. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>power_<wbr>match</code> | <code>write_pending</code><br><code>write_age_seconds</code> |
 | Charge From Grid Schedule | `Switch` | Turns the charge-from-grid schedule window on or off when Enphase exposes a writable force-schedule toggle. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>charge_<wbr>from_<wbr>grid_<wbr>schedule</code> | <code>write_pending</code><br><code>start_time</code><br><code>end_time</code><br><code>schedule_status</code><br><code>schedule_limit</code> |
@@ -151,6 +151,17 @@ Battery Mode and Battery Available Power are in **Diagnostic**. The battery-syst
 
 Battery settings and related sensors keep confirmed values while a write is pending. Use [Control Updates](Control-Updates) to inspect requested and confirmed values. Profile/reserve responses started before a newer accepted write cannot confirm that request or replace newer readback.
 
+Battery Reserve reports `reserve_source: battery_config`. Its numeric value is cloud configuration readback, which does not independently verify the reserve enforced by the gateway.
+
+| Attribute | Meaning |
+| --- | --- |
+| `pending` | Local profile/reserve intent, a submitting/pending/unconfirmed tracked update, or Enphase backend pending state remains outstanding. |
+| `backend_pending` | Last observed Enphase profile-update-pending flag; may be unknown when Enphase has not supplied it. It can remain true after local readback matches, until a later cloud read replaces it. |
+| `requested_reserve_percentage` | Outstanding locally requested reserve, when present. |
+| `control_update_status` | Status of the reserve transaction or the profile transaction holding it; `idle` when neither exists. An idle local tracker can coexist with backend pending state. |
+
+Setting the number to its confirmed displayed value is a no-op. Repeating a different pending target goes through the normal conflict guard; after timeout, retries retain normal write safeguards. A cloud/gateway reserve mismatch remains under investigation; matching cloud readback or an idle tracker does not prove physical application.
+
 After ten minutes without System Profile confirmation, use **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. **Check again** refreshes status; **Cancel change** opens a separate confirmation tied to that specific request. Cancellation does not restore a profile already applied.
 
 Instantaneous battery measurements expire after 30 minutes without a successful battery-family update, even when core site polling succeeds. Historical energy totals remain available. Recovery republishes availability even when recovered readings are unchanged.
@@ -170,6 +181,8 @@ Instantaneous battery measurements expire after 30 minutes without a successful 
 - PowerMatch is not inferred from the separate read-only UI-flags endpoint. If Enphase does not expose an unlocked `powerMatchControl` block in battery settings, the switch is not created.
 - `switch.enphase_site_<site_id>_charge_from_grid_schedule` is narrower than the shared editor: it only appears when Enphase exposes the force-schedule toggle itself.
 - A DTG control-only site can expose `switch.enphase_site_<site_id>_discharge_to_grid_schedule` and its `start_time`/`end_time` attributes even when the schedule inventory contains no DTG row.
+
+Enphase live **Savings Mode** is recognized as the Savings profile, keeping **Use Battery After Peak Hours** available when supported and allowing matching profile writes to confirm. AI Optimisation remains a separate profile.
 
 ### Scheduler behavior
 

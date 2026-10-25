@@ -1,6 +1,6 @@
 <img src="images/banners/architecture.svg" alt="Architecture banner" width="100%">
 
-Reviewed against runtime commit `924cf4e3`. This contributor map follows that commit’s architecture documentation.
+Reviewed on **25 October 2026** against [runtime commit `bab3047d`](https://github.com/barneyonline/ha-enphase-energy/commit/bab3047d57690a9db037ddf35fda42e37d02fee5). This contributor map follows that commit’s architecture documentation.
 
 ## Contents
 
@@ -16,11 +16,20 @@ Reviewed against runtime commit `924cf4e3`. This contributor map follows that co
 - [Adding New Behavior](#adding-new-behavior)
 - [Testing Pointers](#testing-pointers)
   - [Consumption Power Recovery](#consumption-power-recovery)
+  - [Power Sensor Restart Continuity](#power-sensor-restart-continuity)
   - [Microinverter Telemetry Rate Limits](#microinverter-telemetry-rate-limits)
   - [Charger-Status Recovery](#charger-status-recovery)
 - [Related pages](#related-pages)
 
+This document is a contributor map for the Enphase Energy integration. It explains where behavior lives and how the main pieces interact. For domain terms, see the [glossary](Glossary).
+
 ## Runtime Shape
+
+Home Assistant 2026.10.0 and Python 3.14 are the minimum supported versions.
+Service routing uses Home Assistant's target-selection API and reuses each
+expansion when resolving devices and entities. Device lookups use the
+entry-scoped registry API directly. Migrated composite device IDs remain valid
+saved targets and are resolved through their current split devices.
 
 Each Home Assistant config entry owns one `EnphaseCoordinator`. The coordinator is the integration boundary for entities: platforms read normalized state from the coordinator and call coordinator/service helpers for writes. Entities should not call the cloud client directly unless a local helper already establishes that pattern.
 
@@ -113,6 +122,10 @@ The options menu separates device category selection (Devices) from feature
 configuration (Features). Features contains Device Features and Advanced Features;
 the latter groups installer Grid Profile controls, Export Limit controls, and
 Microinverter Power.
+Export Limit Defaults conditionally hides the manual Slew Rate while Restore Slew
+Rate is checked on Home Assistant 2026.11 and newer. Older supported versions keep
+the unconditional form. Restoration ignores any manual value, reads fresh gateway
+settings, and clears the saved override; saving defaults never writes the gateway.
 Installer Grid Profile controls are also a default-off topology option. Disabled
 entries skip both the startup Activation probe and steady metadata refreshes;
 config-entry migration enables the option only when an existing Current Grid
@@ -138,6 +151,18 @@ remove user-customized entities.
 
 ## Coordinator And Refresh Flow
 
+The EV charger's persistent Default Charge Level comes from charger configuration
+readback. Summary `chargeLevelDetails.defaultChargeLevel` is only a fallback when
+that field is absent; its older values and `disabled` label cannot overwrite
+configuration readback, including an explicit unset value. Startup summary
+enrichment follows the same precedence. While a default-current write awaits
+numeric readback, the number retains its last confirmed value and reports the
+pending command separately. An acknowledgement alone does not confirm the write.
+Failed or cancelled commands accept subsequent unset readback. Fresh startup
+summary values can replace older summary fallbacks when config readback is absent.
+The Set Current sensor reports the session setpoint from charger status; this can
+differ from the persistent default until Enphase reports the updated session.
+
 `coordinator.py` owns polling cadence, auth refresh coordination, endpoint health, backoff state, runtime managers, and normalized integration state. `refresh_plan.py` defines which endpoint families are refreshed in each phase. `refresh_runner.py` executes those plans and isolates optional endpoint failures so one unhealthy Enphase service does not fail the whole coordinator refresh.
 
 ```mermaid
@@ -161,7 +186,9 @@ The coordinator distinguishes core failures from optional endpoint failures:
 
 - Auth failures can trigger Home Assistant reauth or an auth-block repair issue.
 - Rate limits and cloud outages enter bounded backoff and expose diagnostic sensors.
-  [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915) gives the active backoff guard a scheduler-facing retry delay of at least one second, avoiding immediate reschedules caused by Home Assistant clock rounding. Longer remaining delays and the existing backoff deadline are preserved; the separate expiry timer still requests recovery at that deadline.
+  The active backoff guard requests at least one second before a coordinator retry
+  to avoid immediate rescheduling from Home Assistant clock rounding. The separate
+  expiry timer still clears backoff state and requests recovery at the deadline.
 - Optional endpoint failures mark that family stale, preserve recent useful data where safe, and report repairs when needed.
 
 `endpoint_policies.py` defines immutable cache and cooldown policies separately
@@ -169,7 +196,8 @@ from the coordinator. Each config entry receives its own policy mapping and
 health state. Feature runtimes can use the public `endpoint_family_should_run`,
 `note_endpoint_family_success`, and `note_endpoint_family_failure` services;
 `CurrentPowerHost` is the narrow typed contract used by the current-power runtime.
-Existing private coordinator entry points remain available for compatibility.
+Private coordinator entry points with current callers remain available; unused
+forwarding methods have been removed.
 
 `runtime_health.py` defines narrow typed endpoint-health and HEMS authentication
 contracts used by battery, inventory, and heat-pump runtimes. The shared adapters
@@ -270,7 +298,38 @@ Runtime managers keep endpoint-family behavior out of the main coordinator:
   or overwrite newer readback, including after pending intent has cleared. Reads
   started after acceptance retain the normal configured/live profile precedence;
   this does not resolve disagreement between Enphase's backend data sources.
+  `battery_profile_mismatch.py` retains actual profile/status observations apart
+  from locally confirmed intent. Repeated recent disagreement for ten minutes
+  creates an entry-scoped Repair. Pending writes, unknown/conflicting modes,
+  stale sources, accepted writes and runtime retirement invalidate the recovery
+  context. Checks refresh both sources before deciding whether disagreement
+  has resolved; explicit retry freezes the displayed profile, reserve and subtype,
+  rechecks sources and alerts, and validates the
+  context again after permission I/O and acquiring the profile write lock.
+  Every storage record must supply a mode for recovery, and retries cannot
+  overlap pending Storm Alert commands. Opt-in rejects an in-flight profile write.
+  The monitor adds no polling or automatic writes; unload removes its Repair.
 - `evse_runtime.py` handles charger commands, fast polling, streaming, charge-mode cache, auth settings, and EVSE control side effects.
+  Scheduler preference reads retain each charger's visible Smart/Green choices
+  separately from its enabled mode. Charge Mode selects use those choices during
+  Manual/Scheduled intervals, preserving the distinct scheduler write values.
+  Missing/malformed solar metadata retains prior choices. A newer explicit
+  charger solar preference invalidates contradictory cached visible choices and
+  takes precedence over the weaker single-charger battery-profile fallback.
+  Synthesized preferences keep their source tags; only genuine charger evidence
+  can invalidate advertised choices. Numeric effective solar status does not
+  establish whether the scheduler uses Smart or Green. Profile/cache hints seed
+  unknown context but cannot replace an already learned charger choice.
+  Profile-only seeds retain their weaker provenance so newer profile hints can
+  update them. Reused stale status cannot invalidate newer scheduler choices;
+  malformed entries in an otherwise valid response retain their prior choices.
+  Scheduler choices retain their acquisition time: an older normalized snapshot
+  published during command confirmation cannot invalidate a newer response.
+  Choice values participate in semantic snapshot equality, so a scheduler-only
+  visibility change updates the registered select even if its mode is unchanged.
+  If choice metadata is unavailable, the select retains the solar mode observed
+  for that charger during its lifetime; a site-wide battery profile alone cannot
+  establish another charger's Smart support.
   Charge Mode selections retain the confirmed cache and publish requested intent
   independently. Pending requests bypass lookup caches, including when status
   embeds a mode. Only matching fresh scheduler feedback confirms a change;
@@ -308,9 +367,25 @@ Runtime managers keep endpoint-family behavior out of the main coordinator:
   Schedule comparison normalizes equivalent time, weekday, ID, and scalar
   representations without inventing missing readback fields. Follow-up profile
   edits use the confirmed profile and companion values shown by the controls.
+  Battery reserve writes equal to the confirmed displayed value are no-ops.
+  Repeating a different pending reserve target reaches the runtime conflict
+  guard; after the tracker timeout, retries retain normal write safeguards.
+  The reserve number identifies its source as `battery_config` and exposes
+  `pending`, `backend_pending`, `requested_reserve_percentage`, and
+  `control_update_status`. The owning profile transaction also supplies status
+  when it holds the reserve as a related control. Backend pending state remains
+  visible when there is no local transaction, including after a fresh setup.
+  Local confirmation preserves the last backend pending flag until a later read
+  replaces it; matching configured readback does not erase cloud pending state.
+  These values describe cloud configuration and command progress; neither a
+  successful fetch nor an idle tracker verifies the gateway's enforced reserve.
   Charger configuration must return the requested setting's value; malformed
   payloads and unrelated keys cannot confirm a cached setting. Alert opt-out
-  confirmation requires explicit fresh alert state.
+  confirmation requires explicit fresh alert state. Opt-in additionally confirms
+  the targeted advisory IDs, skipping expired or unknown-expiry advisories, and
+  shares a conflict group with opt-out. Each advisory's expiry is checked again
+  before submission; advisories that expire during the batch are removed from
+  its confirmation targets.
   Endpoint success counters and EVSE cache generations
   distinguish successful reads from cached responses,
   failures, and write echoes. Diagnostic Update Status sensors report Pending,
@@ -358,6 +433,48 @@ Runtime managers keep endpoint-family behavior out of the main coordinator:
   never trigger stored-credential login and enter only that endpoint family's
   cooldown. They preserve bounded cached data and do not independently trigger
   config-entry reauthentication; core authentication failures still can.
+  VPP alone prefers a live Enlighten manager token when its decoded account
+  identity matches the consistent stored credential context. The shared HA jar
+  is never treated as account-specific: mismatched, unknown or conflicting
+  identities cannot authorize adoption of a jar token. Known-expired JWTs are
+  skipped before the stored-manager/access fallback; opaque or unknown-expiry
+  stored tokens remain compatible. Requests still use raw Authorization without
+  cookies or a Bearer prefix. Global scheduler/control/HEMS token selection is
+  unchanged, and selection neither updates persisted credentials nor logs tokens.
+  After an explicit credential change, a different manager token already present
+  in the jar cannot override the updated credentials. A later eligible jar token
+  can be adopted without another credential update or changing the shared jar.
+  `vpp_session.py` additionally permits one session-only `/users/self/token`
+  request when an enabled poll is eligible and no usable VPP token remains.
+  It seeds a private jar solely from the entry cookie snapshot, never the shared
+  HA jar, and follows no redirects. All available stored account claims must
+  agree; a returned token must match that account and have a future JWT expiry.
+  Decoded identity is only a consistency guard, not signature verification.
+  Missing or ambiguous identity/session state fails closed. Token and post-mint
+  cookies are persisted together through the internal entry-update path without
+  clearing core/HEMS auth blocks. Credential replacement during I/O discards the
+  returned credentials. An entry-owned lock and persisted fifteen-minute cooldown
+  bound attempts across concurrent polls and reloads; longer Retry-After values apply.
+  Retry-After is persisted when headers arrive, including on redirects and auth
+  failures, and survives credential replacement or a failed/cancelled body read.
+  This extends only the current entry's cooldown without restoring stale auth
+  state, shortening a newer deadline, or updating a removed/replaced entry.
+  Retired runtimes cannot start renewal or adopt late credentials/suspension
+  state, even before an in-flight refresh finishes cancelling. A received
+  Retry-After can still extend the registered entry's cooldown across reloads;
+  checking HA's current entry registry prevents late writes after removal.
+  Invalid sessions, login walls and identity rejection suspend renewal until
+  explicit credential replacement. Failed renewal skips unauthenticated Grid
+  Services calls. No password login, MFA, or 401-driven renewal is introduced.
+  This targets the expired-credential stuck state and cannot resolve every VPP
+  authorization failure. On a Grid Services HTTP 401, each read can additionally
+  retry once using a distinct existing token with a future JWT expiry and an
+  unambiguous account identity matching the rejected token and all stored tokens.
+  Opaque/unknown-expiry alternatives, conflicting identity claims and retained
+  shared-jar tokens cannot authorize this retry. A Retry-After header suppresses
+  the retry, even if malformed; a valid delay survives optional-family conversion.
+  The retry does not mint tokens, log in, modify credentials or change global
+  authentication policy. Non-401 failures and a second rejection are not retried.
   Sanitized HTTP failures retain their status and Retry-After delay. Program
   changes invalidate event data from the previous program while respecting active
   event-family cooldowns. Nonempty event lists with no valid rows are failures;
@@ -385,7 +502,7 @@ marking cloud telemetry successful or resetting the coordinator's polling schedu
 Auth and EVSE state live with their runtimes. Battery, heat-pump, and inventory
 runtimes receive their state explicitly; compatibility coordinator projections
 remain for existing consumers. Migrate those consumers incrementally instead of
-introducing additional dynamic fields. See [ADR 0001](https://github.com/barneyonline/ha-enphase-energy/blob/924cf4e3e0be82cb6d5d3b3c65c93013f040ec45/docs/adr/0001-runtime-state-ownership.md) for dependency,
+introducing additional dynamic fields. See [ADR 0001](https://github.com/barneyonline/ha-enphase-energy/blob/bab3047d57690a9db037ddf35fda42e37d02fee5/docs/adr/0001-runtime-state-ownership.md) for dependency,
 ownership, and incremental migration rules.
 
 ## Inventory And Entity Gating
@@ -405,7 +522,7 @@ later coordinator update. Existing registry entries are retained while write acc
 is unknown; availability still requires confirmed access.
 
 Instantaneous site telemetry has bounded freshness: after a core outage, the
-last successful sample has a 15-minute grace period. Battery and heat-pump
+last successful sample has a 30-minute grace period. Battery and heat-pump
 measurements with an established family success expire after 30 minutes without
 that family succeeding, even when core polling still works. Entity-owned timers
 publish expiry without waiting for another coordinator callback and are cancelled
@@ -431,17 +548,31 @@ baselines when missing source channels return, including during reload or reauth
 Synthetic zero placeholders never authorize a delta from zero to a lifetime total.
 
 Current Grid Power and Current Battery Power expire when their contributing
-source samples exceed a 15-minute freshness window, even if core polling remains
+source samples reach a 30-minute freshness window, even if core polling remains
 healthy. Battery and heat-pump family recovery is published when freshness is
 restored, including when the measurement itself has not changed. This restores
 availability and expiry timers without publishing every identical successful poll.
 
-Current Production Power checks its source timestamp even when the runtime still
-holds a numeric value and core polling remains healthy. Its acquisition time caps
-future source timestamps and provides a fallback when a timestamp is absent.
-The endpoint's 15-minute stale window also drives entity-owned expiry timers,
-independently of changes to core polling cadence. Current Power Consumption's
-separate derived-power behavior is unchanged.
+Current Production Power uses the shared 30-minute cloud telemetry freshness
+window to tolerate delayed cloud updates. Both its source timestamp and first
+acquisition time bound nonzero readings, even while core polling remains healthy.
+Validated readings within +/-1 W with a nonfuture source timestamp instead use
+their latest successful acquisition: Enphase can repeat its last near-zero
+production sample overnight. The reported value and source timestamp are
+preserved. Missing timestamps also use acquisition time. Failed, malformed,
+unsupported-unit, quarantined, or skipped responses never renew that time, so
+even near-zero readings expire after 30 minutes without a valid response.
+Entity-owned expiry timers remain independent of core polling cadence. Grid,
+battery, consumption and heat-pump power use the same 30-minute limit. Aggregate
+and individual battery charge, available energy and available power expire after
+30 minutes without a successful battery-status acquisition. Battery health,
+cycle counts and historical readings retain their existing policies.
+Production samples more than 60 seconds ahead of receipt are rejected before
+publication or extreme-power confirmation. Healthy responses containing these
+samples do not renew the last accepted reading's freshness; the next fetch may
+accept a revised value with the same timestamp once it falls within the clock
+allowance. Restore rejects samples that were premature at their stored receipt
+time. Diagnostics and sanitized measurement logs expose `future_timestamp`.
 
 The per-inverter Lifetime Energy and Power feature switches independently gate
 entity creation. Switching a feature off removes its registered entities, including
@@ -503,9 +634,46 @@ Diagnostics may include raw or near-raw Enphase payloads after redaction. Any ne
 - Site IDs, serials, device UIDs, MAC addresses, IP addresses, hostnames, URLs, and modem/SIM identifiers.
 - Nested payloads where future fields may add identifiers.
 
+Downloaded diagnostics redact UUID fields in charger profiles and other nested
+payloads. Scheduler-mode maps use unique per-export `[charger_N]` keys, preserving
+every mode without exposing serials or merging entries. Cached schedule serials
+become redaction markers while retaining list length. These transformations run
+at the diagnostic export boundary and leave runtime caches and source payloads
+unchanged.
+
 VPP diagnostics deliberately expose only enrollment/availability state, aggregate
 event counts, last-success and cached-data flags, and truncation. Site, enrollment,
 program, event, gateway, and request identifiers are never included.
+
+VPP diagnostics under `coordinator.vpp.session_renewal` include the last renewal
+attempt's UTC time, HTTP status, fixed outcome/reason codes, the latest preflight
+skip reason, the next allowed attempt time, and suspension state/reason. Attempt
+details belong to the current runtime and reset on reload; the persisted cooldown
+and allowlisted suspension reason survive reloads. Suspension state and reason
+apply only while their credential binding matches the current entry/client
+snapshot; credential replacement immediately releases them in diagnostics without
+writing state or changing the persisted retry deadline. Successful renewal and later
+usable-token preflights retain the previous attempt outcome. No credentials,
+account identifiers, raw response bodies or exception messages are exported.
+
+`coordinator.vpp_credential_selection` captures the last VPP header selection in
+process memory, including failed requests. Downloading diagnostics does not select
+credentials, read the cookie jar, or make requests. Later credential updates do
+not rewrite this snapshot; the next VPP request replaces it. A bounded alternate
+credential retry sets `fallback_attempted` and records the retry's selected source.
+Before a request, the source is `not_attempted`. Source categories are `live_manager`,
+`stored_manager`, `stored_access`, and `none` when no candidate is eligible.
+Each candidate has an `eligible` boolean and an expiry category: `absent`,
+`expired`, `not_expired`, `unknown`, or `not_evaluated`. Unknown expiry preserves
+opaque-token compatibility; it does not establish server acceptance. Live-manager
+expiry remains `not_evaluated` when the existing policy skips reading the jar.
+`account_match` is `match`, `mismatch`, `unknown`, `conflicting_context`, or
+`not_evaluated`; it describes decoded-claim comparison, not verified identity.
+`retained_candidate_excluded` is true when an evaluated jar candidate matches
+the token already excluded by an explicit credential update. The export permits
+only these fixed categories and booleans. It contains no tokens, hashes, decoded
+identities, account identifiers, cookies, or exact expiry times. This evidence does
+not identify the cause of a Grid Services HTTP 401 or change login/refresh policy.
 
 When in doubt, redact broadly and expose counts, status summaries, field names, or shape summaries instead of raw values.
 
@@ -603,20 +771,98 @@ The public catalog is built separately by `scripts/firmware_catalog.py` and publ
 
 ### Consumption Power Recovery
 
-`EnphaseSiteConsumptionPowerSensor` first uses valid published Production Power,
-signed Grid Power and signed Battery Power, recalculating a non-negative balance
-when those inputs change. A site confirmed to have no battery can omit the battery
-term. Source timestamps may differ; this is not a simultaneous local meter reading.
-If inputs become invalid, the last accepted balance can be retained with
-`using_cached: true`.
+`EnphaseSiteConsumptionPowerSensor` first uses valid published Production Power, signed Grid Power, and signed Battery Power, recalculating a non-negative balance when inputs change. A site confirmed to have no battery can omit the battery term. Source timestamps may differ. If inputs become invalid, the last accepted balance can be retained with `using_cached: true` only until its original expiry; compatible consumption buckets supply the fallback described below.
 
-Before a valid balance is established, compatible consumption buckets provide an
-average-power fallback. The accepted fallback value survives invalid or discontinuous
-samples without the old 15-minute consumption-value expiry. Independent source
-freshness rules still apply to Production Power, Grid Power and Battery Power.
-Guarded bucket gaps, rollovers, interval changes and timestamps cannot fabricate a
-new valid average. `last_window_seconds`, source entity/timestamp attributes and
-consumption-power diagnostics explain the selected method and cached state.
+`EnphaseSiteConsumptionPowerSensor` derives average watts from compatible
+consumption buckets over at most 30 minutes. The averaging window and reading
+freshness are separate: a recovered average can span a 20-minute source gap,
+but its latest source timestamp must still be less than 30 minutes old for the
+entity to be available. Repeated or rejected payloads never extend that expiry.
+Larger gaps reseed the baseline; decreasing buckets, incompatible rollovers,
+changed intervals, and invalid timestamps remain guarded. The actual averaging
+window is exposed in `last_window_seconds` and consumption-power diagnostics.
+When consumption is calculated from published production, grid and battery watts,
+the oldest contributing sample bounds its 30-minute expiry. Successful near-zero
+production acquisitions follow the production sensor's overnight rule. Missing
+inputs retain the last valid calculation only until its original expiry; fresh
+consumption buckets can supply the existing fallback.
+Grid and Battery Power expose `freshness_reference_utc` separately from their
+calculation timestamp, so consumption also respects the oldest contributing flow
+when import/export or charge/discharge clocks differ. Stale numeric candidates
+cannot overwrite a still-valid retained balance or its original deadline.
+Rejected extreme/outlier calculations and cumulative-source reseeds preserve
+the accepted watts' `freshness_reference_utc`, even when the new payload clock
+advances. That bound survives restoration of a validated two-sample history.
+Coordinator outage deadlines apply separately to entity availability; they never
+replace the accepted source clock or the clock saved for restoration. Recovering
+core polling can therefore restore availability while the same source reading
+is still fresh, without renewing its original expiry. Out-of-range restored
+timestamps discard the restored history instead of failing entity setup.
+Normal coordinator publication can recover an expired reading as soon as a new
+valid delta is calculated. The same publication path processes recovery after an
+initial rejected or reseeded calculation, even before any accepted power clock
+exists. Availability cannot prevent the next valid sample from being evaluated.
+Recovery evaluation first validates the current source freshness deadline. Stale
+or future-dated responses cannot change cumulative baselines or the accepted
+clock, so the next valid reading uses the previous valid calculation window.
+Consumption marks retained source watts as
+`using_cached`, and ignores numeric `seeded`/`no_live_data` placeholders.
+
+Consumption diagnostics separate the current `power_balance_blocker` (source
+key and categorical reason) from `last_rejection`, which is historical rejection
+evidence for the consumption-bucket fallback. A healthy power balance can coexist
+with an older `missing_consumption` rejection. `power_balance_source_freshness`
+records the effective clock used for each input to the last accepted balance;
+`power_balance_source_timestamps` retains the reported calculation clocks.
+These clocks can differ for retained grid/battery watts and overnight production.
+
+Consumption Power persists its last valid power balance in Home Assistant's
+restore data, separately from the consumption-bucket delta baseline. During
+startup, a restored balance can bridge missing source entities only for the
+remaining part of its original 30-minute freshness window. It exposes the original
+`sampled_at_utc` and `using_cached: true`; fresh published inputs take priority.
+Repeated restarts never renew the stored timestamp. Older display states can
+also restore a numeric balance when their units and every required contributing
+source clock are valid. Missing, future, expired, malformed or extreme restored
+readings remain unavailable. Display restoration does not authorize a new delta
+calculation from the restored watts or bypass bucket-baseline validation.
+
+### Power Sensor Restart Continuity
+
+Production, Grid, Battery, and Consumption Power retain the last two distinct
+accepted readings in versioned private Home Assistant restore data. Each reading
+stores native watts, its source timestamp, its effective freshness reference,
+and calculation metadata. Production also preserves its acquisition timestamp.
+Repeated unchanged observations, rejected candidates, and restarts do not renew
+the accepted clocks. Successful overnight near-zero production acquisitions
+retain the existing acquisition-based freshness rule.
+
+Restoration finishes before entity freshness evaluation and first publication.
+Supported entities reuse persisted discovery metadata. A valid live reading takes
+priority; otherwise the newest eligible saved reading is published with
+`using_cached: true`, including while cloud inputs or dependent entities warm up.
+A corrupt newest record can fall back to the older valid record. Readings expire
+at their original 30-minute deadline through entity timers without another poll.
+This continuity starts once integration setup permits entity creation; it does
+not bypass authentication, setup failures, or coordinator health checks.
+
+Grid and Battery persist both cumulative samples, source signatures, and interval
+metadata privately, independently of display-state attributes. Their accepted
+watts are separate from mutable calculation baselines, so missing startup data
+and synthetic zero placeholders cannot erase the accepted history. Restored
+watts never become cumulative-energy samples. Source changes, resets, partial
+channels, and invalid deltas retain the existing baseline-validation safeguards.
+Consumption can bridge startup with either a saved balance or a saved accepted
+bucket-derived reading while its calculation baseline awaits live validation.
+The oldest contributing source still bounds balance freshness. Production exposes
+its effective `freshness_reference_utc` separately from acquisition time so a
+restored source cannot extend a dependent balance's deadline. Accepted cached
+watts retain their calculation metadata while a new cumulative baseline seeds;
+Consumption diagnostics describe the same reading as the displayed state.
+Malformed extra-data envelopes are ignored so live acquisition can recover.
+Existing restore formats remain readable conservatively; new records use watts regardless of a
+user's selected display unit. HA manages persistence for ordinary restarts and
+reloads; this does not guarantee the latest sample survives an abrupt power loss.
 
 `EnergyManager.site_energy_fetch_diagnostics` exposes detached, process-local
 attempt and cumulative failure counts, attempt/completion/success timestamps,
@@ -690,6 +936,6 @@ Config-entry diagnostics can read the history even while setup is retrying.
 
 ## Related pages
 
-- [Glossary](Glossary)
-- [Technical API Reference](Technical-API-Reference)
 - [Development Environment](Development-Environment)
+- [Technical API Reference](Technical-API-Reference)
+- [Glossary](Glossary)

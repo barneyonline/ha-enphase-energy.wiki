@@ -33,6 +33,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Storm Guard | `Switch` | Enables or disables site-level Storm Guard behavior. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>guard</code> | - |
 | System Profile | `Select` | Chooses the active Enphase battery profile. Common options are `Self-Consumption`, `Savings`, and `Full Backup`, with site-specific additions when exposed. | <code>select.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile</code> | - |
 | Storm Alert Opt Out | `Button` | Opts out all currently active storm alerts for the site. | <code>button.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert_<wbr>opt_<wbr>out</code> | - |
+| Storm Alert Opt-In | `Button` | Rejoins unexpired opted-out storm advisories; confirmation tracks each targeted alert. Requires supported battery and Storm Guard controls. | Select the actual IQ Gateway entity in Home Assistant. | - |
 | Tariff Import Rate | `Number` | Editable import tariff rate value when **Enable Pricing Edits** is on and Enphase returns a writable tariff locator. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>tariff_<wbr>import_<wbr>rate_<wbr>&lt;rate_<wbr>key&gt;</code> | <code>rate</code><br><code>formatted_rate</code><br><code>tariff_<wbr>locator</code><br><code>season_<wbr>id</code><br><code>period_<wbr>type</code> |
 | Tariff Export Rate | `Number` | Editable export tariff rate value when **Enable Pricing Edits** is on and Enphase returns a writable tariff locator. | <code>number.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>tariff_<wbr>export_<wbr>rate_<wbr>&lt;rate_<wbr>key&gt;</code> | <code>rate</code><br><code>formatted_rate</code><br><code>tariff_<wbr>locator</code><br><code>season_<wbr>id</code><br><code>period_<wbr>type</code> |
 | Request Grid Toggle OTP | `Admin action` | Refreshes eligibility and requests OTP delivery for one explicitly selected Enphase config entry. | <code>enphase_<wbr>ev.<wbr>request_<wbr>grid_<wbr>toggle_<wbr>otp</code> | <code>config_<wbr>entry_<wbr>id</code> |
@@ -40,6 +41,8 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Update Tariff | `Service` | Updates billing-cycle fields, tariff structures, and one or more existing import/export rate values. | <code>enphase_<wbr>ev.<wbr>update_<wbr>tariff</code> | - |
 
 <a href="images/iq-gateway-controls-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-controls-v5.png" alt="Gateway Controls with System Profile, Storm Guard and Export Limit selector (Enabled/Disabled); Cancel Pending Profile Change absent." width="420"></a>
+
+Live battery status labelled **Savings Mode** is normalized to **Savings**. Profile confirmation and the battery’s **Use Battery After Peak Hours** switch use that normalized profile; **AI Optimisation** remains distinct.
 
 ## Export Limit
 
@@ -136,6 +139,8 @@ The entity is status-only. Home Assistant install requests are rejected because 
 
 Use [Control Updates](Control-Updates) to track accepted writes separately from confirmed state. The old Cancel Pending Profile Change button is removed. After ten minutes without profile confirmation, open the battery-profile Repair and use **Check again** or confirmed **Cancel change**. System Profile keeps its last confirmed label during processing.
 
+If Enphase configuration and live battery status disagree persistently, a separate **Battery profile sources disagree** Repair offers **Check again** and an explicitly confirmed **Retry profile from battery status** using the reviewed reserve. No profile is restored or retried automatically. See [Control Updates](Control-Updates#recover-disagreement-between-profile-sources).
+
 ## Notes
 
 ### Controls and access
@@ -145,7 +150,7 @@ Use [Control Updates](Control-Updates) to track accepted writes separately from 
 - Grid Mode control is now a guided flow under **Configure -> Advanced -> Grid Mode** rather than opt-in entities. Config-entry migration removes the retired enable option, **Grid Control Status** sensor, and **Request Grid Toggle OTP** button automatically. The read-only **Grid Mode** sensor is retained.
 - The request/set actions remain available for advanced use, are admin-only, and require `config_entry_id`. Device, entity, and `site_id` routing are not accepted for these actions.
 - Owner-readable Grid Profile state does not grant write access. Browse, refresh, and set actions continue to reject accounts without installer-level Activation permissions.
-- Storm Alert Opt Out now uses the BatteryConfig XSRF/cookie compatibility flow, including regional fallback, to avoid the previous `403` on affected sites.
+- Storm Alert Opt Out uses the BatteryConfig XSRF/cookie compatibility flow, including regional fallback. Opting out can leave Full Backup and its reserve active; review System Profile and change it manually if appropriate. Opt-In rejoins only unexpired opted-out advisories and confirms the targeted alerts.
 
 ### Diagnostics
 

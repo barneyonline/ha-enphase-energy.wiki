@@ -349,7 +349,7 @@ For live dashboard cards, graphs, or automation conditions, the cloud device can
 - `Grid Power`
 - `Battery Power`
 
-**Consumption Power** calculates immediately from valid published power inputs in v5, with consecutive consumption-energy samples as a fallback. Use it for power cards and conditions; retain cumulative **Site Consumption** and the energy totals above for energy statistics. See [the sensor details](Enphase-Cloud#consumption-power) for startup and freshness behavior.
+**Consumption Power** calculates immediately from valid published power inputs in v5, with consecutive consumption-energy samples as a fallback. Use it for power cards and conditions; retain cumulative **Site Consumption** and the energy totals above for energy statistics. Accepted power readings can bridge short restarts with `using_cached: true` for the remainder of their original 30-minute freshness window. See [the sensor details](Enphase-Cloud#consumption-power) for startup and freshness behavior.
 
 `Grid Power` is signed: positive means grid import and negative means grid export. `Battery Power` is also signed: positive means battery discharge and negative means battery charge.
 

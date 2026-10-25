@@ -2,7 +2,7 @@
 
 Use this wiki to install the integration, find the right device page, and troubleshoot common Enphase cloud or Home Assistant issues.
 
-Requires **Home Assistant 2026.9.0 or newer**. Start with [Getting Started](Getting-Started) for installation and configuration.
+Requires **Home Assistant 2026.10.0 or newer**. Start with [Getting Started](Getting-Started) for installation and configuration.
 
 ## Common tasks
 
@@ -26,6 +26,8 @@ Requires **Home Assistant 2026.9.0 or newer**. Start with [Getting Started](Gett
 
 - [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
 - [Changelog](https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md)
+
+Documentation reviewed on **25 October 2026** against [repository commit `bab3047d`](https://github.com/barneyonline/ha-enphase-energy/commit/bab3047d57690a9db037ddf35fda42e37d02fee5), including published releases through **v5.2.1**.
 
 ## Install
 

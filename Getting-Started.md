@@ -34,7 +34,7 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Requirements and compatibility
 
-- Minimum supported Home Assistant version: **2026.9.0**.
+- Minimum supported Home Assistant version: **2026.10.0** (Python **3.14** or newer), starting with integration v5.2.0.
 - Requires an Enphase Enlighten account.
 - Requires cloud connectivity to Enphase services.
 

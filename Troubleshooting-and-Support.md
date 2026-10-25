@@ -10,6 +10,8 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
   - [Missing entities or controls](#missing-entities-or-controls)
   - [Update frequency and rate limits](#update-frequency-and-rate-limits)
   - [Measurements become unavailable while other sensors still update](#measurements-become-unavailable-while-other-sensors-still-update)
+  - [Battery reserve differs from the gateway](#battery-reserve-differs-from-the-gateway)
+  - [Charger current or solar mode looks wrong](#charger-current-or-solar-mode-looks-wrong)
   - [Charger-status outages](#charger-status-outages)
   - [Export Limit unavailable or unconfirmed](#export-limit-unavailable-or-unconfirmed)
   - [Battery profile pending](#battery-profile-pending)
@@ -50,7 +52,7 @@ If Enphase reports too many active sessions, disable the integration temporarily
 
 ### Home Assistant compatibility
 
-The integration requires **Home Assistant 2026.9.0 or newer**.
+The integration requires **Home Assistant 2026.10.0 or newer**.
 
 ### Missing entities or controls
 
@@ -86,9 +88,21 @@ The backoff guard uses a scheduler-facing retry delay of at least one second to 
 
 ### Measurements become unavailable while other sensors still update
 
-v4.3.0 expires instantaneous site measurements after 15 minutes of core polling failure. Battery and heat-pump measurements expire after 30 minutes without their own family succeeding, even if the rest of the cloud service works. Timers publish expiry without waiting for another poll; historical energy totals remain available. Check family last-success times and endpoint backoff before reducing polling intervals.
+Instantaneous site measurements expire after 30 minutes of core polling failure. Battery and heat-pump measurements expire after 30 minutes without their own family succeeding, even if the rest of the cloud service works. Timers publish expiry without waiting for another poll; historical energy totals remain available. Check family last-success times and endpoint backoff before reducing polling intervals.
 
-**Consumption Power** uses production + signed grid + signed battery power in v5 and recalculates when inputs change. Before valid balance inputs are established it can fall back to consumption-energy bucket deltas. Check `method`, source timestamps, and `using_cached` rather than assuming a simultaneous meter sample. Production, grid, and battery power have independent freshness limits; see [Enphase Cloud](Enphase-Cloud#consumption-power).
+**Consumption Power** uses production + signed grid + signed battery power in v5 and recalculates when inputs change. Before valid balance inputs are established it can fall back to consumption-energy bucket deltas. Check `method`, source timestamps, and `using_cached` rather than assuming a simultaneous meter sample. Production, grid, battery, consumption, and heat-pump power have a 30-minute source-freshness limit. A retained balance expires from its oldest contributing source; rejected deltas and restarts do not renew that deadline. Short restarts can restore accepted power with `using_cached: true`, once setup creates the entities. Without a fresh saved reading, wait for a valid live interval. See [Enphase Cloud](Enphase-Cloud#consumption-power).
+
+If the balance looks wrong, inspect `power_balance_blocker` and `power_balance_source_freshness` in consumption diagnostics. `last_rejection` describes a historical consumption-bucket rejection and can remain present while the current power balance is healthy.
+
+### Battery reserve differs from the gateway
+
+Battery Reserve displays confirmed BatteryConfig cloud configuration. Check `reserve_source`, `pending`, `backend_pending`, `requested_reserve_percentage`, and `control_update_status`, together with the owning device’s Update Status. Enphase can still report backend pending after local configuration readback matches; an idle local tracker does not verify the gateway’s enforced value. The reported mismatch remains under investigation. Repeating a pending target reaches conflict guards rather than silently succeeding. See [IQ Battery](IQ-Battery#recovery-and-freshness).
+
+### Charger current or solar mode looks wrong
+
+Default Charge Level is the persistent configured default; Set Current is the session setpoint. A pending default-current write retains its last confirmed numeric value until numeric configuration readback arrives. The charger summary’s older value or `disabled` label cannot overwrite configuration readback. Check charger Update Status for requested current and progress.
+
+Charge Mode preserves charger-specific Green/Smart choices while Manual or Scheduled is active. Use an option actually advertised by that charger; Smart and Green are distinct requests. See [IQ EV Charger](IQ-EV-Charger#runtime-behavior).
 
 ### Charger-status outages
 
@@ -244,7 +258,9 @@ See [Grid Profile Control](Grid-Profile-Control#troubleshooting) for the complet
 - A confirmed unenrolled response intentionally removes the calendar and sensors. The integration monitors only the site's authoritative enrolled program and does not choose from an eligible-program list.
 - A valid enrolled response with no events still confirms support; the next-event sensor values remain empty until Enphase supplies a current or future non-terminal event.
 - After a transient event-service failure, existing entities can use cached data for up to one hour. Ambiguous enrollment keeps registered entities unavailable instead of guessing.
-- Download integration diagnostics and inspect the identifier-free VPP enrollment state, availability, aggregate counts, last-success time, cached-data flag, and truncation flag.
+- When no usable token remains, the integration can renew from the existing entry session without password login. Renewal has a persisted minimum 15-minute cooldown and honors longer Retry-After delays. Invalid sessions or inconsistent account identity suspend renewal until explicit credential replacement.
+- Grid Services HTTP 401 can retry once with a distinct existing unexpired same-account token, unless a Retry-After header is present. A valid-token rejection does not trigger renewal or automatic password login, so an account/program authorization failure can remain unresolved.
+- Download diagnostics and inspect `coordinator.vpp_credential_selection` for the last request’s token-source/eligibility categories and `coordinator.vpp.session_renewal` for outcome, skip/suspension reason, and next allowed attempt. Also check enrollment, availability, aggregate counts, last-success, cached-data, and truncation flags. No token values or account IDs are included. If renewal is suspended for an invalid session, use **Options -> Authentication -> Start reauthentication**, then allow the retry deadline to pass.
 
 ### Grid mode change is blocked
 
@@ -281,7 +297,7 @@ Settings -> System -> Repairs -> System Health includes cloud reachability, back
 
 ### Diagnostics
 
-Downloaded JSON redacts sensitive credentials/headers, raw inverter and device identifiers, and identifier-keyed maps.
+Downloaded JSON redacts sensitive credentials/headers, raw inverter and device identifiers, and identifier-keyed maps. Charger profile UUIDs, scheduler-mode serial keys, and cached schedule serials are also redacted while preserving distinct mode entries and schedule-list length.
 Downloaded diagnostics also redact known site IDs when they appear inside nested payload values, keys, URLs, endpoint labels, cache state, or error text.
 Cloud/system-health diagnostics include endpoint-level payload failure details such as the failing source/endpoint and whether stale cached data is currently being used.
 The bounded, redacted `endpoint_failure_history` retains the source, failure reason, HTTP status when available, and retry timing after an optional endpoint recovers. This helps distinguish a recovered cloud failure from a current outage.
