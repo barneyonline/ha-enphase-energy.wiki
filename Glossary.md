@@ -1,4 +1,4 @@
-<img src="images/banners/glossary.svg" alt="Glossary banner" width="100%">
+<img src="images/banners/enphase-style/glossary.png" alt="Glossary banner" width="100%">
 
 Use this page to decode Home Assistant, Enphase, API, and integration terms used across the wiki and codebase.
 

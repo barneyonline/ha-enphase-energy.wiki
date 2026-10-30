@@ -1,4 +1,4 @@
-<img src="images/banners/control-updates.svg" alt="Control Updates banner" width="100%">
+<img src="images/banners/enphase-style/control-updates.png" alt="Control Updates banner" width="100%">
 
 Use **Update Status** to distinguish a requested control change from the state confirmed by Enphase.
 

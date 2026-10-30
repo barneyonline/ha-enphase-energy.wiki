@@ -1,4 +1,4 @@
-<img src="images/banners/grid-control-otp.svg" alt="Grid Control OTP Workflow banner" width="100%">
+<img src="images/banners/enphase-style/grid-control-otp.png" alt="Grid Control OTP Workflow banner" width="100%">
 
 Use this page for safety-sensitive, OTP-confirmed Grid Mode changes.
 

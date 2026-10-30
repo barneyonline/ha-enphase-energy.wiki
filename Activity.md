@@ -1,4 +1,4 @@
-<img src="images/banners/activity.svg" alt="Activity banner" width="100%">
+<img src="images/banners/enphase-style/activity.png" alt="Activity banner" width="100%">
 
 Descriptive Home Assistant Activity entries are optional and **disabled by default**.
 

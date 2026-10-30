@@ -1,4 +1,4 @@
-<img src="images/banners/generator.svg" alt="Generator Device banner" width="100%">
+<img src="images/banners/enphase-style/generator.png" alt="Generator Device banner" width="100%">
 
 Generator support is inventory-based.  
 If generator members are exposed by the site inventory, a generator inventory sensor is created.

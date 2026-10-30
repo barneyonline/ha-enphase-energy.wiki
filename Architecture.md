@@ -1,4 +1,4 @@
-<img src="images/banners/architecture.svg" alt="Architecture banner" width="100%">
+<img src="images/banners/enphase-style/architecture.png" alt="Architecture banner" width="100%">
 
 Reviewed on **25 October 2026** against [runtime commit `bab3047d`](https://github.com/barneyonline/ha-enphase-energy/commit/bab3047d57690a9db037ddf35fda42e37d02fee5). This contributor map follows that commit’s architecture documentation.
 

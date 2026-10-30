@@ -1,6 +1,6 @@
 <a id="top"></a>
 
-<img src="images/banners/technical-api-reference.svg" alt="Technical API Reference banner" width="100%">
+<img src="images/banners/enphase-style/technical-api-reference.png" alt="Technical API Reference banner" width="100%">
 
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).

@@ -1,4 +1,4 @@
-<img src="images/banners/iq-battery.svg" alt="IQ Battery Device banner" width="100%">
+<img src="images/banners/enphase-style/iq-battery.png" alt="IQ Battery Device banner" width="100%">
 
 The **IQ Battery** device is created when battery category/capability is present.
 This page covers controls, sensors, diagnostics, and the backup-history calendar attached to the battery device.

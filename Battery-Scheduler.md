@@ -1,4 +1,4 @@
-<img src="images/banners/battery-scheduler.svg" alt="Battery Scheduler banner" width="100%">
+<img src="images/banners/enphase-style/battery-scheduler.png" alt="Battery Scheduler banner" width="100%">
 
 Use this page to enable and operate the battery schedule editor exposed on the IQ Battery device.
 

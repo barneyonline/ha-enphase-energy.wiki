@@ -1,4 +1,4 @@
-<img src="images/banners/export-limit.svg" alt="Export Limit banner" width="100%">
+<img src="images/banners/enphase-style/export-limit.png" alt="Export Limit banner" width="100%">
 
 Use this page to configure installer-only IQ Gateway export limiting. This feature is disabled by default.
 

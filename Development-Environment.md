@@ -1,4 +1,4 @@
-<img src="images/banners/development-environment.svg" alt="Development Environment banner" width="100%">
+<img src="images/banners/enphase-style/development-environment.png" alt="Development Environment banner" width="100%">
 
 Use the repository's pinned Docker environment for reproducible development and validation. The minimum supported Home Assistant version is **2026.10.0**, with Python **3.14**. The `ha-dev` lane pairs that version with `pytest-homeassistant-custom-component==0.13.371` and runs the full integration suite. The separate `ha-minimum` environment and obsolete compatibility paths have been removed.
 

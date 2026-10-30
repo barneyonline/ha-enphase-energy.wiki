@@ -1,4 +1,4 @@
-<img src="images/banners/iq-ev-charger.svg" alt="IQ EV Charger Device banner" width="100%">
+<img src="images/banners/enphase-style/iq-ev-charger.png" alt="IQ EV Charger Device banner" width="100%">
 
 One **IQ EV Charger** device is created per charger serial when EV chargers are enabled/present.
 

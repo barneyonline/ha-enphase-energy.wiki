@@ -1,4 +1,4 @@
-<img src="images/banners/home.svg" alt="Home banner" width="100%">
+<img src="images/banners/enphase-style/home.png" alt="Home banner" width="100%">
 
 Use this wiki to install the integration, find the right device page, and troubleshoot common Enphase cloud or Home Assistant issues.
 

@@ -1,4 +1,4 @@
-<img src="images/banners/getting-started.svg" alt="Getting Started banner" width="100%">
+<img src="images/banners/enphase-style/getting-started.png" alt="Getting Started banner" width="100%">
 
 Use this page for first install, authentication, device-category selection, options, and reconfiguration.
 

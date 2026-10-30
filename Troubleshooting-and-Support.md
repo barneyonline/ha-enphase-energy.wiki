@@ -1,4 +1,4 @@
-<img src="images/banners/troubleshooting-and-support.svg" alt="Troubleshooting and Support banner" width="100%">
+<img src="images/banners/enphase-style/troubleshooting-and-support.png" alt="Troubleshooting and Support banner" width="100%">
 
 Use this page to diagnose authentication, missing entities, degraded cloud services, repairs, and support requests.
 

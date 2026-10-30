@@ -1,4 +1,4 @@
-<img src="images/banners/heat-pump.svg" alt="Heat Pump Device banner" width="100%">
+<img src="images/banners/enphase-style/heat-pump.png" alt="Heat Pump Device banner" width="100%">
 
 The **Heat Pump** device appears when dedicated HEMS inventory or fallback inventory exposes active heat-pump members.
 

@@ -1,4 +1,4 @@
-<img src="images/banners/automation-examples.svg" alt="Automation Examples banner" width="100%">
+<img src="images/banners/enphase-style/automation-examples.png" alt="Automation Examples banner" width="100%">
 
 Use these examples as starting points for Home Assistant automations that call integration actions or react to Enphase entities.
 

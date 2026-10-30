@@ -1,4 +1,4 @@
-<img src="images/banners/using-the-integration.svg" alt="Using the Integration banner" width="100%">
+<img src="images/banners/enphase-style/using-the-integration.png" alt="Using the Integration banner" width="100%">
 
 Use this page as the operating reference for services, entity locations, tariff actions, and Energy Dashboard setup.
 

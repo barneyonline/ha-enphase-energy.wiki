@@ -1,4 +1,4 @@
-<img src="images/banners/iq-gateway.svg" alt="IQ Gateway Device banner" width="100%">
+<img src="images/banners/enphase-style/iq-gateway.png" alt="IQ Gateway Device banner" width="100%">
 
 The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router diagnostics, system-controller and read-only Grid Mode entities, and several battery/storm related controls and sensors.
 

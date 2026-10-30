@@ -1,4 +1,4 @@
-<img src="images/banners/envoy-history-migration.svg" alt="Envoy History Migration banner" width="100%">
+<img src="images/banners/enphase-style/envoy-history-migration.png" alt="Envoy History Migration banner" width="100%">
 
 The integration includes an optional **Migrate Envoy history** assistant in the Options flow.
 

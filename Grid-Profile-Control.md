@@ -1,4 +1,4 @@
-<img src="images/banners/grid-profile-control.svg" alt="Grid Profile Control banner" width="100%">
+<img src="images/banners/enphase-style/grid-profile-control.png" alt="Grid Profile Control banner" width="100%">
 
 Use this page for the Enphase cloud workflow that reads the IQ Gateway grid-profile label and, with installer Activation access, browses or applies a profile.
 

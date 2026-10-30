@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-cloud.svg" alt="Enphase Cloud Device banner" width="100%">
+<img src="images/banners/enphase-style/enphase-cloud.png" alt="Enphase Cloud Device banner" width="100%">
 
 The **Enphase Cloud** device is always created. It hosts cloud connectivity diagnostics, site-level energy-flow and live power sensors, and supported optional weather, homeowner event-history, and VPP/ELRP event entities.
 

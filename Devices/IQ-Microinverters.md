@@ -1,4 +1,4 @@
-<img src="images/banners/iq-microinverters.svg" alt="IQ Microinverters Device banner" width="100%">
+<img src="images/banners/enphase-style/iq-microinverters.png" alt="IQ Microinverters Device banner" width="100%">
 
 The shared **IQ Microinverters** device appears when microinverters are enabled and detected.
 
