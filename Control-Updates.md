@@ -4,7 +4,9 @@ Use **Update Status** to distinguish a requested control change from the state c
 
 ## Confirmed values and requests
 
-Controls and their related state sensors keep the last confirmed values while a write is pending. An accepted cloud command alone does not confirm the result. Fresh readback must match the request; a read started before an accepted write cannot confirm that newer write. Progress is reported separately in a diagnostic **Update Status** sensor without additional polling by the sensor itself.
+**Export Limit**, **System Profile** and **Charge Mode** dropdowns show the requested selection while pending. Read the matching sensor for the confirmed value and **Update Status** for progress. Wait for the request to finish before choosing again.
+
+On supported sites an MQTT response can update Battery Reserve request status or trigger a fresh System Profile read. The displayed reserve still follows BatteryConfig. A profile request is confirmed when fresh readback matches.
 
 | State | Meaning |
 | --- | --- |
@@ -66,6 +68,8 @@ There is no button action for automating profile cancellation. Use the Repair wo
 ## Recover disagreement between profile sources
 
 **Battery profile sources disagree** is separate from an overdue pending-change Repair. It appears after recent Enphase configuration and live battery status readings disagree for more than ten minutes.
+
+An active Storm Alert suppresses this mismatch warning. After opt-out, **Battery profile appears stuck after Storm Guard opt-out** is a separate Repair. Choose **Check again** to refresh both sources. This check does not write a profile.
 
 1. Open **Settings -> System -> Repairs -> Battery profile sources disagree** and choose **Check again** to refresh both sources.
 2. If the mismatch persists and the live battery profile is the intended one, choose **Retry profile from battery status**.

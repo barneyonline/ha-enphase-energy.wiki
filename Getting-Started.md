@@ -7,7 +7,7 @@ Use this page for first install, authentication, device-category selection, opti
 - [Quick start](#quick-start)
 - [Requirements and compatibility](#requirements-and-compatibility)
 - [Installation](#installation)
-  - [Recommended: HACS](#recommended-hacs)
+  - [Home Assistant Marketplace](#home-assistant-marketplace)
   - [Alternative: Manual copy](#alternative-manual-copy)
 - [Authentication](#authentication)
   - [Sign in with Enlighten credentials](#sign-in-with-enlighten-credentials)
@@ -17,7 +17,7 @@ Use this page for first install, authentication, device-category selection, opti
   - [Devices](#devices)
   - [Features](#features)
   - [Notifications](#notifications)
-  - [Authentication](#authentication)
+  - [Authentication](#authentication-1)
   - [Advanced](#advanced)
 - [Reconfigure](#reconfigure)
 - [Removing the integration](#removing-the-integration)
@@ -26,29 +26,25 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Quick start
 
-1. Install via HACS: open Integrations, search for **Enphase Energy**, and download it.
-2. Restart Home Assistant.
-3. Add the integration and sign in with your Enlighten credentials.
+1. Open [Enphase Energy in Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=barneyonline&repository=ha-enphase-energy&category=integration).
+2. Choose **Install** to open setup.
+3. Sign in with your Enlighten credentials and complete MFA if prompted.
 4. Select your site, choose the device categories you want enabled, then finish setup.
 5. Review [Options](Getting-Started#options) for polling, category toggles, scheduler editors, and credential helpers.
 
 ## Requirements and compatibility
 
-- Minimum supported Home Assistant version: **2026.10.0** (Python **3.14** or newer), starting with integration v5.2.0.
+- Upgrade to **Home Assistant 2026.12.0 or newer** before installing Enphase Energy 5.8.0. Python 3.14 or newer is required.
 - Requires an Enphase Enlighten account.
 - Requires cloud connectivity to Enphase services.
 
 ## Installation
 
-### Recommended: HACS
+### Home Assistant Marketplace
 
-| Step | Screenshot |
-| --- | --- |
-| 1. In Home Assistant, open HACS -> Integrations and search for **Enphase Energy**. | <a href="images/hacs-search-v5.png" target="_blank" rel="noopener"><img src="images/hacs-search-v5.png" alt="HACS search for Enphase showing the current Enphase Energy repository name." width="840"></a> |
-| 2. Open the integration listing. | — |
-| 3. Click Download/Install. | — |
-| 4. Restart Home Assistant when HACS prompts you. | <a href="images/hacs-restart-required-v5.png" target="_blank" rel="noopener"><img src="images/hacs-restart-required-v5.png" alt="HACS Restart required Repair-list reminder" width="420"></a> |
-| 5. After Home Assistant restarts, go to Settings -> Devices and Services -> + Add Integration -> **Enphase Energy** and follow the prompts. | — |
+Open **Settings → Marketplace** and search for **Enphase Energy** under **Solar & batteries** or **EV charging**. Choose **Install** for a new installation. If already installed, **Open integration** takes you to the existing setup.
+
+<img src="images/marketplace-v58.jpg" width="800" alt="Marketplace listing showing Enphase Energy 5.8.0 installed and the Open integration button">
 
 ### Alternative: Manual copy
 
@@ -102,10 +98,12 @@ To open options, go to **Settings -> Devices & services -> Enphase Energy -> int
 | **Prefer fast polling while cloud stream active** | On | On/off | Keeps the fast interval while an Enphase cloud stream is active. |
 | **API timeout (s)** | 15 seconds | 5–120 seconds | Maximum time allowed for an individual API request. |
 | **Session history interval (min)** | 10 minutes | 1–1,440 minutes | Delay between IQ EV Charger session-history requests. |
+| **Enable MQTT Readings** | Off | On/off | Sample instantaneous power and charge at the active interval between [Live Power](Live-Power) sessions. |
+| **Use 15-minute Power Average** | Off | On/off | Smooth cloud power estimates, including directional battery watts. Changing this setting reloads the integration and starts a new calculation history. |
 
 Shorter intervals increase Enphase cloud request volume and may contribute to rate limiting. If the integration reports `429` responses, retain or increase the defaults and allow its backoff window to complete.
 
-<a href="images/options-v5-polling.png" target="_blank" rel="noopener"><img src="images/options-v5-polling.png" alt="Polling form with example saved values of 60 s fast, 300 s slow, 30 s timeout and 30 min history; these are not the defaults." width="420"></a>
+<img src="images/polling-v58.jpg" width="480" alt="Polling options with MQTT readings enabled and 15-minute averaging disabled">
 
 The screenshot shows saved example values, not the defaults in the table.
 
@@ -133,13 +131,15 @@ Features are separate from device-category selection in v5. Open **Options -> Fe
 | --- | ---: | --- |
 | **Enable EV Charger Scheduler** | On | Exposes the on-device IQ EV Charger schedule editor on supported chargers. |
 | **Enable Battery Scheduler** | On | Exposes IQ Battery schedule editors, schedule inventory sensors, and related actions on supported sites. Turning it off removes the CFG, DTG, RBD, and summary sensors from the entity registry. |
+| **Enable Directional Battery Energy** | On | Adds four IQ Battery lifetime kWh sensors for the [Energy Dashboard](Energy-Dashboard). |
+| **Enable Directional Battery Power** | Off | Adds watt estimates for the same four directions. |
 | **Enable Pricing Edits** | On | Exposes editable import/export tariff-rate number entities when Enphase returns writable tariff locators. Read-only tariff sensors and `enphase_ev.update_tariff` are independent. |
 | **Enable weather** | Off | Fetches authenticated current site weather and creates a weather entity only when the endpoint is available and returns a valid temperature. Turning the option off removes a weather entity previously created by the integration. |
 | **Enable VPP events** | Off | For enrolled sites, fetches read-only VPP/ELRP events and creates a **VPP Events** calendar plus five next-event sensors on the Enphase Cloud device. No VPP service requests are made while disabled. |
 | **Enable Microinverter Lifetime Energy** | Off | Creates all supported per-microinverter lifetime-production sensors. |
 | **EV Charger nominal voltage (V)** | Site/locale-derived | Fallback for estimated charger power only when live voltage is unavailable. It does not replace live readings and should match the site's actual supply. |
 
-<a href="images/options-v5-features-device.png" target="_blank" rel="noopener"><img src="images/options-v5-features-device.png" alt="Device Features form showing example saved selections; defaults are described in the adjacent table." width="420"></a>
+<img src="images/device-features-v58.jpg" width="480" alt="Device Features with both directional battery options enabled">
 
 The screenshot shows example saved selections. Use the table above for defaults.
 
@@ -182,7 +182,7 @@ Remembering the password is optional. Do not repeatedly start reauthentication w
 Installer-only Enphase features require additional account permissions. If you own or are authorised to service the site, see [Requesting Enphase installer access](Installer-Access) for the current training, certification, and Enphase Support request process. Enphase makes the final access decision, and requirements vary by region and product.
 
 - **Grid Mode** starts a guided control workflow. It refreshes eligibility, shows the current mode, requests one OTP after a different mode is selected, requires the OTP and explicit confirmation, revalidates eligibility, and reports when Enphase accepts the request. The read-only Grid Mode sensor remains available independently and observes the physical result.
-- **Grid Profile Control** requires **Options -> Features -> Advanced Features -> Enable Installer Grid Profile Controls** first (off by default), confirmed installer-level Activation access, and at least one country-scoped region. It stages country/region-valid profiles and requires a separate apply confirmation. Owner accounts may still receive the read-only **Grid Profile** sensor even though this control workflow is absent.
+- **Grid Profile Control** requires **Features → Advanced Features → Enable Installer Grid Profile Controls** (off by default). Enphase checks access to the country-specific catalog and confirmed changes. A verified Settings label can remain readable during an Activation outage. See [Grid Profile Control](Grid-Profile-Control).
 
 - **Export Limit** requires **Features -> Advanced Features -> Enable Export Limit Controls**, installer access, and a supported single current gateway. It stages and confirms zero/nonzero limits or disabling, and saves selector defaults separately. See [Export Limit](Export-Limit).
 
@@ -206,7 +206,7 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 
 - Go to Settings -> Devices and Services -> Integrations.
 - Locate **Enphase Energy** and choose Delete to remove the integration and its devices/entities.
-- If installed via HACS, you can also remove the repository entry from HACS after removal.
+- For a Marketplace installation, manage the installed integration from **Settings → Marketplace**.
 
 ## Release notes
 

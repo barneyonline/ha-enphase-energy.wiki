@@ -1,6 +1,6 @@
 <img src="images/banners/enphase-style/architecture.png" alt="Architecture banner" width="100%">
 
-Reviewed on **25 October 2026** against [runtime commit `bab3047d`](https://github.com/barneyonline/ha-enphase-energy/commit/bab3047d57690a9db037ddf35fda42e37d02fee5). This contributor map follows that commit’s architecture documentation.
+Reviewed on **13 December 2026** against [Enphase Energy v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0).
 
 ## Contents
 
@@ -25,7 +25,7 @@ This document is a contributor map for the Enphase Energy integration. It explai
 
 ## Runtime Shape
 
-Home Assistant 2026.10.0 and Python 3.14 are the minimum supported versions.
+Home Assistant 2026.12.0 and Python 3.14 are the minimum supported versions.
 Service routing uses Home Assistant's target-selection API and reuses each
 expansion when resolving devices and entities. Device lookups use the
 entry-scoped registry API directly. Migrated composite device IDs remain valid
@@ -122,10 +122,7 @@ The options menu separates device category selection (Devices) from feature
 configuration (Features). Features contains Device Features and Advanced Features;
 the latter groups installer Grid Profile controls, Export Limit controls, and
 Microinverter Power.
-Export Limit Defaults conditionally hides the manual Slew Rate while Restore Slew
-Rate is checked on Home Assistant 2026.11 and newer. Older supported versions keep
-the unconditional form. Restoration ignores any manual value, reads fresh gateway
-settings, and clears the saved override; saving defaults never writes the gateway.
+Restore Slew Rate hides the manual field, reads fresh gateway settings and clears the saved override locally. Export Limit checks active inventory, any supplied `expected_gateway` and the editable Enlighten form before sending. Grid Profile retains retry deadlines across restarts and requires matching Activation readback on the original gateway.
 Installer Grid Profile controls are also a default-off topology option. Disabled
 entries skip both the startup Activation probe and steady metadata refreshes;
 config-entry migration enables the option only when an existing Current Grid
@@ -150,6 +147,8 @@ still waits for inventory readiness so transient cloud discovery failures do not
 remove user-customized entities.
 
 ## Coordinator And Refresh Flow
+
+Known entities and recent validated readings can return before fresh status enables controls. Startup defers history until entity warmup. Hourly microinverter diagnostics run in the background. Reauthentication verifies the configured site before replacing credentials.
 
 The EV charger's persistent Default Charge Level comes from charger configuration
 readback. Summary `chargeLevelDetails.defaultChargeLevel` is only a fallback when
@@ -290,6 +289,10 @@ retirement.
 
 ## Runtime Managers
 
+[Live Power](Live-Power) shares a complete site frame across available sensors. Between sessions, optional scheduled MQTT reads follow the active interval and can reuse a site-only connection for up to 15 minutes. Live sessions and dedicated grid confirmation take precedence. Charger frames have their own timestamps and retry deadlines. Missing or expired samples fall back to cloud polling.
+
+Export Limit, System Profile and Charge Mode selects expose pending intent separately from confirmed sensor values. BatteryConfig MQTT responses can update reserve request progress or prompt a fresh profile check. [Control Updates](Control-Updates) describes confirmation and Repairs.
+
 Runtime managers keep endpoint-family behavior out of the main coordinator:
 
 - `battery_runtime.py` handles BatteryConfig controls, profile state, schedules, pending writes, and battery diagnostics payloads.
@@ -300,7 +303,7 @@ Runtime managers keep endpoint-family behavior out of the main coordinator:
   this does not resolve disagreement between Enphase's backend data sources.
   `battery_profile_mismatch.py` retains actual profile/status observations apart
   from locally confirmed intent. Repeated recent disagreement for ten minutes
-  creates an entry-scoped Repair. Pending writes, unknown/conflicting modes,
+  creates an entry-scoped Repair outside active Storm Alerts. Pending writes, unknown/conflicting modes,
   stale sources, accepted writes and runtime retirement invalidate the recovery
   context. Checks refresh both sources before deciding whether disagreement
   has resolved; explicit retry freezes the displayed profile, reserve and subtype,
@@ -553,26 +556,16 @@ healthy. Battery and heat-pump family recovery is published when freshness is
 restored, including when the measurement itself has not changed. This restores
 availability and expiry timers without publishing every identical successful poll.
 
-Current Production Power uses the shared 30-minute cloud telemetry freshness
-window to tolerate delayed cloud updates. Both its source timestamp and first
-acquisition time bound nonzero readings, even while core polling remains healthy.
-Validated readings within +/-1 W with a nonfuture source timestamp instead use
-their latest successful acquisition: Enphase can repeat its last near-zero
-production sample overnight. The reported value and source timestamp are
-preserved. Missing timestamps also use acquisition time. Failed, malformed,
-unsupported-unit, quarantined, or skipped responses never renew that time, so
-even near-zero readings expire after 30 minutes without a valid response.
+Production, Grid and Battery Power use changes in cumulative energy. Production uses `solar_production` and requires two valid observations. Repeated timestamps expire after 30 minutes, including overnight. The latest-power endpoint serves diagnostics only.
+
+Optional 15-minute smoothing weights cloud deltas by elapsed time. Consumption requires compatible balance windows and can use a smoothed energy fallback. Directional battery energy and power share validation of aligned daily reports. Corrections preserve published totals and restart affected power windows. See [Energy Dashboard](Energy-Dashboard).
+
 Entity-owned expiry timers remain independent of core polling cadence. Grid,
 battery, consumption and heat-pump power use the same 30-minute limit. Aggregate
 and individual battery charge, available energy and available power expire after
 30 minutes without a successful battery-status acquisition. Battery health,
 cycle counts and historical readings retain their existing policies.
-Production samples more than 60 seconds ahead of receipt are rejected before
-publication or extreme-power confirmation. Healthy responses containing these
-samples do not renew the last accepted reading's freshness; the next fetch may
-accept a revised value with the same timestamp once it falls within the clock
-allowance. Restore rejects samples that were premature at their stored receipt
-time. Diagnostics and sanitized measurement logs expose `future_timestamp`.
+Invalid, future or regressed energy reports cannot renew accepted counters or their freshness.
 
 The per-inverter Lifetime Energy and Power feature switches independently gate
 entity creation. Switching a feature off removes its registered entities, including
@@ -782,8 +775,7 @@ Larger gaps reseed the baseline; decreasing buckets, incompatible rollovers,
 changed intervals, and invalid timestamps remain guarded. The actual averaging
 window is exposed in `last_window_seconds` and consumption-power diagnostics.
 When consumption is calculated from published production, grid and battery watts,
-the oldest contributing sample bounds its 30-minute expiry. Successful near-zero
-production acquisitions follow the production sensor's overnight rule. Missing
+the oldest contributing sample bounds its 30-minute expiry. Missing
 inputs retain the last valid calculation only until its original expiry; fresh
 consumption buckets can supply the existing fallback.
 Grid and Battery Power expose `freshness_reference_utc` separately from their
@@ -814,7 +806,7 @@ evidence for the consumption-bucket fallback. A healthy power balance can coexis
 with an older `missing_consumption` rejection. `power_balance_source_freshness`
 records the effective clock used for each input to the last accepted balance;
 `power_balance_source_timestamps` retains the reported calculation clocks.
-These clocks can differ for retained grid/battery watts and overnight production.
+These clocks can differ for retained power readings.
 
 Consumption Power persists its last valid power balance in Home Assistant's
 restore data, separately from the consumption-bucket delta baseline. During
@@ -832,10 +824,7 @@ calculation from the restored watts or bypass bucket-baseline validation.
 Production, Grid, Battery, and Consumption Power retain the last two distinct
 accepted readings in versioned private Home Assistant restore data. Each reading
 stores native watts, its source timestamp, its effective freshness reference,
-and calculation metadata. Production also preserves its acquisition timestamp.
-Repeated unchanged observations, rejected candidates, and restarts do not renew
-the accepted clocks. Successful overnight near-zero production acquisitions
-retain the existing acquisition-based freshness rule.
+and calculation metadata. Repeated observations, rejected candidates and restarts do not extend the original expiry.
 
 Restoration finishes before entity freshness evaluation and first publication.
 Supported entities reuse persisted discovery metadata. A valid live reading takes
@@ -846,7 +835,7 @@ at their original 30-minute deadline through entity timers without another poll.
 This continuity starts once integration setup permits entity creation; it does
 not bypass authentication, setup failures, or coordinator health checks.
 
-Grid and Battery persist both cumulative samples, source signatures, and interval
+Production, Grid and Battery persist both cumulative samples, source signatures, and interval
 metadata privately, independently of display-state attributes. Their accepted
 watts are separate from mutable calculation baselines, so missing startup data
 and synthetic zero placeholders cannot erase the accepted history. Restored

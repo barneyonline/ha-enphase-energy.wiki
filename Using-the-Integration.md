@@ -21,7 +21,8 @@ Use this page as the operating reference for services, entity locations, tariff 
 - [VPP/ELRP event monitoring](Enphase-Cloud#vpp-events-calendar-and-sensors)
 - [Envoy history migration](Envoy-History-Migration)
 - [Inventory and microinverters](IQ-Microinverters)
-- [Energy dashboard](Using-the-Integration#energy-dashboard)
+- [Live Power](Live-Power)
+- [Energy dashboard](Energy-Dashboard)
 - [IQ EV Charger](IQ-EV-Charger)
 - [Update tariff action](Using-the-Integration#update-tariff-action)
 
@@ -53,14 +54,15 @@ Use these from Developer Tools -> Actions, scripts, automations, or dashboard ac
 | `enphase_ev.clear_reauth_issue` | Clear auth-related Home Assistant repair issues after credentials or cloud access have recovered. | None. | Target an Enphase site/device or provide `site_id`. Use only after the underlying auth problem is resolved; it clears repair notifications such as `reauth_required` and `auth_blocked`. | No |
 | `enphase_ev.try_reauth_now` | Retry reauthentication immediately using stored credentials. | None. | Target an Enphase site/device or provide `site_id`. This only works when the password was stored and should not be looped aggressively while Enphase is blocking authentication. | Yes |
 | `enphase_ev.clear_hems_auth_backoff` | Clear the optional HEMS authentication cooldown after HEMS access has recovered. | None. | Target an Enphase site/device or provide `site_id`. Use for HEMS-only backoff recovery; it does not replace normal Enlighten reauthentication. | Yes |
+| `enphase_ev.live_status_trial` | Diagnose [Live Power](Live-Power) readings. | `config_entry_id` | Use `capture` (default) to compare frames without changing the display, `status` to inspect or `stop` to end a trial. Diagnostic `display` requires `confirm_display: true`. | Yes |
 | `enphase_ev.start_live_stream` | Temporarily request faster cloud status updates. | None. | Target any Enphase entity/device for the site or provide `site_id`. Useful before dashboards or automations need short-lived faster charger status updates. | Yes |
 | `enphase_ev.stop_live_stream` | Stop the live-stream fast-update request. | None. | Target any Enphase entity/device for the site or provide `site_id`. Use when a manual live-stream request is no longer needed. | Yes |
-| `enphase_ev.sync_schedules` | Refresh EV charger schedules and scheduler editor state from Enphase. | None. | Optionally pass one or more charger `device_id` values for a targeted sync. Use after editing schedules in Enphase or when the on-device editor looks stale. | No |
-| `enphase_ev.browse_grid_profiles` | Browse/search installer-only Activation grid profiles for the site's country. Returns response data. | None. | Optionally set `region_code`, `query`, and `commonly_used`. Target a site device or provide `site_id`/`config_entry_id`. Requires confirmed installer access. | No |
+| `enphase_ev.sync_schedules` | Refresh EV charger schedules and scheduler editor state from Enphase. | None. | Select charger targets or pass charger `device_id` values for a targeted sync. Use after editing schedules in Enphase or when the on-device editor looks stale. | No |
+| `enphase_ev.browse_grid_profiles` | Browse/search installer-only Activation grid profiles for the site's country. Returns response data. | None. | Optionally set `region_code`, `query`, and `commonly_used`. Target a site device or provide `site_id`/`config_entry_id`. Enphase checks catalog access. | No |
 | `enphase_ev.refresh_grid_profiles` | Force-refresh Activation reference, site, and selected-region profile data. Returns response data. | None. | Optionally set `region_code` and `commonly_used`. Use after Enphase-side profile/catalog changes, not as a frequent poll. | No |
 | `enphase_ev.set_grid_profile` | Apply an installer-only cloud Activation grid profile. | `profile_id`, `confirm`. | Pass the exact `agf:` profile ID returned by Browse, set `confirm: true`, and optionally specify `region_code` or `gateway_serial`. See [Grid Profile Control](Grid-Profile-Control). | Yes |
-| `enphase_ev.set_export_limit` | Set installer export limiting, including zero export. | `limit_watts` (0–100,000 whole watts). | Optional positive `slew_rate`; feature must be enabled. See [Export Limit](Export-Limit). | Yes |
-| `enphase_ev.disable_export_limit` | Remove the configured installer export limit. | None. | Optional positive `slew_rate`; same feature/installer gates. | Yes |
+| `enphase_ev.set_export_limit` | Set installer export limiting, including zero export. | `limit_watts` (0–100,000 whole watts). | Optional `expected_gateway` and positive `slew_rate`. Enable the feature first. See [Export Limit](Export-Limit). | Yes |
+| `enphase_ev.disable_export_limit` | Remove the configured installer export limit. | None. | Optional `expected_gateway` and positive `slew_rate`. The same permission checks apply. | Yes |
 | `enphase_ev.refresh_export_limit` | Fetch current Export Limit settings. | None. | Select one loaded site; feature and Enphase access checks remain. | Yes |
 | `enphase_ev.update_tariff` | Update IQ Gateway tariff rate entities, billing-cycle details, or tariff structures. | Depends on update type. | See [Update tariff action](Using-the-Integration#update-tariff-action) below. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities). | Yes |
 | `enphase_ev.update_cfg_schedule` | Update the existing Charge From Grid schedule in one cloud write. | At least one of `start_time`, `end_time`, or `limit`. | Target the battery/site or provide `site_id`. Omitted values are preserved from the current CFG schedule. This is the simplest automation path when you only need to adjust the existing CFG window or charge limit. | Yes |
@@ -78,7 +80,7 @@ Since v4.2.4, actions marked **Yes** above require a Home Assistant administrato
 
 #### Selecting action targets
 
-In v4.3.0, charging, battery schedule, Grid Profile, refresh, and authentication actions accept the entity targets offered by the action editor, along with supported device, area, floor, and label selectors. Charging resolves an entity to its owning charger; site actions resolve it to the owning Enphase site. Charging ignores unrelated devices included indirectly through areas, floors, or labels, while an explicitly selected invalid device is rejected. A single-site action rejects targets spanning multiple Enphase sites.
+Use Home Assistant targets and exclusions for charging, charger schedule sync and tariff actions. For example, select an area and exclude a particular charger. Charging and sync skip unrelated devices reached indirectly. An explicitly invalid charger target is rejected. For tariff rates spanning sites, narrow the selection with `site_id` or `config_entry_id`. Single-site actions need one unambiguous site.
 
 In YAML, `target.device_id` is the **Home Assistant device-registry ID**, not the numeric Enphase site ID. Use `data.site_id` for the Enphase identifier, or `data.config_entry_id` where the action offers it. Select targets in the action editor to avoid confusing these identifiers. Actions remain registered during unload/setup retries, but executing them requires a loaded target entry.
 
@@ -93,6 +95,8 @@ data:
 Replace the example entity with your own battery schedule switch.
 
 #### Live-stream actions
+
+For site power, use the [Live Power switch](Live-Power). The following actions request faster charger status updates.
 
 `enphase_ev.start_live_stream` and `enphase_ev.stop_live_stream` are administrator-only, site-scoped actions for **IQ EV Charger live updates**. An Enphase entity, device, area, floor, or label selects the owning site; it does not restrict updates to that entity. Explicit `site_id` or `config_entry_id` selection is also supported. Select one site only.
 
@@ -116,7 +120,7 @@ The advanced actions are intended for the bundled blueprints or carefully contro
 
 #### Grid Profile actions
 
-All three actions require **Enable Installer Grid Profile Controls** under **Options -> Features -> Advanced Features** and confirmed installer-level Activation access. Applying a profile also requires a Home Assistant administrator. A Grid Profile sensor with `support_state: read_only_available` does not grant action access. Prefer a site device/entity target; `site_id` and `config_entry_id` are advanced alternatives.
+All three actions require **Enable Installer Grid Profile Controls** under **Options -> Features -> Advanced Features** and access to the relevant Activation operation. Enphase can decide access when legacy installer status is inconclusive. Applying a profile also requires a Home Assistant administrator. A Grid Profile sensor with `support_state: read_only_available` does not grant action access. Prefer a site device/entity target; `site_id` and `config_entry_id` are advanced alternatives.
 
 ##### Browse Grid Profiles
 
@@ -235,6 +239,8 @@ export_flat_rate: 0.08
 
 Use `*_periods` rows. Days are `1..7` for Monday through Sunday. Times can be `HH:MM` or minutes after midnight. Empty start/end means an all-day/default period.
 
+Current import and export rates include the final minute of a period, including 23:59. Shorter periods take priority over all-day rates, then untimed defaults. Seasonal off-peak rates can supply gaps. Keep day groups distinct and resolve conflicting periods before saving. Dated export prices expire at site-local midnight.
+
 ```yaml
 site_id: "3381244"
 configure_import_tariff: true
@@ -325,46 +331,15 @@ tariff_payload: {...}
 
 ## Control confirmation
 
-In v5, confirmed control values remain visible while requests are processed. Use the owning device’s diagnostic **Update Status** to inspect pending/unconfirmed/failed progress and requested/confirmed attributes. See [Control Updates](Control-Updates) for ownership and the overdue profile Repair.
+**Export Limit**, **System Profile** and **Charge Mode** show pending choices. For automations, use the corresponding read-only sensor for confirmation and [Update Status](Control-Updates) for progress.
 
 ## Energy dashboard
 
-Site energy flow sensors live on the **Enphase Cloud** device and are enabled by default.
+See [Energy Dashboard](Energy-Dashboard) for combined site totals, directional IQ Battery sensors and setup screenshots. [Envoy History Migration](Envoy-History-Migration) covers existing statistics.
 
-In Settings -> Dashboards -> Energy, map:
+For power graphs, **Grid Power** is positive on import and negative on export. **Battery Power** is positive on discharge and negative on charge. See [Live Power](Live-Power) for instantaneous readings and [Enphase Cloud](Enphase-Cloud#consumption-power) for the consumption balance.
 
-- Grid Consumption -> Site Grid Import
-- Return to Grid -> Site Grid Export
-- Solar Production -> Site Solar Production
-- Battery Charge / Discharge -> Site Battery Charge and Site Battery Discharge
-
-Site Consumption is available for total usage dashboards but is optional for Energy.
-
-From v4.2.0, **Site Grid Export** includes solar-to-grid, battery-to-grid, and generator-to-grid energy when Enphase supplies those channels. The upgrade preserves existing total-increasing statistics continuity when moving from the former solar-only composition.
-
-For live dashboard cards, graphs, or automation conditions, the cloud device can also expose:
-
-- `Consumption Power` (production + signed grid + signed battery power, with consumption bucket fallback)
-- `Production Power`
-- `Grid Power`
-- `Battery Power`
-
-**Consumption Power** calculates immediately from valid published power inputs in v5, with consecutive consumption-energy samples as a fallback. Use it for power cards and conditions; retain cumulative **Site Consumption** and the energy totals above for energy statistics. Accepted power readings can bridge short restarts with `using_cached: true` for the remainder of their original 30-minute freshness window. See [the sensor details](Enphase-Cloud#consumption-power) for startup and freshness behavior.
-
-`Grid Power` is signed: positive means grid import and negative means grid export. `Battery Power` is also signed: positive means battery discharge and negative means battery charge.
-
-These live power sensors are informational and are not used for Energy Dashboard totals.
-The derived grid/battery power sensors stay unavailable until the first real lifetime-energy interval arrives after startup or restore, which avoids showing lifetime totals as instantaneous watts or impossible startup spikes. `Production Power` also keeps the last good live sample if the upstream live-power payload is temporarily malformed.
-
-Additional lifetime-energy sensors can appear when supported by your site payloads:
-
-- `Site EVSE Charging`
-- `Site Heat Pump Consumption`
-- `Site Water Heater Consumption`
-
-Optional Heat Pump and Water Heater lifetime entities are only created when those channels are present in the current lifetime-energy/HEMS payloads; unsupported channels are skipped and stale entities are removed.
-
-<a href="images/enphase-cloud-sensors-v5.png" target="_blank" rel="noopener"><img src="images/enphase-cloud-sensors-v5.png" alt="Enphase Cloud Sensors card with Battery Power, Grid Power, Consumption Power, Production Power and cumulative site energy totals. Used for Energy dashboard/migration examples too." width="420"></a>
+Where reported, **Site EVSE Charging**, **Site Heat Pump Consumption** and **Site Water Heater Consumption** provide additional lifetime totals. **Site Consumption** is optional for total usage dashboards.
 
 ## Related pages
 

@@ -22,7 +22,7 @@ First enable **Options -> Features -> Advanced Features -> Enable Installer Grid
 Reading and changing the profile use different capability levels:
 
 - A homeowner/owner account can receive the current profile label from authenticated Enlighten Settings. This creates the **Grid Profile** sensor with `support_state: read_only_available`, but does not expose the control workflow or write actions.
-- Browsing catalogs and applying a profile requires confirmed installer-level Enphase Activation access. The option appears only after the integration confirms installer access and Activation returns at least one region for the site's country.
+- Enphase decides catalog and write access. A country-specific catalog and verified gateway metadata are needed to apply a profile. Inconclusive legacy installer status can still allow a confirmed submission. A read-only Settings label alone grants no write access.
 
 The implementation is cloud-only. It bootstraps the short-lived Activation launch context from authenticated Enlighten Settings, does not authenticate directly to the IQ Gateway, and does not require LAN access or local Gateway credentials. When enabled, owner-read mode refreshes the Settings-derived label hourly without repeatedly calling installer-only Activation endpoints. If discovery is denied and no readable label is available, automatic retries back off from one hour to six hours, then daily. A preserved installer denial still permits another Settings lookup for an owner-readable label.
 
@@ -47,7 +47,7 @@ If you own or are authorised and qualified to service the site but do not have t
    - cloud apply availability.
 6. Explicitly select **Apply the selected grid profile**.
 7. Submit the confirmation.
-8. After Enphase accepts the request, allow up to five minutes for Activation and the Gateway to process it. The Grid Profile sensor updates after Activation reports the new current profile.
+8. The integration submits once. Wait for fresh Activation data to confirm the exact profile ID on the same gateway. A Settings label alone cannot confirm the write.
 
 ![Grid Profile Control confirmation](images/grid-profile-confirm.png)
 
@@ -61,7 +61,7 @@ Installer-backed attributes can include the full `profile_id`, profile group, PE
 
 ## Grid Profile actions
 
-Run these actions from **Developer Tools -> Actions**, scripts, or automations with the feature enabled. **Set Grid Profile** requires a Home Assistant administrator; Browse and Refresh do not add that admin requirement. All three still require installer Activation access. Prefer a site device/entity target. Use `site_id` or `config_entry_id` only when an explicit target is not available. Read-only owner access does not make these actions writable.
+Run these actions from **Developer Tools -> Actions**, scripts, or automations with the feature enabled. **Set Grid Profile** requires a Home Assistant administrator; Browse and Refresh do not add that admin requirement. Enphase checks access to each Activation operation. Prefer a site device/entity target. Use `site_id` or `config_entry_id` only when an explicit target is not available. Read-only owner access does not make these actions writable.
 
 ### Browse Grid Profiles
 
@@ -105,11 +105,13 @@ The action rejects a missing confirmation and profiles outside the site's valid 
 
 ## Troubleshooting
 
+During an Activation outage, verified Enlighten Settings can still supply the current label. A rate limit or server error can delay the catalog even after a Home Assistant restart. Wait for the retry deadline before refreshing.
+
 An enabled Grid Profile Control stays visible during session failures and shows reauthentication guidance. An expired/rejected session is distinct from installer permission denial and takes precedence when errors are mixed. Pending-profile polling stops until session access recovers. Complete **Authentication -> Start Reauthentication**, then reopen the workflow. Accepted requests and confirmed state are reported separately through gateway [Update Status](Control-Updates). Intermediate filter/selection forms use **Next** before the explicit apply confirmation.
 
 | Symptom | Meaning and next step |
 | --- | --- |
-| Grid Profile Control does not appear | First enable **Enable Installer Grid Profile Controls** under Features -> Advanced Features. If already enabled, installer Activation access was not confirmed, no country-scoped regions were returned, or Activation data is temporarily unavailable. Reload after access/data recovers. |
+| Grid Profile Control does not appear | Enable the feature, check catalog access and confirm that Enphase returns regions for the site country. During a service outage, wait for the retry deadline. |
 | Grid Profile sensor appears but control does not | Expected for an owner account. `support_state: read_only_available` means the Settings label is readable but profile catalogs and writes remain installer-only. |
 | **Enable Installer Grid Profile Controls** error | The feature toggle is off. Enable it under **Options -> Features -> Advanced Features**, then allow discovery to complete. |
 | **Session expired or rejected** | Complete Authentication -> Start Reauthentication, then retry. This is not evidence of installer-role denial. |

@@ -95,9 +95,8 @@ Example **Total Array Size** details in kW DC; this capture does not show the se
 | `sampled_at_utc`, `status`, `status_text`, `rssi` | Lifetime Energy | Operational sample, state, and signal details. Stable/high-cardinality device metadata is intentionally omitted to reduce Recorder growth; these remaining attributes are excluded from Recorder history. |
 | `power_w`, AC/DC voltage/current, frequency, temperature, signal, firmware, `sampled_at`, `parameter_ids` | Power | Installer bulk-parameter telemetry and the source parameter mapping. |
 | `total_inverters`, `reporting_inverters`, `status_counts`, `status_summary` | Microinverter Connectivity Status | Fleet reporting and status summary. |
-| `latest_reported_device` | Total Array Size | `Diagnostic sensor` | Static total DC panel nameplate capacity in `kW`, with per-array capacities in `arrays`. Discovered when panel capacity data is accessible and complete. | Select the actual entity in Home Assistant. | `arrays` |
-| Total Inverter Capacity | `Diagnostic sensor` | Static total AC inverter nameplate capacity in `kVA`, with per-array capacities in `arrays`. Discovered independently of panel capacity. | Select the actual entity in Home Assistant. | `arrays` |
-| Microinverter Last Reported | Metadata for the latest reporting inverter. |
+| `arrays` | Total Array Size and Total Inverter Capacity | Per-array DC panel capacity (kW) or AC inverter capacity (kVA). |
+| `latest_reported_device` | Microinverter Last Reported | Metadata for the latest reporting inverter. |
 
 ## Notes
 

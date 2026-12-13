@@ -11,6 +11,8 @@
 ## Operate
 
 - [Using the Integration](Using-the-Integration)
+- [Live Power](Live-Power)
+- [Energy Dashboard](Energy-Dashboard)
 - [Enphase Cloud Device](Enphase-Cloud)
 - [IQ Gateway Device](IQ-Gateway)
 - [IQ Battery Device](IQ-Battery)

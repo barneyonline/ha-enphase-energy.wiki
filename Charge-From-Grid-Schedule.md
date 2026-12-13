@@ -24,6 +24,7 @@ data:
 
 ## Notes
 
+- Check **Charge Battery From Grid** separately. Under [AI Optimisation](IQ-Battery#ai-optimisation) the schedule switch can be unavailable while grid charging is enabled. **Battery CFG Schedule Status** tracks schedule synchronisation.
 - You can provide any combination of `start_time`, `end_time`, and `limit`; omitted values are preserved from the current schedule.
 - This action is preferred over separate start/end/limit updates when you want one cloud update.
 - This is the simplest path for an existing CFG schedule when you do not need the full battery schedule editor or schedule ID based CRUD actions.

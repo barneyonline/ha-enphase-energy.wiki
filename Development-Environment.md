@@ -1,6 +1,6 @@
 <img src="images/banners/enphase-style/development-environment.png" alt="Development Environment banner" width="100%">
 
-Use the repository's pinned Docker environment for reproducible development and validation. The minimum supported Home Assistant version is **2026.10.0**, with Python **3.14**. The `ha-dev` lane pairs that version with `pytest-homeassistant-custom-component==0.13.371` and runs the full integration suite. The separate `ha-minimum` environment and obsolete compatibility paths have been removed.
+Use the pinned Docker environment with Python 3.14, `homeassistant==2026.12.0` and `pytest-homeassistant==2026.12.0`. The `ha-dev` service runs the full integration suite.
 
 ## Start the development environment
 
@@ -28,18 +28,18 @@ The pre-commit configuration also runs full-package strict mypy. CI scopes pull-
 
 ### Coverage
 
-Collect coverage once in place of the plain integration pytest run, then reuse the data. The changed-module gate requires 100% **statement** coverage; branch data is also collected for review. Replace the example `--include` paths with the modules you changed.
+The full suite requires **100% statement and branch coverage**. Collect coverage once in place of the plain pytest run and reuse the data for the changed-module statement check. Replace the example `--include` paths with your changed modules.
 
 ```bash
 docker compose -f devtools/docker/docker-compose.yml exec -e COVERAGE_FILE=/tmp/enphase_ev.coverage ha-dev python -m coverage run --branch --source=custom_components.enphase_ev -m pytest -q tests/components/enphase_ev
-docker compose -f devtools/docker/docker-compose.yml exec -e COVERAGE_FILE=/tmp/enphase_ev.coverage ha-dev python -m coverage report -m --fail-under=95
+docker compose -f devtools/docker/docker-compose.yml exec -e COVERAGE_FILE=/tmp/enphase_ev.coverage ha-dev python -m coverage report -m --fail-under=100
 docker compose -f devtools/docker/docker-compose.yml exec -e COVERAGE_FILE=/tmp/enphase_ev.coverage ha-dev python -m coverage json -o /tmp/enphase_ev.coverage.json
 docker compose -f devtools/docker/docker-compose.yml exec ha-dev python scripts/check_statement_coverage.py --report /tmp/enphase_ev.coverage.json --include="custom_components/enphase_ev/api.py,custom_components/enphase_ev/coordinator.py"
 ```
 
 ### Supported-version validation
 
-The full integration suite covers the supported minimum Home Assistant version in Docker and CI. HACS validation copies pinned validator source into an immutable Home Assistant **2026.10.0** image; hassfest uses a pinned **2026.10.2** image and verifies its version before validation.
+Docker and CI run the full suite against the supported Home Assistant minimum. Check the release workflows for the exact HACS and hassfest validator images.
 
 The quality-scale validator checks bundled `brand/` PNG images. Its legacy `--validate-remote-brands` flag remains accepted and performs the same local checks without requesting retired brands CDN assets.
 
@@ -56,9 +56,7 @@ docker compose -f devtools/docker/docker-compose.yml up -d ha-runtime
 
 ## Dependency maintenance
 
-Upgrade each Home Assistant version and matching test plugin together with its constraints. Routine Python Dependabot version PRs are disabled for these pinned stacks, and standalone updates to `cryptography`, `PyJWT`, `aiohttp`, and `Pillow` are ignored because Home Assistant requires exact versions. Review alerts and resolve applicable advisories through compatible Home Assistant stack upgrades. GitHub Actions updates and other Python security updates remain enabled.
-
-Dependencies whose allowed ranges include patched versions can be updated independently after rebuilding and validating the environment. The 25 October update pins `certifi==2026.10.19`, `filelock==4.2.1`, and `virtualenv==21.14.9`, and aligns Black at `26.10.1` across requirements, constraints, and pre-commit. Home Assistant 2026.10.0 still requires `uv==0.12.23` and `Pillow==12.3.0`; their documented advisories await a compatible Home Assistant upgrade. CI uses `astral-sh/setup-uv` v10.3.0.
+Upgrade Home Assistant and its matching test plugin together. Check [requirements](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/devtools/docker/requirements-dev.txt) and [tooling constraints](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/devtools/docker/constraints-dev.txt) before rebuilding the image. See [the release contribution guide](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/CONTRIBUTING.md) for the validation sequence.
 
 ## Firmware catalog maintenance
 

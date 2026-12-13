@@ -12,6 +12,7 @@ Use the UI to select the target device or entity. Replace placeholders like `<de
   - [Start charging (explicit amps)](#start-charging-explicit-amps)
   - [Stop charging](#stop-charging)
   - [Trigger an OCPP message](#trigger-an-ocpp-message)
+  - [Start Live Power](#start-live-power)
   - [Start live stream (short burst of fast updates)](#start-live-stream-short-burst-of-fast-updates)
   - [Export Limit actions](#export-limit-actions)
   - [Grid Mode actions](#grid-mode-actions)
@@ -81,6 +82,16 @@ target:
   device_id: <device_id>
 data:
   requested_message: MeterValues
+```
+
+### Start Live Power
+
+Choose your gateway’s [Live Power](Live-Power) switch. The session stops automatically within 15 minutes. Use `switch.turn_off` to end it sooner.
+
+```yaml
+action: switch.turn_on
+target:
+  entity_id: switch.iq_gateway_live_power
 ```
 
 ### Start live stream (short burst of fast updates)
@@ -426,6 +437,8 @@ mode: single
 
 ### Load shedding: resume charging when load recovers
 
+An explicit Start Charging call can run during Scheduled Charging. This example checks the confirmed **Charge Mode sensor** for Manual Charging before starting. Use your house power sensor and select the same charger for Charge Mode, Vehicle Connection and the action target. Add a flag if only sessions paused by your load-shedding automation should resume.
+
 ```yaml
 alias: Resume EV charging when load recovers
 description: ""
@@ -435,6 +448,9 @@ trigger:
     below: 6000
     for: "00:05:00"
 condition:
+  - condition: state
+    entity_id: sensor.iq_ev_charger_charge_mode
+    state: "MANUAL_CHARGING"
   - condition: state
     entity_id: binary_sensor.iq_ev_charger_plugged_in
     state: "on"

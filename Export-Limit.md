@@ -4,7 +4,7 @@ Use this page to configure installer-only IQ Gateway export limiting. This featu
 
 ## Requirements
 
-Enable **Configure / Options -> Features -> Advanced Features -> Enable Export Limit Controls**, then open **Advanced -> Export Limit**. You need an authenticated installer session and a supported single current gateway. Replaced gateways retained in cloud history are resolved against current inventory; multiple active gateways, dynamic limiting, incomplete settings, and mismatched installer forms cannot be edited through this feature.
+Enable **Configure / Options -> Features -> Advanced Features -> Enable Export Limit Controls**, then open **Advanced -> Export Limit**. The integration reads settings from a verified active gateway and checks the editable Enlighten form before submitting changes. Readings can remain available during an Activation outage. Writes require Enphase permission. Replaced gateways retained in cloud history are resolved against current inventory; multiple active gateways, dynamic limiting, incomplete settings, and mismatched installer forms cannot be edited through this feature.
 
 Enphase installer access and Home Assistant administrator status are separate. All three Export Limit actions require both the applicable Enphase permission and an administrator when called with a user context. See [Installer Access](Installer-Access).
 
@@ -34,7 +34,7 @@ The integration preserves the gateway's positive slew rate when the installer fo
 
 **Default Settings** saves the limit and optional positive slew-rate override used when selecting **Enabled** in the device control. The initial default limit is **0 W**. Saving defaults does not write to the Gateway. **Restore slew rate from gateway** clears the saved override; it does not itself change gateway settings. Slew rates accept up to two decimal places.
 
-On Home Assistant **2026.11 and newer**, checking **Restore slew rate from gateway** hides the manual slew-rate field. On **2026.10**, the field remains visible, but its value is ignored while restoration is selected. Restoration reads fresh gateway settings before clearing the saved override.
+Checking **Restore slew rate from gateway** hides the manual field and reads fresh gateway settings before clearing the saved override.
 
 The IQ Gateway **Controls** section contains an **Export Limit** selector with translated choices **Enabled** and **Disabled**. Enabled submits the saved default limit, including zero export. The raw selector options for YAML are `enable_limit` and `disable_limit`. Use the actions below for an explicit watt value.
 
@@ -44,11 +44,13 @@ The IQ Gateway **Controls** section contains an **Export Limit** selector with t
 
 | Entity | Meaning |
 | --- | --- |
-| Export Limit selector | Confirmed enabled/disabled state. Attributes: `default_limit_watts`, `default_slew_rate`, `slew_rate_source`. |
-| Export Limit sensor | Confirmed gateway setting: `disabled`, `zero_export`, `limited`, or `unsupported`. Attributes include `confirmed_watts`, `requested_watts`, `requested_action`, `request_status`, `pending`, `pending_requested_at`, `slew_rate`, `requested_slew_rate`, and `last_successful_readback`. |
+| Export Limit selector | Requested choice during a pending write, otherwise confirmed state. Attributes: `default_limit_watts`, `default_slew_rate`, `slew_rate_source`. |
+| Export Limit sensor | Confirmed gateway setting: `disabled`, `zero_export`, `limited`, or `unsupported`. Attributes include `gateway_identity`, `confirmed_watts`, `requested_watts`, `requested_action`, `request_status`, `pending`, `pending_requested_at`, `slew_rate`, `requested_slew_rate`, and `last_successful_readback`. |
 | Gateway Update Status | Diagnostic control progress. Export Limit appears under `updates.export_limit`. See [Control Updates](Control-Updates). |
 
 The integration checks rapidly for up to **ten minutes**, then creates **Export Limit update unconfirmed** in **Settings -> System -> Repairs** and continues checks at the standard interval. A pending request blocks conflicting writes. Unknown write outcomes are not retried automatically. Refresh status and verify the gateway configuration before deciding on another request. Pending Export Limit requests survive restart and resume as unconfirmed.
+
+For **set_export_limit** and **disable_export_limit**, pass the sensor’s `gateway_identity` as `expected_gateway` to bind a command to that gateway. A replacement detected before submission blocks the write. Review the new gateway before issuing another request. Enphase retry deadlines can delay confirmation. A delayed readback does not resubmit the command.
 
 <a href="images/export-limit-status-v5.png" target="_blank" rel="noopener"><img src="images/export-limit-status-v5.png" alt="Export Limit detail in Disabled state with Pending false and no requested setting; the gateway slew rate is 6,980 W/sec." width="420"></a>
 

@@ -5,9 +5,9 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Runtime updates reviewed through [commit `bab3047d`](https://github.com/barneyonline/ha-enphase-energy/commit/bab3047d57690a9db037ddf35fda42e37d02fee5) on **25 October 2026**, including releases through v5.2.1. Historical endpoint capture dates and observations are retained; this review does not imply new live endpoint or physical-device validation.
+Reviewed on **13 December 2026** against [Enphase Energy v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0). Historical capture dates remain unchanged. This review covers code and documentation only.
 
-Home Assistant action schemas are separate from these HTTP endpoints. In v4.3.0, supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
+Home Assistant action schemas are separate from these HTTP endpoints. Supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
 
 Authenticated retries rebuild headers from current credentials after login. Sanitized HTTP errors retain bounded `enphase_error_status` metadata so battery-profile cancellation recognizes `409 ALREADY_PROCESSED` without relying on raw response text. Optional weather errors are normalized before logging.
 
@@ -21,7 +21,7 @@ _This reference consolidates observed Enlighten mobile/web APIs across EV chargi
 - **Base URL:** `https://enlighten.enphaseenergy.com`
 - **Auth:** The current implementation is cookie-first. Login establishes an Enlighten session cookie jar, then the client best-effort fetches an access token from the first-party `GET /users/self/token` route and retains any session cookies rotated during token minting. Many reads work with cookies plus `e-auth-token`; scheduler, HEMS, and timeseries families prefer or require `Authorization: Bearer <jwt>`. BatteryConfig follows the homeowner web-app request shape instead of one universal bearer/e-auth/cookie overlay.
 - **Privacy:** Example identifiers, account details, LAN metadata, and credentials in this document use placeholders. Raw browser-export request headers often contain JWTs, cookies, email addresses, user IDs, LAN IPs, MAC addresses, and serial numbers; those values must be redacted before captures are shared or committed. When this spec lists "observed values", it intentionally preserves non-sensitive enum/flag values so newly seen behavior is not lost.
-- **Evidence date:** Runtime implementation updates were reviewed through commit `bab3047d` on 2026-10-25. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
+- **Evidence date:** Runtime implementation updates were reviewed through v5.8.0 on 2026-12-13. New browser/mobile captures should record the capture date, client surface, and endpoint family near the affected section.
 - **Payload examples:** Examples should be minimal shape excerpts. Prefer fields that drive parsing, auth, controls, or diagnostics, and omit long arrays or app-shell metadata unless those details affect implementation.
 - **Path Variables:**
   - `<site_id>` - numeric site identifier
@@ -254,9 +254,9 @@ Status labels:
 | Site bootstrap payload | `GET` | `/app-api/<site_id>/data.json?app=<id>&device_status=non_retired&is_mobile=<id>` | authenticated session cookies + `e-auth-token` | Browser capture only |
 | Filtered site-device inventory | `POST` | `/service/site-device/api/v2/devices/list` | `e-auth-token` + cookies | Browser capture only |
 | Site live-stream flags | `GET` | `/app-api/<site_id>/show_livestream` | authenticated session cookies | Runtime |
-| Site live-status MQTT authorizer | `GET` | `/pv/aws_sigv4/livestream.json?serial_num=<gateway_sn>` | authenticated Enlighten session cookies + `e-auth-token`; browser capture used `Accept: */*`, `Referer: /web/<site_id>/today/graph/hours?v=3.4.0`, `X-Requested-With: XMLHttpRequest` | Browser capture only |
+| Site live-status MQTT authorizer | `GET` | `/pv/aws_sigv4/livestream.json?serial_num=<gateway_sn>` | authenticated Enlighten session cookies + `e-auth-token`; browser capture used `Accept: */*`, `Referer: /web/<site_id>/today/graph/hours?v=3.4.0`, `X-Requested-With: XMLHttpRequest` | Runtime for Live Power, scheduled MQTT and relay reads |
 | Site live-vitals MQTT authorizer | `GET` | `/pv/aws_sigv4/livestream.json?serial_num=<gateway_sn>&live_debug=true` | authenticated Enlighten session cookies + `e-auth-token`; same browser XHR shape as the live-status authorizer | Browser capture only |
-| Site latest power | `GET` | `/app-api/<site_id>/get_latest_power` | `e-auth-token` + cookies | Runtime |
+| Site latest power | `GET` | `/app-api/<site_id>/get_latest_power` | `e-auth-token` + cookies | Endpoint diagnostics only |
 | Site currency conversion settings | `GET` | `/app-api/<site_id>/get_currency_conversion.json` | authenticated session cookies + `e-auth-token` | Browser capture only |
 | Requested battery usage hint | `GET` | `/app-api/<site_id>/get_requested_battery_usage` | authenticated session cookies + `e-auth-token` | Browser capture only |
 | Site performance widget flags | `GET` | `/app-api/<site_id>/performance_widgets` | authenticated session cookies + `e-auth-token` | Browser capture only |
@@ -289,11 +289,11 @@ Status labels:
 | Battery backup history | `GET` | `/app-api/<site_id>/battery_backup_history.json` | `e-auth-token` + cookies | Runtime |
 | Grid eligibility | `GET` | `/app-api/<site_id>/grid_control_check.json` | `e-auth-token` + cookies | Runtime |
 | Activation auth bootstrap | `GET` | `/systems/<site_id>/details` | authenticated Enlighten Settings HTML contains the short-lived Activation JWT and launch context; current pages interpolate it into `https://activations-ui.enphaseenergy.com/`, while older pages embed a same-origin `/app/activation_ui/` URL; token and referer remain in memory only | Runtime |
-| Activation reference data | `GET` | `/service/activation_service/api/details/reference_data` | session cookies with `enlighten_manager_token_production` synchronized to the Activation JWT, plus the JWT in `enlm-token` | Runtime |
+| Activation reference data | `GET` | `https://api.enphaseenergy.com/api/v4/details/reference_data` | `enlm-token` with the Activation JWT | Runtime |
 | Activation site record | `GET` | `/service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host` | synchronized Activation cookie, exact launch referer, and `Authorization: Bearer <activation_jwt>`; account role with Activation access | Runtime |
 | Activation gateway list | `GET` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list` | same synchronized Activation bearer/cookie/referer context; installer access | Runtime |
-| Activation grid profile catalog | `POST` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/grid_profiles_filtered` | same synchronized Activation context; installer access | Runtime |
-| Activation grid profile apply | `PUT` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/envoys` | same synchronized Activation context; installer access and explicit confirmation | Runtime |
+| Grid profile discovery | `POST` | `/service/activation_backend_ms/api/v4/systems/<site_id>/grid_profiles_filtered` | synchronized Activation bearer/cookie/referer context; Enphase decides catalog access | Runtime |
+| Apply grid profile | `PUT` | `/service/activation_backend/api/gateway/v4/systems/<site_id>/envoys` | synchronized Activation bearer/cookie/referer context and verified gateway metadata; Enphase decides write access | Runtime |
 | Dry contact settings | `GET` | `/pv/settings/<site_id>/dry_contacts` | `e-auth-token` + cookies | Runtime |
 | Microinverter inventory | `GET` | `/app-api/<site_id>/inverters.json` | `e-auth-token` + cookies | Runtime |
 | Array Builder capacity inventory | `GET` | `/service/builder/api/v3/systems/<site_id>/arrays?locale=<locale>` | authenticated session cookies; general homeowner access unverified | Runtime |
@@ -316,7 +316,7 @@ Status labels:
 | EV charger config read/write | `POST/PUT` | `/service/evse_controller/api/v1/<site_id>/ev_chargers/<sn>/ev_charger_config` | `Authorization: Bearer <token>` overlay on top of session cookies / base EV headers | Runtime |
 | Charge mode preference | `GET/PUT` | `/service/evse_scheduler/api/v1/iqevc/charging-mode/<site_id>/<sn>/preference` | bearer token + session headers | Runtime |
 | BatteryConfig site settings | `GET` | `/service/batteryConfig/api/v1/siteSettings/<site_id>?userId=<user_id>` | official-web BatteryConfig shape: `Accept`, `Origin`, `Referer`, Chrome-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | Runtime |
-| BatteryConfig MQTT authorizer bootstrap | `GET` | `/service/batteryConfig/api/v1/mqttSignedUrl/<site_id>` | official-web BatteryConfig shape: `Accept`, `Origin`, `Referer`, Chrome-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | Browser capture only |
+| BatteryConfig MQTT authorizer bootstrap | `GET` | `/service/batteryConfig/api/v1/mqttSignedUrl/<site_id>` | BatteryConfig authorization variants, with the signed response treated as sensitive | Runtime for eligible reserve writes |
 | BatteryConfig third-party settings | `GET` | `/service/batteryConfig/api/v1/<site_id>/thirdPartyControlSettings` | official-web BatteryConfig shape: `Accept`, `Origin`, `Referer`, Chrome-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | Browser capture only |
 | BatteryConfig schedules | `GET` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | official-web BatteryConfig read shape: `Accept`, `Origin`, `Referer`, Chrome-style `User-Agent`, `Username`; suppress `Authorization`, `Cookie`, `X-CSRF-Token`, `X-Requested-With`; current client uses primary variant with `e-auth-token` + `requestid` and lean fallback without them | Runtime |
 | BatteryConfig schedule create | `POST` | `/service/batteryConfig/api/v1/battery/sites/<site_id>/schedules` | BatteryConfig write shape plus `X-XSRF-Token`; live verification on the affected site showed create should send explicit `isEnabled`; on affected sites the verified working shape is the raw-cookie browser request (`Cookie`, `e-auth-token`, `Username`, `X-XSRF-Token`, `X-Requested-With`) sent from a stateless client session so aiohttp does not merge cookie-jar state; current client falls back across cookie-backed, primary, lean, and mixed-auth variants | Runtime |
@@ -747,13 +747,13 @@ Observed behavior:
 - The topic can be subscribed over the same AWS IoT WebSocket/custom-authorizer transport documented in `2.9.2.a`, using the site live-status authorizer credentials and `Origin: https://enlighten.enphaseenergy.com`.
 - A bounded 30-second local probe subscribed successfully to the returned EVSE topic while the charger was connected but not plugged in; no MQTT messages were emitted in that idle state.
 - A bounded active-charging capture also subscribed successfully to the returned EVSE topic, but the topic emitted no MQTT messages during a labeled 30-second capture. In the same window the gateway Live Status topic emitted binary frames and Live Vitals emitted JSON frames.
-- A later HAR did not preserve WebSocket/MQTT frames, but the captured web-app JavaScript shows the EVSE live-status component expects this topic to emit JSON payloads. The frontend parses `payloadString` as JSON, matches the destination topic with the EVSE live-stream regex, and decodes fields such as `power_W`, `power_W_l1`, `power_W_l2`, `power_W_l3`, `power_W_exp`, and phase-suffixed `meter` values. The EVSE-only energy-flow calculation treats `power_W / 1000` as charging kW, `power_W_exp / 1000` as discharging/export kW, and `meter / 1000` as grid kW. This is code-derived until a real EVSE MQTT frame is captured.
+- A later HAR did not preserve WebSocket/MQTT frames, but the captured web-app JavaScript shows the EVSE live-status component expects this topic to emit JSON payloads. The frontend parses `payloadString` as JSON, matches the destination topic with the EVSE live-stream regex, and decodes fields such as `power_W`, `power_W_l1`, `power_W_l2`, `power_W_l3`, `power_W_exp`, and phase-suffixed `meter` values. The EVSE-only energy-flow calculation treats `power_W / 1000` as charging kW, `power_W_exp / 1000` as discharging/export kW, and `meter / 1000` as grid kW. The export and meter interpretations come from frontend code.
 - The EVSE-specific AWS authorizer path observed in the frontend is `GET /service/evse_controller/api/v1/aws_sigv4/livestream/<site_id>`. It returns the same style of AWS IoT custom-authorizer fields used by the other MQTT live streams.
 - The same JavaScript includes a per-charger retry path, `GET /service/evse_controller/<site_id>/ev_chargers/<charger_sn>/retry_start_live_stream`, used when the UI retries a device live-stream subscription.
 - A bounded 60-second active-charging probe using the EVSE-specific authorizer connected and subscribed to the EVSE topic successfully, but still received no EVSE topic messages. A parallel probe mirroring the web-app Live Vitals behavior subscribed to both `v1/live-debug/json/<stream_id>` and the EVSE topic; it received Live Vitals JSON frames every roughly 5 seconds and no EVSE topic frames.
 - Additional bounded 30-second probes tried the EVSE-specific authorizer with the exact topic, `v1/evse/prod/live-stream/+`, `v1/evse/prod/live-stream/#`, QoS 1, MQTT 3.1, MQTT 3.1.1, the gateway Live Status authorizer, the Live Vitals authorizer plus EVSE topic, retry-before-subscribe, and retry-after-subscribe. Exact-topic subscriptions received successful MQTT SUBACK grants, confirming the broker accepted the subscription, but no EVSE topic frames were received. Omitting `site-id` from the MQTT username caused AWS IoT disconnects, so `site-id` appears required.
 - A subsequent request to `GET /service/evse_sse/subscribeEvent?key=<site_id>` was observed immediately afterward. The browser request used `Accept: text/event-stream`, `Cache-Control: no-cache`, `Pragma: no-cache`, a bearer JWT in `Authorization`, `e-auth-token`, and the same `/web/<site_id>/today/graph/hours?v=3.4.0` referer. A short active-charging local probe returned only the `INIT` event and an empty message payload.
-- Open capture target: identify the web source for the charger card's voltage/current/power fields. They were visible in the browser UI during charging, but were not present in the EVSE MQTT topic, the Live Vitals MQTT JSON payload, the short SSE probe, or the two observed status endpoints.
+- A later first-party charging capture confirmed `power_W` in per-charger MQTT JSON. It also included `ac_rms_v` and `ac_rms_i`. The charging state arrives separately from charger status.
 
 <a id="api-2-4"></a>
 
@@ -1099,6 +1099,7 @@ Observed lifetime response:
 Observed response behavior:
 - The lifetime endpoint returns a flat JSON object rather than a `meta`/`data` envelope.
 - `iqevc` is a dense energy-bucket array for the site-level EVSE stream; zero-valued buckets are preserved and should not be dropped.
+- Directional energy uses `grid_battery`, `solar_battery`, `battery_home` and `battery_grid` in Wh. The integration checks aligned daily coverage and the direct charge and discharge totals before publishing. See [directional source validation](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/docs/api/directional_battery_power.md).
 - `charger_iqevc` is nested by calendar year and then charger UUID/serial, allowing yearly per-charger totals to coexist with the site-level series.
 - `start_date` is the earliest bucket date in the returned history and `last_report_date` is an epoch-seconds cursor for the most recent charger report.
 - `update_pending` was observed as `false`.
@@ -1578,9 +1579,9 @@ Observed payload format:
 - Payloads are binary and protobuf-like, not JSON.
 - The 60-second capture used 168-byte frames.
 - Numeric power values are signed varints scaled by `1_000_000` to kW.
-- The first subfield in each repeated power group matched the visible web-app Live Status values. The second subfield often held a nearby related value; its meaning is not confirmed.
+- Each meter channel reports signed active power in milliwatts and apparent power in millivolt-amperes. Divide by one million for kW and kVA respectively.
 
-Decoded field mapping from two web-app screenshot comparisons:
+Field mappings from Enphase schemas and web-app captures (see [release API specification](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/docs/api/api_spec.md)).
 
 | Live Status UI value | Protobuf-like path | Conversion | Notes |
 | --- | --- | --- | --- |
@@ -1588,14 +1589,17 @@ Decoded field mapping from two web-app screenshot comparisons:
 | Battery charging/discharging | root `field3.field2.field1` | divide by `1_000_000` | Positive value matched green "Discharging" in observed captures. Negative/charging semantics still need a direct charge-mode capture. |
 | Grid import/export | root `field3.field3.field1` | divide by `1_000_000` | Negative value matched "Exporting"; near-zero matched "Idle". |
 | Home consuming | root `field3.field4.field1` | divide by `1_000_000` | Matched orange home load. The balance relationship was `home ~= solar + battery + grid`. |
-| EV charger consuming | root `field3.field4.field2` | divide by `1_000_000` | Candidate mapping. During an active charging capture, early frames were around `7.10-7.12` kW while the Live Status charger card showed `7.1` kW. A later labeled 30-second capture saw this path fluctuate from roughly `7.25` to `9.45` kW while the EVSE MQTT topic remained silent. |
+| Home apparent power | root `field3.field4.field2` | divide by `1_000_000` for kVA | The value can resemble EV charger watts when the charger dominates the home load. The EVSE MQTT path is documented in `2.3`. |
 | Battery state of charge | root `field3.field6` | integer percent | Matched the battery charge percentage. |
-| System profile / mode | root `field3.field5` | enum/integer | Observed value `2` while the UI showed Self-Consumption; mapping needs more modes. |
-| Grid status | root `field3.field8` | enum/integer | Observed value `6` while UI showed On Grid; mapping needs more states. |
+| Gateway battery mode | root `field4` | enum | `0` Full Backup, `1` Self-Consumption, `2` Savings, `-1` Unknown. AI Optimization comes from battery configuration in the Live Status frontend code examined. |
+| Grid status | root `field3.field5` | enum | `1` open, `2` closed, `3` off-grid with AC present, `4` off-grid ready for resync, `5` waiting to initialize on-grid |
+| PowerMatch enabled | root `field9.field1` | Boolean | The frontend gates visibility on `field9.field4` (`isSupported`). |
+| Battery microinverters | root `field9.field3` and `field9.field2` | active and total counts | The frontend displays `runningPCUCount` out of `totalPCUCount` from the same message. |
+| Generator relay | root `field3.field8` | enum | Grid Mode exposes `generator_relay_status` for values 6–11 (open, closed, startup, sync ready, AC stable, AC unstable). |
 | Battery reserve/limit hint | root `field3.field11.field1`, `field3.field11.field2` | integer / scaled integer | Observed values aligned with charge percentage and a `9900`-style value, likely a percent scaled by 100; exact semantics unconfirmed. |
 
 Implementation notes:
-- Treat this stream as an experimental short-lived live-status source. Do not auto-renew indefinitely.
+- [Live Power](Live-Power) uses complete frames for bounded sessions and optional scheduled samples. A dedicated relay read can take priority for grid confirmation. Cumulative energy and control inputs retain their own sources.
 - Do not log raw authorizer payloads, MQTT usernames, cookies, JWTs, exact topic IDs, site IDs, serial numbers, email addresses, or binary frames from real accounts.
 - Keep captures bounded and disconnect explicitly even when the server advertises a 15-minute duration.
 - The BatteryConfig MQTT authorizer at `5.1` returned a `v1/server/response-stream/<stream_id>` topic and emitted no passive telemetry in a 60-second local capture; do not conflate that response stream with this `v1/live-stream/<stream_id>` site telemetry stream.
@@ -1757,7 +1761,7 @@ Notes:
 - Treat a missing, non-numeric, or non-finite `value` as no sample rather than coercing to `0`.
 - Observed timestamps are epoch seconds, but the parser also accepts epoch milliseconds.
 - The observed capture returned `value=-30`, confirming the field can go negative. Preserve negative samples rather than clamping to `0`; they likely represent net import or reverse power flow.
-- The normalized runtime field is `current_power_consumption_w` with source `app-api:get_latest_power`.
+- The runtime keeps this endpoint for diagnostics. Production Power uses the `solar_production` lifetime-energy flow when fresh MQTT watts are unavailable.
 
 <a id="api-2-9-3-a"></a>
 
@@ -4124,24 +4128,23 @@ When enabled, cloud-only Grid Profile monitoring and control first bootstrap the
 
 ```http
 GET /systems/<site_id>/details
-GET /service/activation_service/api/details/reference_data
+GET https://api.enphaseenergy.com/api/v4/details/reference_data
 GET /service/activation_backend/api/gateway/v4/activations/<site_id>?expand=owner,host
 GET /service/activation_backend/api/gateway/v4/systems/<site_id>/devices/list
-POST /service/activation_backend/api/gateway/v4/systems/<site_id>/grid_profiles_filtered
+POST /service/activation_backend_ms/api/v4/systems/<site_id>/grid_profiles_filtered
 PUT /service/activation_backend/api/gateway/v4/systems/<site_id>/envoys
 ```
 
 Implementation rules:
 
 - Parse the validated JWT and exact launch referer from `/systems/<site_id>/details`. Current Settings pages use a cross-origin `https://activations-ui.enphaseenergy.com/` template; older pages used a same-origin `/app/activation_ui/` URL. Keep the context in memory only.
-- Synchronize the JWT into `enlighten_manager_token_production`, use it as `enlm-token` for reference data, and use `Authorization: Bearer <activation_jwt>` plus the exact bootstrapped referer for Activation backend calls. On `401`/`403`, clear the context, bootstrap once, rebuild headers, and retry once.
+- Reference data uses a stateless request with `enlm-token` and the Enlighten origin and root referer. Activation backend calls use the synchronized cookie, bearer and bootstrapped referer.
 - When an owner account is denied by installer-only Activation calls but Settings exposes Gateway profile labels, publish those labels with `support_state=read_only_available`. Refresh them hourly without recording the expected role denial as an endpoint failure. A preserved installer denial still permits Settings-based discovery; denied discovery without a readable label backs off from one hour to six hours, then daily.
-- Confirm installer access before exposing the Options flow, catalogs, or browse/refresh/set actions. Read-only state never grants write capability. The set action additionally requires a Home Assistant administrator.
+- Enphase decides catalog access and can evaluate explicitly confirmed writes with verified gateway metadata when legacy installer status is inconclusive. A Settings label grants no write capability. Set requires a Home Assistant administrator.
 - Derive the site country from Activation metadata first, then compatible site metadata fallbacks; expose only regions for that country.
 - The filtered profile request sends `country`, `state`, and `commonly_used`.
 - Apply sends a list containing `grid_profile_id`, `serial_num`, `ensemble_envoy`, and `part_num` when available. Preserve the complete `agf:` profile ID.
-- HTTP success means the cloud accepted the request, not that the Gateway has completed it. Follow Activation status for up to five minutes.
-- Multiple gateways require an explicit or unambiguous target. Writes are serialized and unconfirmed pending state expires after the follow-up window.
+- Submit once and confirm the exact profile ID on the same gateway through fresh Activation data. Settings can supply a verified fallback label during outages. Retry deadlines survive restarts.
 - No local Gateway `/installer/agf/*` endpoint or local installer authentication is used.
 
 <a id="api-2-d"></a>
@@ -5319,9 +5322,7 @@ The integration implements an opt-in Export Limit surface based on these contrac
 The IQ Gateway selector enables the saved default watts (initially zero) or disables
 limiting. Advanced defaults include an optional slew-rate override; restoring it
 clears the override after fresh gateway readback. Saving defaults is local only.
-On Home Assistant 2026.11 and newer, Restore Slew Rate hides the manual rate field;
-on 2026.10 the field remains visible. Restoration ignores a submitted manual rate
-on either version and does not itself write gateway settings.
+Restore Slew Rate hides the manual field and ignores submitted manual values. Set and disable accept `expected_gateway` from the sensor’s `gateway_identity`. The runtime verifies active inventory and the editable form before submitting.
 Automation writes accept an optional positive `slew_rate` (W/sec, up to two decimal
 places); omission preserves the live gateway value. Readback must match the
 requested slew rate as well as the requested limit. The Export Limit sensor
@@ -6126,6 +6127,7 @@ Observed usage:
 - The integration uses MQTT 3.1.1 (`protocolVersion: 4`), no password, and `Origin: https://battery-profile-ui.enphaseenergy.com`.
 - The returned `topic` is treated as the response stream subscription topic before issuing the matching battery-settings `PUT`.
 - A 60-second local probe subscribed to the returned `v1/server/response-stream/<stream_id>` topic without issuing a paired write and received no passive telemetry. Use `2.9.2.a` for the separate web-app Live Status telemetry stream.
+- A matching BatteryConfig response can update reserve request status or trigger a fresh System Profile read. Confirm values through fresh configuration or profile data. Never persist the signed authorizer response.
 
 <a id="api-5-2"></a>
 
@@ -7707,7 +7709,7 @@ Implementation notes:
 - Diagnostics include multi-site health, endpoint-family cooldown/backoff state, payload health for EVSE summary/status, site-energy per-flow metadata, tariff health, heat-pump runtime diagnostics, and firmware catalog status.
 - Recurring HEMS inventory and Heat Pump runtime polling runs only when the Heat Pump device group is selected; setup/reconfigure discovery probes and the HEMS lifetime fallback for other selected energy channels remain independent.
 - VPP diagnostics expose enrollment/availability state, aggregate counts, last-success/cache flags, and truncation. `coordinator.vpp_credential_selection` records credential-source, eligibility/expiry categories, and bounded fallback use at request time; downloading diagnostics makes no request or new credential selection. `coordinator.vpp.session_renewal` records attempt time, HTTP status, fixed outcome/skip/suspension reasons, and the next allowed renewal time. Tokens, account IDs, raw bodies, and exception text are excluded, as are raw site, enrollment, program, event, Gateway, and request identifiers.
-- EVSE live `Power` is derived integration state, not a raw Enphase response field. The coordinator attaches a per-charger derived snapshot after status normalization, using lifetime-energy deltas, previous samples, active connector state, nominal voltage, and charger topology/current-limit metadata.
+- EVSE Power uses fresh charger MQTT `power_W` when available. The fallback estimates watts from lifetime-energy changes, active connector state, nominal voltage and charger throughput.
 - EVSE charge-mode, green-battery, and app-auth writes route through the EVSE runtime so optimistic caches, pending toggle windows, degraded-service marking, and follow-up refreshes stay consistent across entity platforms.
 - Optional degraded-service Repair issues are controlled by the entry option `degraded_service_repair_issues`. When disabled, scheduler, session-history, site-energy, auth-settings, and HEMS-auth degraded states still appear in diagnostics/System Health, but their optional Repair issues are cleared and not recreated.
 - Sensitive identifiers, tokens, cookies, LAN addresses, emails, and raw payload snippets are redacted or summarized before inclusion. Charger profile UUIDs and cached schedule serials are redacted; scheduler-mode map keys become distinct per-export `[charger_N]` markers without merging modes or changing runtime caches.
@@ -7726,7 +7728,6 @@ Endpoint-specific variations are documented in the affected sections so implemen
 Cross-cutting unresolved items:
 - Local LAN endpoints (`/ivp/pdm/*`, `/ivp/peb/*`) exist but require installer permissions; they are outside the current owner-account cloud runtime.
 - Activation grid-profile control now reproduces the web UI's bearer, cookie, and referer context. The remaining open question is whether Enphase exposes an explicit role/capability flag that avoids probing optional Activation endpoints to confirm installer eligibility.
-- Real EVSE MQTT frames have not yet been captured, even though the broker accepts exact-topic subscriptions. The charger card's instantaneous voltage/current/power source remains the main open telemetry capture target.
 - Heat-pump write-path behavior remains unresolved; current HEMS captures cover inventory, runtime state, event diagnostics, timeseries, and stream toggles only.
 
 ---

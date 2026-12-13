@@ -9,6 +9,7 @@ Use this page to diagnose authentication, missing entities, degraded cloud servi
   - [Home Assistant compatibility](#home-assistant-compatibility)
   - [Missing entities or controls](#missing-entities-or-controls)
   - [Update frequency and rate limits](#update-frequency-and-rate-limits)
+  - [Live Power and directional readings](#live-power-and-directional-readings)
   - [Measurements become unavailable while other sensors still update](#measurements-become-unavailable-while-other-sensors-still-update)
   - [Battery reserve differs from the gateway](#battery-reserve-differs-from-the-gateway)
   - [Charger current or solar mode looks wrong](#charger-current-or-solar-mode-looks-wrong)
@@ -44,7 +45,7 @@ If you see **401 Unauthorized**, open integration options and run **Start reauth
 
 In v4, reauthentication and password removal are under **Options -> Authentication**. **Start reauthentication** refreshes credentials/tokens without removing the entry. **Forget stored password** removes only the optional saved password and disables automatic password-based refresh; it does not remove the integration. Authentication uses Enphase's current first-party session-token endpoint and retains rotated session cookies; the retired Entrez token mint is no longer used.
 
-v4.3.0 fixes automatic reauthentication waiting on the active polling lock and authenticated retries retaining old headers after login succeeds. Upgrade if automatic recovery stalls; remembered credentials and normal Enphase lockout rules still apply.
+Reauthentication verifies access to the configured site before replacing credentials. If sign-in succeeds but the site is missing, check that the account still has access in Enlighten. Partial discovery preserves existing device selections and the configured polling interval.
 
 If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. Repeated retries can extend the lockout window. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
 
@@ -52,7 +53,7 @@ If Enphase reports too many active sessions, disable the integration temporarily
 
 ### Home Assistant compatibility
 
-The integration requires **Home Assistant 2026.10.0 or newer**.
+The integration requires **Home Assistant 2026.12.0 or newer**.
 
 ### Missing entities or controls
 
@@ -85,6 +86,12 @@ The default scan interval is 60 seconds at setup. Fast and slow polling behavior
 If you see rate limiting, increase polling intervals and avoid frequent manual refresh loops.
 
 The backoff guard uses a scheduler-facing retry delay of at least one second to avoid rapid callbacks caused by Home Assistant clock rounding. Longer waits and Enphase’s backoff deadline are preserved; the expiry timer still requests recovery. This does not introduce a one-second cloud polling interval. See [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915) for the fix. Reducing polling intervals is not a remedy for rate limits.
+
+### Live Power and directional readings
+
+- If [Live Power](Live-Power#if-readings-stop) is unavailable, check the gateway and required meters. A card showing **Polling** can indicate an expired or rate-limited MQTT sample.
+- For **Production Power**, allow two advancing cloud observations. Repeated overnight timestamps expire after 30 minutes.
+- If [directional battery energy](Energy-Dashboard#check-missing-or-delayed-readings) is unavailable, check that the site supplies complete daily history. Power can show **Unknown** while the first verified interval is pending. A working Live Power card does not verify historical data.
 
 ### Measurements become unavailable while other sensors still update
 
@@ -120,6 +127,8 @@ Enable **Features -> Advanced Features -> Enable Export Limit Controls** and con
 
 After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. Use **Check again** for fresh status or **Cancel change** followed by confirmation. The Repair is bound to one pending request; if that request changes, reopen the current Repair. Cancelling does not restore an already applied profile. See [Control Updates](Control-Updates#recover-an-overdue-system-profile-change).
 
+**Battery profile appears stuck after Storm Guard opt-out** means Enphase still reports a pending Full Backup task while live battery status shows Self-Consumption. Profile and reserve controls can remain unavailable. Choose **Check again** to refresh both sources. Any stored profile change must be made in Enphase. The separate **Battery profile sources disagree** warning is suppressed during active Storm Alerts.
+
 ### Cloud vs local endpoints
 
 Owner accounts currently use Enphase cloud endpoints. Local endpoints are not currently available for owner-account operation. See [Future local path](Technical-Research-Notes#future-local-path).
@@ -143,6 +152,8 @@ If `safe_limit_active` is `false`, an 8A value may simply be the charger minimum
 ### Charging paused after changing amps
 
 The integration may pause/restart charging to apply a new amps limit immediately.
+
+Automatic resume requires a confirmed **Manual Charging** mode. Check the charger’s Charge Mode sensor and schedule before using an explicit **Start Charging** command.
 
 ### Automation targets stopped working
 

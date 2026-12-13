@@ -132,6 +132,26 @@ A delay before retrying a failing endpoint family. Backoff protects Enphase serv
 
 ## Integration Terms
 
+**[Live Power](Live-Power)**
+
+A gateway switch that streams instantaneous site readings for up to 15 minutes.
+
+**MQTT readings**
+
+Optional snapshots delivered through Enphase’s messaging service at the active polling interval between live sessions.
+
+**Directional battery energy**
+
+Lifetime kWh attributed to each of four [battery flows](Energy-Dashboard), from grid or solar into the battery and from battery to home or grid.
+
+**Directional battery power**
+
+Estimated watts for those four paths, calculated from changes in verified cloud energy reports.
+
+**Rolling power average**
+
+An optional calculation using up to 15 minutes of energy changes and elapsed time to smooth cloud watts. Instantaneous MQTT samples are unaffected.
+
 **Type key**
 A canonical inventory category such as `envoy`, `encharge`, `iqevse`, `heatpump`, `microinverter`, or `dry_contact`.
 

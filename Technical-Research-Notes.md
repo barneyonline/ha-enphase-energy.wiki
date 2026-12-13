@@ -2,7 +2,8 @@
 
 Use this page for exploratory findings and open questions that are not part of the stable API reference.
 
-Exploratory reverse-engineering notes and local-access observations.
+For measurement sources and validation evidence, see the v5.8.0 research notes on [Live Power and Live Status diagnostics](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/docs/api/live_status_trial.md) and [directional battery power](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/docs/api/directional_battery_power.md).
+
 For stable cloud endpoint behavior, see [Technical API Reference](Technical-API-Reference).
 
 ## Contents

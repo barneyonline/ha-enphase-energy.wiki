@@ -57,6 +57,8 @@ The shared editor uses a single form with a `New schedule` option instead of sep
 - `Battery Schedule Refresh` and `enphase_ev.force_refresh` refresh battery schedule data only; they do not modify schedules.
 - In v4 the Battery Schedule Summary and CFG/DTG/RBD schedule sensors are removed from the entity registry whenever **Enable Battery Scheduler** is off. Re-enable the feature to restore the editor and those diagnostic sensors.
 
+The editor keeps unsaved changes across refreshes and preserves the battery schedule time zone. Creating a slot leaves existing slots with matching times intact. To change one, select it by schedule ID and edit it. [AI Optimisation](IQ-Battery#ai-optimisation) can block writes to restricted controls.
+
 Writes preserve confirmed schedule state while [Update Status](Control-Updates) reports progress. Fresh responses requested before a newer accepted write cannot confirm or overwrite that write. Avoid conflicting schedule edits while confirmation is pending.
 
 ## Related pages

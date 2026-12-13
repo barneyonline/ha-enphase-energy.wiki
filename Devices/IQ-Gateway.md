@@ -30,6 +30,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
+| Live Power | `Switch` | Starts or stops a [Live Power](Live-Power) session for up to 15 minutes. | Choose this gateway’s Live Power switch. | `power_entities`, `context_entities`, `session_ends_at` |
 | Storm Guard | `Switch` | Enables or disables site-level Storm Guard behavior. | <code>switch.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>guard</code> | - |
 | System Profile | `Select` | Chooses the active Enphase battery profile. Common options are `Self-Consumption`, `Savings`, and `Full Backup`, with site-specific additions when exposed. | <code>select.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile</code> | - |
 | Storm Alert Opt Out | `Button` | Opts out all currently active storm alerts for the site. | <code>button.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert_<wbr>opt_<wbr>out</code> | - |
@@ -44,6 +45,8 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 
 Live battery status labelled **Savings Mode** is normalized to **Savings**. Profile confirmation and the battery’s **Use Battery After Peak Hours** switch use that normalized profile; **AI Optimisation** remains distinct.
 
+**System Profile** and **Export Limit** show pending choices. Check the matching read-only sensor for confirmation. A fresh MQTT relay state updates **Grid Mode** and can add `generator_relay_status` until the frame expires. The relay reading does not grant permission to change grid mode.
+
 ## Export Limit
 
 Default-off installer export limiting adds an **Export Limit** selector under **Controls**, an Export Limit sensor, and request progress in gateway **Update Status**. The selector displays **Enabled** / **Disabled**; enabling submits saved defaults, initially 0 W. See [Export Limit](Export-Limit) for the complete guided workflow, slew-rate handling, actions, and ten-minute unconfirmed Repair.
@@ -54,7 +57,7 @@ Default-off installer export limiting adds an **Export Limit** selector under **
 | --- | --- | --- | --- | --- |
 | Storm Alert | `Sensor` | Site storm alert state. `active` means one or more non-opted-out alerts are active; `inactive` means none are active. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>storm_<wbr>alert</code> | <code>storm_alert_active</code><br><code>critical_alert_override</code><br><code>storm_alert_count</code><br><code>storm_alerts</code> |
 | System Profile | `Sensor` | Confirmed effective battery profile. It retains the confirmed label during writes; requested values and progress appear separately in Update Status. Its existing registry identity is preserved. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>system_<wbr>profile_<wbr>status</code> | <code>effective_profile</code><br><code>configured_profile</code><br><code>requested_profile</code><br><code>pending</code><br><code>available_profile_keys</code> |
-| Grid Mode | `Sensor` | Effective site grid mode from live-stream `meters.gridRelay`, falling back to outage context when live relay state is unavailable: `on_grid`, `off_grid`, or `unknown`. Always available when supported. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>mode</code> | <code>source</code><br><code>raw_states</code><br><code>grid_<wbr>mode_<wbr>status_<wbr>supported</code><br><code>grid_<wbr>relay</code><br><code>grid_<wbr>outage_<wbr>context_<wbr>supported</code><br><code>is_<wbr>grid_<wbr>outage</code><br><code>show_<wbr>grid_<wbr>connect</code><br><code>has_<wbr>battery</code><br><code>is_<wbr>sunlight_<wbr>backup</code> |
+| Grid Mode | `Sensor` | Effective site grid mode from a shared MQTT frame or dedicated relay read, falling back to outage context when live relay state is unavailable: `on_grid`, `off_grid`, or `unknown`. Always available when supported. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>grid_<wbr>mode</code> | <code>source</code><br><code>raw_states</code><br><code>grid_<wbr>mode_<wbr>status_<wbr>supported</code><br><code>grid_<wbr>relay</code><br><code>grid_<wbr>outage_<wbr>context_<wbr>supported</code><br><code>is_<wbr>grid_<wbr>outage</code><br><code>show_<wbr>grid_<wbr>connect</code><br><code>has_<wbr>battery</code><br><code>is_<wbr>sunlight_<wbr>backup</code> |
 | Grid Profile | `Sensor` | Current Gateway grid-profile label. Installer accounts receive Activation catalog metadata; owner accounts can receive the read-only label parsed from Enlighten Settings when installer-only Activation calls are denied. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>current_<wbr>grid_<wbr>profile</code> | <code>profile_id</code><br><code>profile_group</code><br><code>pel_enabled</code><br><code>is_277v_compatible</code><br><code>recommended</code><br><code>source</code><br><code>country_code</code><br><code>region_code</code><br><code>support_state</code><br><code>gateway_target_count</code> |
 
 <a href="images/iq-gateway-sensors-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-sensors-v5.png" alt="Gateway Sensors with renamed System Profile, Grid Mode/Profile and Export Limit sensor when enabled; show confirmed values." width="420"></a>
@@ -102,7 +105,7 @@ When disabled, editable tariff number entities are hidden or removed and direct 
 
 Enable **Options -> Features -> Advanced Features -> Enable Installer Grid Profile Controls** first. This option is off by default since v4.2.3 and gates monitoring as well as controls; disabled entries make no Grid Profile requests. Migration preserves prior use for entries with an existing Current Grid Profile entity. Applying a profile via `enphase_ev.set_grid_profile` requires a Home Assistant administrator in addition to installer Activation access.
 
-The read-only **Grid Profile** sensor and the write workflow have different permission requirements. Owner accounts can receive the current label from Enlighten Settings; `support_state` is then `read_only_available` and Activation-only metadata may be blank. **Grid Profile Control** still requires installer-level Activation permissions and at least one country-scoped region. It is cloud-only and does not use local Gateway authentication, LAN access, or local credentials. Profile selection is staged until the user explicitly confirms the apply request; accepted changes can take up to five minutes to appear on the sensor.
+Owners can see a verified Settings label with `support_state: read_only_available`. Catalog access depends on Enphase and the site country. With verified gateway metadata, Enphase can decide a confirmed request even when legacy installer status is inconclusive. Only fresh Activation data for that gateway confirms the change.
 
 See [Grid Profile Control](Grid-Profile-Control) for eligibility, the complete Options workflow, safety guidance, actions, and troubleshooting. If installer permissions are missing, see [Requesting Enphase Installer Access](Installer-Access).
 
@@ -150,7 +153,7 @@ If Enphase configuration and live battery status disagree persistently, a separa
 - Grid Mode control is now a guided flow under **Configure -> Advanced -> Grid Mode** rather than opt-in entities. Config-entry migration removes the retired enable option, **Grid Control Status** sensor, and **Request Grid Toggle OTP** button automatically. The read-only **Grid Mode** sensor is retained.
 - The request/set actions remain available for advanced use, are admin-only, and require `config_entry_id`. Device, entity, and `site_id` routing are not accepted for these actions.
 - Owner-readable Grid Profile state does not grant write access. Browse, refresh, and set actions continue to reject accounts without installer-level Activation permissions.
-- Storm Alert Opt Out uses the BatteryConfig XSRF/cookie compatibility flow, including regional fallback. Opting out can leave Full Backup and its reserve active; review System Profile and change it manually if appropriate. Opt-In rejoins only unexpired opted-out advisories and confirms the targeted alerts.
+- Storm Alert Opt Out uses the BatteryConfig XSRF/cookie compatibility flow, including regional fallback. If Full Backup remains pending while the battery reports Self-Consumption, open [Repairs](Troubleshooting-and-Support#battery-profile-pending) and choose **Check again**. Opt-In rejoins only unexpired opted-out advisories and confirms the targeted alerts.
 
 ### Diagnostics
 

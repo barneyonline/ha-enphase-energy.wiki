@@ -19,6 +19,7 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 - [Notes](#notes)
   - [Device placement](#device-placement)
   - [Controls and access](#controls-and-access)
+  - [AI Optimisation](#ai-optimisation)
   - [Scheduler behavior](#scheduler-behavior)
   - [Per-battery state](#per-battery-state)
 - [Scheduler workflow](#scheduler-workflow)
@@ -106,6 +107,10 @@ Notes:
 
 ## Sensors
 
+The [Energy Dashboard guide](Energy-Dashboard#show-where-battery-energy-goes) maps the four **Battery Energy** sensors (From Grid, From Solar, To Home and To Grid) and the matching **Grid to Battery**, **Solar to Battery**, **Battery to Home** and **Battery to Grid Power** sensors. Energy is enabled by default. Enable power separately under **Features → Device Features**. Both depend on verified daily cloud reports.
+
+A fresh [Live Power](Live-Power) or scheduled MQTT frame can supply **Battery Overall Charge**. When available, **Battery Mode** exposes the gateway operating mode in `gateway_battery_mode` until that reading expires. The configured System Profile can differ.
+
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
 | Battery Overall Charge | `Sensor` | Aggregate site battery state of charge rounded down to a whole percentage (20.5% becomes 20%). | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>battery_<wbr>overall_<wbr>charge</code> | - |
@@ -183,6 +188,12 @@ Instantaneous battery measurements expire after 30 minutes without a successful 
 - A DTG control-only site can expose `switch.enphase_site_<site_id>_discharge_to_grid_schedule` and its `start_time`/`end_time` attributes even when the schedule inventory contains no DTG row.
 
 Enphase live **Savings Mode** is recognized as the Savings profile, keeping **Use Battery After Peak Hours** available when supported and allowing matching profile writes to confirm. AI Optimisation remains a separate profile.
+
+### AI Optimisation
+
+- **Minimum battery for EV charging** follows **Battery Reserve**. Authorised users can edit the reserve if Enphase exposes it, even when the discharge schedule is locked.
+- Affected charging and discharging switches show their effective state with `read_only: true`. Home Assistant can still display a toggle. The integration rejects edits and schedule actions that would change those settings.
+- **Charge Battery From Grid** and **Charge From Grid Schedule** have separate states. The schedule stays unavailable unless Enphase explicitly supports it and reports its state. Check the charging switch to see if grid charging is enabled.
 
 ### Scheduler behavior
 

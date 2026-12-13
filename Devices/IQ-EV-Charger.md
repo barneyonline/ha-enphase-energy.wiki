@@ -76,7 +76,7 @@ These entities appear when **EV Charger Scheduler** is enabled and Enphase expos
 | Connector Status | `Sensor` | Raw connector or session status for automation and diagnostics. Common values include `AVAILABLE`, `CHARGING`, `FINISHING`, `SUSPENDED`, `FAULTED`, and connected or unplugged variants. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>connector_<wbr>status</code> | <code>status_reason</code><br><code>connector_status_info</code> |
 | Charge Mode | `Sensor` | Effective charger mode reported by cloud payloads and cached mode logic. Common values include `MANUAL_CHARGING`, `SCHEDULED_CHARGING`, `GREEN_CHARGING`, `SMART_CHARGING`, `IMMEDIATE`, and `IDLE`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charge_<wbr>mode</code> | <code>preferred_mode</code><br><code>effective_mode</code><br><code>schedule_status</code><br><code>schedule_days</code><br><code>green_battery_enabled</code> |
 | Set Amps | `Sensor` | Current effective amps setpoint, including charger constraints and safe-limit handling. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>set_<wbr>amps</code> | <code>min_amp</code><br><code>max_amp</code><br><code>safe_limit_state</code><br><code>safe_limit_active</code><br><code>default_charge_level</code> |
-| Power | `Sensor` | Estimated active charging power in watts derived from lifetime-energy deltas and capped internally by charger throughput metadata. Internal baseline and stable charger metadata attributes were removed in v4 to reduce Recorder growth. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_window_seconds</code><br><code>method</code><br><code>actual_charging</code> |
+| Power | `Sensor` | Measured charging watts from a fresh charger MQTT reading, otherwise a throughput-limited lifetime-energy estimate. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>power</code> | <code>sampled_at_utc</code><br><code>last_window_seconds</code><br><code>method</code><br><code>actual_charging</code> |
 | Last Session | `Sensor` | Last completed session or active realtime session energy summary, with detailed attributes. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>session</code> | <code>plugged_in_at</code><br><code>plugged_out_at</code><br><code>energy_consumed_kwh</code><br><code>session_cost</code><br><code>session_duration_min</code> |
 | Lifetime Energy | `Sensor` | Monotonic lifetime charging energy total in `kWh`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>lifetime_<wbr>energy</code> | <code>sampled_at_utc</code><br><code>last_reset_value</code><br><code>last_reset_at</code> |
 | Storm Guard | `Sensor` | Charger-side Storm Guard state. Shows the confirmed `Enabled` or `Disabled` setting; write progress is separate in Update Status. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>storm_<wbr>guard</code> | - |
@@ -103,6 +103,7 @@ Other backend pass-through values can appear on some firmware versions.
 | Name | Type | Description | Entity | Attributes |
 | --- | --- | --- | --- | --- |
 | Connectivity | `Binary sensor` | Charger reachability state. `on` means connected or reachable; missing reported connectivity leaves it unavailable. | <code>binary_<wbr>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>connectivity</code> | <code>connection</code><br><code>ip_address</code> |
+| Gateway connectivity | `Binary sensor` | Local gateway link as reported in the charger summary. Missing, conflicting or failed reads show **Unknown**. | Choose Gateway connectivity on the charger. | Gateway counts, last connection event, charger report and cloud receipt times. |
 | Electrical Phase | `Sensor` | Charger phase mode, usually `Single Phase` or `Three Phase`, with DLB and phase-switch attributes when available. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>electrical_<wbr>phase</code> | <code>phase_mode_raw</code><br><code>phase_switch_config</code><br><code>dlb_enabled</code><br><code>dlb_active</code> |
 | Last Reported | `Timestamp sensor` | Last telemetry report time with compact operational connectivity attributes. Stable charger, firmware, IP, and gateway metadata moved to integration diagnostics in v4. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>last_<wbr>reported</code> | <code>reporting_interval</code><br><code>connection</code><br><code>is_connected</code> |
 | Charger Status | `Sensor` | Normalized charger status text such as `Normal`, `Faulted`, `Suspended`, or `Offline`. | <code>sensor.<wbr>&lt;charger_<wbr>name&gt;_<wbr>charger_<wbr>status</code> | <code>offline_since</code><br><code>commissioned</code><br><code>charger_problem</code> |
@@ -110,6 +111,10 @@ Other backend pass-through values can appear on some firmware versions.
 | EV Chargers Inventory | `Sensor` | Inventory summary showing the active EV charger count plus member, model, and status metadata. | <code>sensor.<wbr>ev_<wbr>chargers_<wbr>inventory</code> | <code>type_key</code><br><code>device_count</code><br><code>devices</code><br><code>status_counts</code><br><code>model_summary</code> |
 
 <a href="images/iq-ev-charger-connectivity-details-v5.png" target="_blank" rel="noopener"><img src="images/iq-ev-charger-connectivity-details-v5.png" alt="Charger Connectivity details showing Ethernet, with the network address redacted." width="420"></a>
+
+<img src="images/gateway-connectivity-v58.jpg" width="480" alt="IQ EV Charger Gateway connectivity showing Connected and its recent history">
+
+The charger report time can be older than the cloud receipt time. This diagnostic makes no reconnect attempts and cannot establish whether Green Charging will work.
 
 ## Firmware update entity
 
@@ -150,7 +155,8 @@ Startup enrichment preserves newer charger commands and telemetry received while
 
 ### Cloud refresh and diagnostics
 
-- Charging commands/settings keep confirmed state visible while [Update Status](Control-Updates) reports progress. An accepted response alone does not confirm charging. Stop remains available while a Start is pending, and a newer stop supersedes obsolete starts, retries, auto-resume, and amp-change restarts.
+- The Charge Mode dropdown shows the pending choice. Its sensor keeps the confirmed mode while [Update Status](Control-Updates) reports progress. An accepted response alone does not confirm charging. Stop remains available while a Start is pending, and a newer stop supersedes obsolete starts, retries, auto-resume, and amp-change restarts.
+- Automatic resume requires confirmed **Manual Charging**. Scheduled Charging stays under Enphase schedule control. An explicit **Start Charging** action remains available. Superseded or rate-limited commands stop retrying.
 - Charger-status HTTP 5xx failures are isolated from site polling, including degraded startup. Battery/gateway data can keep updating while charger readings and affected writes remain unavailable. Cached charger data is not presented as current or used to confirm commands. Explicit Stop remains available; automatic retries of pending commands do not establish confirmation.
 - Recovery waits for fresh charger state to be ready for publication, including required storage/follow-up reads. Endpoint retry times and redacted incident history are retained through recovery/restart. See [charger-status outages](Troubleshooting-and-Support#charger-status-outages).
 - An isolated successful status response with an empty charger list is treated as inconclusive. Existing IQ EV Charger entities and their last good state are preserved instead of being removed immediately. Removal requires three consecutive empty status responses and conclusive device inventory confirming that the charger is absent; a non-empty response resets the confirmation count.
@@ -175,7 +181,7 @@ Startup enrichment preserves newer charger commands and telemetry received while
 Use the Charging switch or `enphase_ev.start_charging` / `enphase_ev.stop_charging`, targeting the device or an existing charger entity.
 
 - `Connector Status` includes reason and status-info attributes for automation branching.
-- `Power` is an integration-derived estimate, not a direct live wattage field from Enphase. It seeds at `0 W` on first samples and known idle-to-charging transitions, calculates from lifetime-energy deltas over the sample window, reports `idle` while not actively charging, and marks a detected backward lifetime-energy jump as `lifetime_reset`.
+- [Live Power](Live-Power) and scheduled MQTT samples of an active charger can supply measured watts. The charger publishes independently of site meters. Without fresh watts, the estimate starts at zero and uses consecutive lifetime-energy reports.
 - EVSE power derivation treats `SUSPENDED`, `SUSPENDED_EV`, and `SUSPENDED_EVSE` as inactive for power estimation, while `CHARGING` and `FINISHING` are active.
 - The power estimate is capped by resolved charger throughput. The cap prefers `session_charge_level`, then `charging_level`, then `max_amp`, then `max_current`; voltage comes from charger metadata or the configured nominal-voltage fallback, and three-phase chargers use topology metadata when available.
 - Charging amps changes during an active session trigger a pause/restart so the new limit applies.
@@ -242,6 +248,8 @@ The schedule selector lists existing Enphase `CUSTOM` slots using labels like `0
 | 1. To create a new slot, select **Create new schedule**, set weekdays and start/end times, then save. | <a href="images/evse-schedule-editor.png" target="_blank" rel="noopener"><img src="images/evse-schedule-editor.png" alt="EV charger schedule editor" width="420"></a> |
 
 ### Editing notes
+
+Refresh preserves unsaved edits and disabled slots. Creating a schedule with matching times leaves the existing slot intact. Select the existing slot to change it.
 
 Rejected schedule edits/deletes raise errors in Home Assistant. Successful writes cannot be overwritten by an older concurrent cloud read, and competing writes are serialized per charger. Malformed/incomplete responses preserve the last valid schedules and session history; overlapping session pages are deduplicated.
 
