@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/automation-examples.png" alt="Automation Examples banner" width="100%">
+<img src="images/banners/energy-manager/automation-examples.png" alt="Automation examples" width="100%">
 
 Use these examples as starting points for Home Assistant automations that call integration actions or react to Enphase entities.
 
@@ -175,7 +175,7 @@ The charging triggers require a real transition: `charging_started` does not fir
 
 1. Open **Settings -> Automations & scenes**.
 2. Create or edit an automation.
-3. Select **Add trigger -> By type**, then scroll to **Generic -> Device**.
+3. Select **Add trigger**, search for **Device**, and choose the **Device** trigger.
 4. Select the **IQ EV Charger** device in the Device field.
 5. Open the **Trigger** dropdown and choose **Charging started**, **Charging stopped**, **Plugged in**, or **Unplugged**.
 

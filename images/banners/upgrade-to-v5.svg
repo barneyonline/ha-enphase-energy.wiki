@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
-<title id="title">Upgrade to v5</title><desc id="desc">Enphase Energy Home Assistant integration documentation.</desc>
-<rect x="0.5" y="0.5" width="1199" height="299" rx="16" fill="#F7F5F0" stroke="#E5E1D8"/>
-<path d="M16 0H7a7 7 0 0 0-7 7v286a7 7 0 0 0 7 7h9Z" fill="#F27638"/>
-<circle cx="1016" cy="150" r="127" fill="#EFEAE0"/>
-<g fill="none" stroke="#F27638" stroke-width="8" stroke-linecap="round"><path d="M952 100h128M952 150h128M952 200h128"/><circle cx="985" cy="100" r="14" fill="#F7F5F0"/><circle cx="1045" cy="150" r="14" fill="#F7F5F0"/><circle cx="1005" cy="200" r="14" fill="#F7F5F0"/></g>
-<text x="64" y="140" fill="#242424" font-family="Arial, sans-serif" font-size="48" font-weight="700">Upgrade to v5</text>
-<text x="64" y="193" fill="#57534E" font-family="Arial, sans-serif" font-size="25">Enphase Energy · Home Assistant</text></svg>

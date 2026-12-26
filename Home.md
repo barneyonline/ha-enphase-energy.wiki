@@ -1,4 +1,8 @@
-<img src="images/banners/enphase-style/home.png" alt="Home banner" width="100%">
+<img src="images/banners/energy-manager/home.png" alt="Energy Manager for Enphase" width="100%">
+
+> **Energy Manager for Enphase** is an independent community integration. Enphase Energy, Inc. does not sponsor, endorse or support it. Enphase and its product names are trademarks of their respective owners.
+>
+> Older releases appear as **Enphase Energy**. Your configuration and entity IDs stay the same after the rename.
 
 Use this wiki to install the integration, find the right device page, and troubleshoot common Enphase cloud or Home Assistant issues.
 
@@ -28,7 +32,7 @@ Requires **Home Assistant 2026.12.0 or newer**. Start with [Getting Started](Get
 - [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
 - [Changelog](https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md)
 
-Reviewed on **13 December 2026** against [Enphase Energy v5.8.0](https://github.com/barneyonline/ha-enphase-energy/releases/tag/v5.8.0).
+Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-enphase-energy/releases/tag/v5.8.0).
 
 ## Install
 

@@ -1,4 +1,4 @@
-# Service Status History
+<img src="images/banners/energy-manager/service-status-history.png" alt="Service status history" width="100%">
 
 - Current status: **Fully Operational**
 - Last updated: `2026-12-26 02:30 UTC`

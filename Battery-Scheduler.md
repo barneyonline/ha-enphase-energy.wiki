@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/battery-scheduler.png" alt="Battery Scheduler banner" width="100%">
+<img src="images/banners/energy-manager/battery-scheduler.png" alt="Battery scheduler" width="100%">
 
 Use this page to enable and operate the battery schedule editor exposed on the IQ Battery device.
 
@@ -18,7 +18,7 @@ Battery schedule editing is optional and independent from EV charger schedule sy
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 1. Open integration options for **Energy Manager for Enphase** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Energy Manager for Enphase Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 | 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v5-features-device.png" target="_blank" rel="noopener"><img src="images/options-v5-features-device.png" alt="Device Features form showing example saved selections; defaults are described in the adjacent table." width="420"></a> |
 
 ## Use the editor

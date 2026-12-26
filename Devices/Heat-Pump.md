@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/heat-pump.png" alt="Heat Pump Device banner" width="100%">
+<img src="images/banners/energy-manager/heat-pump.png" alt="Heat pump" width="100%">
 
 The **Heat Pump** device appears when dedicated HEMS inventory or fallback inventory exposes active heat-pump members.
 
@@ -17,7 +17,7 @@ The **Heat Pump** device appears when dedicated HEMS inventory or fallback inven
 
 ## Where to find it
 
-Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **Heat Pump**.
+Home Assistant -> Settings -> Devices and Services -> Energy Manager for Enphase -> Devices -> **Heat Pump**.
 
 ## Controls
 

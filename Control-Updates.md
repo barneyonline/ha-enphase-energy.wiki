@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/control-updates.png" alt="Control Updates banner" width="100%">
+<img src="images/banners/energy-manager/control-updates.png" alt="Control updates" width="100%">
 
 Use **Update Status** to distinguish a requested control change from the state confirmed by Enphase.
 
@@ -56,7 +56,7 @@ If a command remains unconfirmed, check the owning device, its requested/confirm
 
 System Profile controls and progress belong to **IQ Gateway**, even though the request changes battery behaviour.
 
-1. After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**.
+1. After ten minutes without confirmation, open **Settings -> System -> Repairs -> Energy Manager for Enphase battery profile update pending**.
 2. Select **Check again** to fetch fresh status. Checks continue automatically if it is still pending.
 3. If cancellation is appropriate, select **Cancel change** and review **Cancel pending profile change?** before submitting.
 4. The flow checks that it still refers to the same pending request. If the request changes, close the flow and reopen the current Repair.

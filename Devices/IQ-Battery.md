@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/iq-battery.png" alt="IQ Battery Device banner" width="100%">
+<img src="images/banners/energy-manager/iq-battery.png" alt="IQ Battery" width="100%">
 
 The **IQ Battery** device is created when battery category/capability is present.
 This page covers controls, sensors, diagnostics, and the backup-history calendar attached to the battery device.
@@ -28,7 +28,7 @@ This page covers controls, sensors, diagnostics, and the backup-history calendar
 
 ## Where to find it
 
-Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **IQ Battery**.
+Home Assistant -> Settings -> Devices and Services -> Energy Manager for Enphase -> Devices -> **IQ Battery**.
 
 > **Requires write access:** Battery write controls only appear when Enphase reports confirmed owner or installer battery write access for the site.
 
@@ -167,7 +167,7 @@ Battery Reserve reports `reserve_source: battery_config`. Its numeric value is c
 
 Setting the number to its confirmed displayed value is a no-op. Repeating a different pending target goes through the normal conflict guard; after timeout, retries retain normal write safeguards. A cloud/gateway reserve mismatch remains under investigation; matching cloud readback or an idle tracker does not prove physical application.
 
-After ten minutes without System Profile confirmation, use **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. **Check again** refreshes status; **Cancel change** opens a separate confirmation tied to that specific request. Cancellation does not restore a profile already applied.
+After ten minutes without System Profile confirmation, use **Settings -> System -> Repairs -> Energy Manager for Enphase battery profile update pending**. **Check again** refreshes status; **Cancel change** opens a separate confirmation tied to that specific request. Cancellation does not restore a profile already applied.
 
 Instantaneous battery measurements expire after 30 minutes without a successful battery-family update, even when core site polling succeeds. Historical energy totals remain available. Recovery republishes availability even when recovered readings are unchanged.
 
@@ -216,7 +216,7 @@ Battery scheduler support is optional and independent from EV charger schedule s
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 1. Open integration options for **Energy Manager for Enphase** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Energy Manager for Enphase Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 | 2. Under **Device Features**, enable **Battery Scheduler** and save. | <a href="images/options-v5-features-device.png" target="_blank" rel="noopener"><img src="images/options-v5-features-device.png" alt="Device Features form showing example saved selections; defaults are described in the adjacent table." width="420"></a> |
 
 When enabled on supported battery sites, the **IQ Battery** device gains the shared schedule editor and schedule inventory sensors listed above.

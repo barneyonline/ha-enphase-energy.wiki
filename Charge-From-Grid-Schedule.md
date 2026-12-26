@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/charge-from-grid-schedule.png" alt="Charge From Grid Schedule banner" width="100%">
+<img src="images/banners/energy-manager/charge-from-grid-schedule.png" alt="Charge from grid schedule" width="100%">
 
 Use this page when you only need to adjust the existing charge-from-grid schedule window or limit.
 

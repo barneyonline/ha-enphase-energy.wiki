@@ -1,4 +1,8 @@
-<img src="images/banners/enphase-style/getting-started.png" alt="Getting Started banner" width="100%">
+<img src="images/banners/energy-manager/getting-started.png" alt="Getting started" width="100%">
+
+> **Energy Manager for Enphase** is an independent community integration. Enphase Energy, Inc. does not sponsor, endorse or support it. Enphase and its product names are trademarks of their respective owners.
+>
+> Screenshots show the development build. Older releases appear as **Enphase Energy**. Your configuration and entity IDs stay the same after the rename.
 
 Use this page for first install, authentication, device-category selection, options, and reconfiguration.
 
@@ -26,7 +30,9 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Quick start
 
-1. Open [Enphase Energy in Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=barneyonline&repository=ha-enphase-energy&category=integration).
+<img src="images/integration-overview.png" alt="Energy Manager for Enphase integration overview in Home Assistant" width="850">
+
+1. Open [Energy Manager for Enphase in Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=barneyonline&repository=ha-enphase-energy&category=integration).
 2. Choose **Install** to open setup.
 3. Sign in with your Enlighten credentials and complete MFA if prompted.
 4. Select your site, choose the device categories you want enabled, then finish setup.
@@ -34,7 +40,7 @@ Use this page for first install, authentication, device-category selection, opti
 
 ## Requirements and compatibility
 
-- Upgrade to **Home Assistant 2026.12.0 or newer** before installing Enphase Energy 5.8.0. Python 3.14 or newer is required.
+- Upgrade to **Home Assistant 2026.12.0 or newer** before installing version 5.8.0 or later. Python 3.14 or newer is required.
 - Requires an Enphase Enlighten account.
 - Requires cloud connectivity to Enphase services.
 
@@ -42,16 +48,16 @@ Use this page for first install, authentication, device-category selection, opti
 
 ### Home Assistant Marketplace
 
-Open **Settings → Marketplace** and search for **Enphase Energy** under **Solar & batteries** or **EV charging**. Choose **Install** for a new installation. If already installed, **Open integration** takes you to the existing setup.
+Open **Settings → Marketplace** and search for **Energy Manager for Enphase** under **Solar & batteries** or **EV charging**. Choose **Install** for a new installation. If already installed, **Open integration** takes you to the existing setup.
 
-<img src="images/marketplace-v58.jpg" width="800" alt="Marketplace listing showing Enphase Energy 5.8.0 installed and the Open integration button">
+If you cannot find the new name, search for **Enphase Energy** or use the Marketplace link above.
 
 ### Alternative: Manual copy
 
-1. Download the latest release asset (`enphase_ev.zip`) from GitHub Releases and extract it.
+1. Download the versioned integration ZIP (`enphase_ev-v<version>.zip`) from GitHub Releases and extract it.
 2. Copy the extracted `custom_components/enphase_ev/` folder into your Home Assistant `config/custom_components/` directory.
 3. Restart Home Assistant.
-4. Add the integration via Settings -> Devices and Services -> + Add Integration -> **Enphase Energy**.
+4. Add the integration via Settings -> Devices and Services -> + Add Integration -> **Energy Manager for Enphase**.
 
 ## Authentication
 
@@ -59,9 +65,9 @@ Open **Settings → Marketplace** and search for **Enphase Energy** under **Sola
 
 | Step | Screenshot |
 | --- | --- |
-| 1. In Home Assistant, go to Settings -> Devices and Services -> + Add Integration and pick **Enphase Energy**. | <a href="images/add-integration-select-brand-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-select-brand-v5.png" alt="Add Integration search with Enphase Energy visible, distinguished from Enphase Envoy if both appear." width="420"></a> |
-| 2. Enter the Enlighten email address and password you use at <https://enlighten.enphaseenergy.com/>. | <a href="images/add-integration-login-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-login-v5.png" alt="Enphase Energy Enlighten login form with email/password fields and Store password for automatic reauthentication; fields empty or redacted. This image is also used for Reconfigure login." width="420"></a> |
-| 3. Optional: Enable Remember password if you want Home Assistant to re-use it for future re-authentication. | <a href="images/add-integration-login-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-login-v5.png" alt="Enphase Energy Enlighten login form with email/password fields and Store password for automatic reauthentication; fields empty or redacted. This image is also used for Reconfigure login." width="420"></a> |
+| 1. In Home Assistant, go to Settings -> Devices and Services -> + Add Integration and pick **Energy Manager for Enphase**. | <a href="images/add-integration-select-brand-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-select-brand-v5.png" alt="Add Integration search with Energy Manager for Enphase visible, distinguished from Enphase Envoy if both appear." width="420"></a> |
+| 2. Enter the Enlighten email address and password you use at <https://enlighten.enphaseenergy.com/>. | <a href="images/add-integration-login-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-login-v5.png" alt="Energy Manager for Enphase Enlighten login form with email/password fields and Store password for automatic reauthentication; fields empty or redacted. This image is also used for Reconfigure login." width="420"></a> |
+| 3. Optional: Enable **Store password for automatic reauthentication** if you want Home Assistant to re-use it for future re-authentication. | <a href="images/add-integration-login-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-login-v5.png" alt="Energy Manager for Enphase Enlighten login form with email/password fields and Store password for automatic reauthentication; fields empty or redacted. This image is also used for Reconfigure login." width="420"></a> |
 | 4. If prompted, enter the one-time code from the Enphase MFA challenge (email or SMS); use resend if needed. | <a href="images/add-integration-mfa.png" target="_blank" rel="noopener"><img src="images/add-integration-mfa.png" alt="MFA code prompt" width="420"></a> |
 | 5. Optional: Select your site if prompted. The integration automatically continues when it can determine the site from your account. | <a href="images/add-integration-select-site.png" target="_blank" rel="noopener"><img src="images/add-integration-select-site.png" alt="Select site" width="420"></a> |
 
@@ -82,12 +88,12 @@ Notes:
 
 ## Options
 
-To open options, go to **Settings -> Devices & services -> Enphase Energy -> integration entry -> gear icon -> Options**. In v5 the options are split into **Polling**, **Devices**, **Features**, **Notifications**, **Authentication**, **Advanced**, and **Migrate Envoy History**, so saving one page does not overwrite choices on another. Polling and other non-topology changes are applied to the running integration without an entity reload; device/topology changes reload while preserving the last published state. Available fields and device categories depend on the selected site, detected hardware, account permissions, and the APIs Enphase exposes for that account/site.
+To open options, go to **Settings -> Devices & services -> Energy Manager for Enphase -> integration entry -> gear icon -> Options**. In v5 the options are split into **Polling**, **Devices**, **Features**, **Notifications**, **Authentication**, **Advanced**, and **Migrate Envoy History**, so saving one page does not overwrite choices on another. Polling and other non-topology changes are applied to the running integration without an entity reload; device/topology changes reload while preserving the last published state. Available fields and device categories depend on the selected site, detected hardware, account permissions, and the APIs Enphase exposes for that account/site.
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open the **Enphase Energy** integration entry and click the site gear icon. | — |
-| 2. Choose **Polling**, **Devices**, **Features**, **Notifications**, **Authentication**, **Advanced**, or **Migrate Envoy History**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 1. Open the **Energy Manager for Enphase** integration entry and click the site gear icon. | — |
+| 2. Choose **Polling**, **Devices**, **Features**, **Notifications**, **Authentication**, **Advanced**, or **Migrate Envoy History**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Energy Manager for Enphase Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 
 ### Polling
 
@@ -103,7 +109,7 @@ To open options, go to **Settings -> Devices & services -> Enphase Energy -> int
 
 Shorter intervals increase Enphase cloud request volume and may contribute to rate limiting. If the integration reports `429` responses, retain or increase the defaults and allow its backoff window to complete.
 
-<img src="images/polling-v58.jpg" width="480" alt="Polling options with MQTT readings enabled and 15-minute averaging disabled">
+<img src="images/options-polling.png" width="480" alt="Polling intervals, 15-minute power averaging and MQTT settings">
 
 The screenshot shows saved example values, not the defaults in the table.
 
@@ -191,11 +197,11 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 ## Reconfigure
 
 - Reconfigure updates same-site setup selections without removing the integration.
-- Go to Settings -> Devices and Services -> Integrations -> **Enphase Energy** -> Reconfigure.
+- Go to Settings -> Devices and Services -> Integrations -> **Energy Manager for Enphase** -> Reconfigure.
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open **Reconfigure** and complete the Enlighten login step for the existing site. | <a href="images/add-integration-login-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-login-v5.png" alt="Enphase Energy Enlighten login form with email/password fields and Store password for automatic reauthentication; fields empty or redacted. This image is also used for Reconfigure login." width="420"></a> |
+| 1. Open **Reconfigure** and complete the Enlighten login step for the existing site. | <a href="images/add-integration-login-v5.png" target="_blank" rel="noopener"><img src="images/add-integration-login-v5.png" alt="Energy Manager for Enphase Enlighten login form with email/password fields and Store password for automatic reauthentication; fields empty or redacted. This image is also used for Reconfigure login." width="420"></a> |
 | 2. Review device categories and scan interval for the current site, then submit. | — |
 
 - Reconfigure remains bound to the original site; to move to another site/account, remove and add a new integration entry.
@@ -205,7 +211,7 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 ## Removing the integration
 
 - Go to Settings -> Devices and Services -> Integrations.
-- Locate **Enphase Energy** and choose Delete to remove the integration and its devices/entities.
+- Locate **Energy Manager for Enphase** and choose Delete to remove the integration and its devices/entities.
 - For a Marketplace installation, manage the installed integration from **Settings → Marketplace**.
 
 ## Release notes

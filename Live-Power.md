@@ -1,10 +1,10 @@
-<img src="images/banners/enphase-style/live-power.png" alt="Live Power banner" width="100%">
+<img src="images/banners/energy-manager/live-power.png" alt="Live power" width="100%">
 
 Use **Live Power** on the [IQ Gateway](IQ-Gateway) to watch power flows for up to 15 minutes. The same sensors can also take periodic MQTT readings between sessions. Both work through Enphase.
 
 ## Start a session
 
-1. Open **Settings → Devices & services → Enphase Energy → IQ Gateway**.
+1. Open **Settings → Devices & services → Energy Manager for Enphase → IQ Gateway**.
 2. Check that **Production Power** is enabled. On a battery-free site, also enable **Consumption Power** and **Grid Power** where metered. Battery sites need all three plus **Battery Power** and **Battery Overall Charge**.
 3. Turn on **Live Power**. Turn it off to stop early. The switch turns itself off when the session expires or the stream is lost.
 

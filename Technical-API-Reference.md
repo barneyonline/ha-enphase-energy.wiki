@@ -1,11 +1,11 @@
-<a id="top"></a>
+<img src="images/banners/energy-manager/technical-api-reference.png" alt="Technical API reference" width="100%">
 
-<img src="images/banners/enphase-style/technical-api-reference.png" alt="Technical API Reference banner" width="100%">
+<a id="top"></a>
 
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Reviewed on **13 December 2026** against [Enphase Energy v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0). Historical capture dates remain unchanged. This review covers code and documentation only.
+Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0). Historical capture dates remain unchanged. This review covers code and documentation only.
 
 Home Assistant action schemas are separate from these HTTP endpoints. Supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
 

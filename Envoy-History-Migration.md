@@ -1,8 +1,8 @@
-<img src="images/banners/enphase-style/envoy-history-migration.png" alt="Envoy History Migration banner" width="100%">
+<img src="images/banners/energy-manager/envoy-history-migration.png" alt="Envoy history migration" width="100%">
 
 The integration includes an optional **Migrate Envoy history** assistant in the Options flow.
 
-Use it when you want Enphase Energy site totals to reuse existing Energy dashboard `entity_id` values so long-term Home Assistant statistics continue under this integration.
+Use it when you want Energy Manager for Enphase site totals to reuse existing Energy dashboard `entity_id` values so long-term Home Assistant statistics continue under this integration.
 
 The flow is anchored to an Enphase Envoy source entry, but the mapping step can also include other compatible cumulative energy sensors, such as template sensors, when they already exist in Home Assistant.
 
@@ -19,7 +19,7 @@ The flow is anchored to an Enphase Envoy source entry, but the mapping step can 
 ## Before you start
 
 - Create a full Home Assistant backup.
-- Confirm the Enphase Energy integration is already set up and its site energy sensors are available.
+- Confirm the Energy Manager for Enphase integration is already set up and its site energy sensors are available.
 - Keep the old Enphase Envoy entities in the entity registry.
 - If the Envoy integration is already unloaded, the assistant can still discover compatible Envoy sensors from existing recorder statistics.
 
@@ -27,8 +27,8 @@ The flow is anchored to an Enphase Envoy source entry, but the mapping step can 
 
 | Step | Screenshot |
 | --- | --- |
-| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Enphase Energy** integration entry. | — |
-| 2. Open **Options**, then choose **Migrate Envoy history**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 1. In Home Assistant, go to Settings -> Devices and Services -> Integrations and open the **Energy Manager for Enphase** integration entry. | — |
+| 2. Open **Options**, then choose **Migrate Envoy history**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Energy Manager for Enphase Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 | 3. If more than one Envoy source is available, choose the Enphase Envoy entry to migrate from. | - |
 | 4. Confirm that you have a recent Home Assistant backup. | — |
 | 5. Review the suggested mappings and keep only sensors that represent the same cumulative energy total. Blank fields are skipped. | — |
@@ -43,13 +43,13 @@ The assistant:
 
 1. Lets you pick an Envoy source entry when more than one is present.
 2. Suggests likely source-to-Enphase mappings for compatible cumulative energy totals.
-3. Validates that the selected sensors are compatible energy totals and warns for confirmation if the Enphase Energy value is lower than the Envoy value.
+3. Validates that the selected sensors are compatible energy totals and warns for confirmation if the Energy Manager for Enphase value is lower than the Envoy value.
 4. Temporarily unloads the selected Envoy integration entry while the migration runs if one or more selected mappings use Envoy entities.
 5. Renames the selected source entities to archived legacy `entity_id` values.
-6. Renames the Enphase Energy entities to the original source `entity_id` values.
-7. Reloads Enphase Energy and restores the Envoy integration so non-migrated Envoy entities remain available.
+6. Renames the Energy Manager for Enphase entities to the original source `entity_id` values.
+7. Reloads Energy Manager for Enphase and restores the Envoy integration so non-migrated Envoy entities remain available.
 
-Archived source sensors are disabled by default when the selected mappings use Envoy entities so they do not conflict with the migrated Enphase Energy sensors. For external-only migrations, archived source sensors are left enabled by default. The migration remains explicit and optional. Blank mapping fields are skipped.
+Archived source sensors are disabled by default when the selected mappings use Envoy entities so they do not conflict with the migrated Energy Manager for Enphase sensors. For external-only migrations, archived source sensors are left enabled by default. The migration remains explicit and optional. Blank mapping fields are skipped.
 
 Lower Enphase totals no longer hard-block the migration by themselves. The assistant now shows a detailed warning and asks for confirmation so you can proceed when the lower total is expected.
 
@@ -57,13 +57,13 @@ Lower Enphase totals no longer hard-block the migration by themselves. The assis
 
 Use this assistant if you are moving from the core Enphase Envoy integration and want to preserve long-running Energy dashboard statistics without rebuilding dashboard history.
 
-If you do not need to preserve existing Envoy-based Energy dashboard `entity_id` values, you can skip this migration and map the Enphase Energy sensors directly in Home Assistant.
+If you do not need to preserve existing Envoy-based Energy dashboard `entity_id` values, you can skip this migration and map the Energy Manager for Enphase sensors directly in Home Assistant.
 
 ## Recommended checks after migration
 
 - Open the Home Assistant Energy dashboard and confirm the expected entities are still selected.
 - Check Developer Tools -> Statistics for any statistics warnings.
-- Verify the Enphase Energy entities now own the migrated `entity_id` values.
+- Verify the Energy Manager for Enphase entities now own the migrated `entity_id` values.
 - Confirm any remaining non-migrated Envoy entities are available again after the reload.
 
 ## Rollback

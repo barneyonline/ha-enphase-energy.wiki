@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/using-the-integration.png" alt="Using the Integration banner" width="100%">
+<img src="images/banners/energy-manager/using-the-integration.png" alt="Using the integration" width="100%">
 
 Use this page as the operating reference for services, entity locations, tariff actions, and Energy Dashboard setup.
 
@@ -138,7 +138,7 @@ All three actions require **Enable Installer Grid Profile Controls** under **Opt
 
 This action requires a Home Assistant administrator.
 
-Open Home Assistant at **Developer Tools -> Actions** and choose **Enphase Energy: Update Tariff**. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities).
+Open Home Assistant at **Developer Tools -> Actions** and choose **Energy Manager for Enphase: Update Tariff**. Tariff entities are documented on [IQ Gateway](IQ-Gateway#tariff-entities).
 
 The editable tariff number entities are controlled by **Options -> Features -> Device Features -> Enable Pricing Edits** (default on). Turning it off hides/removes editable import/export number entities and blocks direct writes through them. Read-only current prices, billing-cycle data, and next-billing-date data remain, and this advanced action remains available for deliberate billing, rate, or tariff-structure updates.
 

@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/troubleshooting-and-support.png" alt="Troubleshooting and Support banner" width="100%">
+<img src="images/banners/energy-manager/troubleshooting-and-support.png" alt="Troubleshooting and support" width="100%">
 
 Use this page to diagnose authentication, missing entities, degraded cloud services, repairs, and support requests.
 
@@ -47,7 +47,7 @@ In v4, reauthentication and password removal are under **Options -> Authenticati
 
 Reauthentication verifies access to the configured site before replacing credentials. If sign-in succeeds but the site is missing, check that the account still has access in Enlighten. Partial discovery preserves existing device selections and the configured polling interval.
 
-If Repairs shows **Enphase Energy authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. Repeated retries can extend the lockout window. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
+If Repairs shows **Energy Manager for Enphase authentication temporarily blocked**, wait until the reported `blocked_until` time before retrying. Repeated retries can extend the lockout window. If stored credentials are enabled and you have already cleared the cause, you can run `enphase_ev.try_reauth_now` for one immediate retry.
 
 If Enphase reports too many active sessions, disable the integration temporarily, sign out of unused Enphase app and Enlighten browser sessions, then retry after Enphase has cleared old sessions. See [Too many active Enphase sessions](Troubleshooting-and-Support#too-many-active-enphase-sessions).
 
@@ -125,7 +125,7 @@ Enable **Features -> Advanced Features -> Enable Export Limit Controls** and con
 
 ### Battery profile pending
 
-After ten minutes without confirmation, open **Settings -> System -> Repairs -> Enphase Energy battery profile update pending**. Use **Check again** for fresh status or **Cancel change** followed by confirmation. The Repair is bound to one pending request; if that request changes, reopen the current Repair. Cancelling does not restore an already applied profile. See [Control Updates](Control-Updates#recover-an-overdue-system-profile-change).
+After ten minutes without confirmation, open **Settings -> System -> Repairs -> Energy Manager for Enphase battery profile update pending**. Use **Check again** for fresh status or **Cancel change** followed by confirmation. The Repair is bound to one pending request; if that request changes, reopen the current Repair. Cancelling does not restore an already applied profile. See [Control Updates](Control-Updates#recover-an-overdue-system-profile-change).
 
 **Battery profile appears stuck after Storm Guard opt-out** means Enphase still reports a pending Full Backup task while live battery status shows Self-Consumption. Profile and reserve controls can remain unavailable. Choose **Check again** to refresh both sources. Any stored profile change must be made in Enphase. The separate **Battery profile sources disagree** warning is suppressed during active Storm Alerts.
 
@@ -183,7 +183,7 @@ Enphase may reject new logins with `Too many active sessions` when the account h
 
 To recover:
 
-1. Disable the Home Assistant **Enphase Energy** integration temporarily.
+1. Disable the Home Assistant **Energy Manager for Enphase** integration temporarily.
 2. Sign out of the Enphase app on phones or tablets you are not actively using.
 3. Sign out of Enlighten in web browsers on PCs, laptops, or other devices.
 4. Close old browser tabs that may still be connected to Enlighten.
@@ -242,10 +242,7 @@ An ignored Repair stays ignored if the transient condition clears and later recu
 
 v4.2.7 fixes stale battery-profile cancellation when Enphase returns `409 ALREADY_PROCESSED`. This outcome is treated as already processed while unrelated conflicts still raise an error. Upgrade if that specific cancellation failure repeats.
 
-Example site-energy service repair issue and details:
-
-![Site energy unavailable repair](images/site-energy-unavailable-repair.png)
-![Site energy unavailable repair details](images/site-energy-unavailable-details.png)
+Open **Settings → System → Repairs** and select the site energy issue to see the affected site and the next steps.
 
 ### Grid Profile Control is missing or delayed
 
@@ -332,7 +329,7 @@ Refresh diagnostics include setup/warmup milestones; successful, failed, and can
 
 #### Diagnostics
 
-Home Assistant -> Settings -> Devices and Services -> **Enphase Energy** -> Download Diagnostics.
+Home Assistant -> Settings -> Devices and Services -> **Energy Manager for Enphase** -> Download Diagnostics.
 
 #### Debug logging
 

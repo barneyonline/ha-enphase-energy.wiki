@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/installer-access.png" alt="Installer Access banner" width="100%">
+<img src="images/banners/energy-manager/installer-access.png" alt="Installer access" width="100%">
 
 Some Enphase cloud features used by this integration require installer-level permissions, including Activation Grid Profile catalog browsing/apply, Export Limit controls, some installer diagnostics, and Microinverter Power/parameter telemetry. A homeowner account may continue to work for the rest of the integration and may receive a read-only Grid Profile label from Enlighten Settings while these installer-only features remain unavailable.
 

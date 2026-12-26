@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/enphase-cloud.png" alt="Enphase Cloud Device banner" width="100%">
+<img src="images/banners/energy-manager/enphase-cloud.png" alt="Enphase Cloud" width="100%">
 
 The **Enphase Cloud** device is always created. It hosts cloud connectivity diagnostics, site-level energy-flow and live power sensors, and supported optional weather, homeowner event-history, and VPP/ELRP event entities.
 
@@ -27,7 +27,7 @@ The **Enphase Cloud** device is always created. It hosts cloud connectivity diag
 
 ## Where to find it
 
-Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **Enphase Cloud**.
+Home Assistant -> Settings -> Devices and Services -> Energy Manager for Enphase -> Devices -> **Enphase Cloud**.
 
 ## Device views
 

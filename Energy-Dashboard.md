@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/energy-dashboard.png" alt="Energy Dashboard banner" width="100%">
+<img src="images/banners/energy-manager/energy-dashboard.png" alt="Energy dashboard" width="100%">
 
 Use cumulative **energy** (kWh) for totals and **power** (W) for the rate of flow. If you use the core Envoy integration and want to keep its statistics, review [Envoy History Migration](Envoy-History-Migration) before replacing sensors.
 
@@ -17,7 +17,7 @@ For a battery, choose either combined totals or the directional setup below. Add
 
 ## Show where battery energy goes
 
-1. Under **Enphase Energy → Configure → Features → Device Features**, check **Enable Directional Battery Energy** (on by default). For watt readings, turn on **Enable Directional Battery Power** (off by default).
+1. Under **Energy Manager for Enphase → Configure → Features → Device Features**, check **Enable Directional Battery Energy** (on by default). For watt readings, turn on **Enable Directional Battery Power** (off by default).
 2. In **Home battery storage**, edit your existing battery or choose **Add battery system**.
 3. For **What does your battery measure?**, select **Separately for grid, solar, and home**.
 4. Map the four [IQ Battery](IQ-Battery) energy sensors together. If using power, fill in all four power fields too. Home Assistant treats omitted directions as zero.

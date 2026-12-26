@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/development-environment.png" alt="Development Environment banner" width="100%">
+<img src="images/banners/energy-manager/development-environment.png" alt="Development environment" width="100%">
 
 Use the pinned Docker environment with Python 3.14, `homeassistant==2026.12.0` and `pytest-homeassistant==2026.12.0`. The `ha-dev` service runs the full integration suite.
 

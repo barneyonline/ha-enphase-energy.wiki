@@ -1,6 +1,6 @@
-<img src="images/banners/enphase-style/architecture.png" alt="Architecture banner" width="100%">
+<img src="images/banners/energy-manager/architecture.png" alt="Architecture" width="100%">
 
-Reviewed on **13 December 2026** against [Enphase Energy v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0).
+Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0).
 
 ## Contents
 
@@ -21,7 +21,7 @@ Reviewed on **13 December 2026** against [Enphase Energy v5.8.0](https://github.
   - [Charger-Status Recovery](#charger-status-recovery)
 - [Related pages](#related-pages)
 
-This document is a contributor map for the Enphase Energy integration. It explains where behavior lives and how the main pieces interact. For domain terms, see the [glossary](Glossary).
+This document is a contributor map for the Energy Manager for Enphase integration. It explains where behavior lives and how the main pieces interact. For domain terms, see the [glossary](Glossary).
 
 ## Runtime Shape
 

@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/iq-gateway.png" alt="IQ Gateway Device banner" width="100%">
+<img src="images/banners/energy-manager/iq-gateway.png" alt="IQ Gateway" width="100%">
 
 The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router diagnostics, system-controller and read-only Grid Mode entities, and several battery/storm related controls and sensors.
 
@@ -22,7 +22,7 @@ The **IQ Gateway** device hosts gateway diagnostics, optional IQ Energy Router d
 
 ## Where to find it
 
-Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> **IQ Gateway**.
+Home Assistant -> Settings -> Devices and Services -> Energy Manager for Enphase -> Devices -> **IQ Gateway**.
 
 > **Guarded control workflow:** Grid-mode changes use **Configure -> Advanced -> Grid Mode**. The workflow refreshes eligibility, requests an OTP, requires explicit confirmation, and revalidates eligibility before submission. The read-only Grid Mode sensor remains available independently. See [Grid Control OTP Workflow](Grid-Control-OTP).
 
@@ -41,7 +41,7 @@ Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices 
 | Set Grid Mode | `Admin action` | Revalidates eligibility and changes site grid mode after OTP validation. | <code>enphase_<wbr>ev.<wbr>set_<wbr>grid_<wbr>mode</code> | <code>config_<wbr>entry_<wbr>id</code><br><code>mode</code><br><code>otp</code> |
 | Update Tariff | `Service` | Updates billing-cycle fields, tariff structures, and one or more existing import/export rate values. | <code>enphase_<wbr>ev.<wbr>update_<wbr>tariff</code> | - |
 
-<a href="images/iq-gateway-controls-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-controls-v5.png" alt="Gateway Controls with System Profile, Storm Guard and Export Limit selector (Enabled/Disabled); Cancel Pending Profile Change absent." width="420"></a>
+<a href="images/iq-gateway-controls-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-controls-v5.png" alt="IQ Gateway controls for live power, storm alerts and the system profile." width="420"></a>
 
 Live battery status labelled **Savings Mode** is normalized to **Savings**. Profile confirmation and the battery’s **Use Battery After Peak Hours** switch use that normalized profile; **AI Optimisation** remains distinct.
 
@@ -77,7 +77,7 @@ Gateway labels are **Connectivity** and **Last Reported** in v5; existing entity
 | Update Status | `Diagnostic sensor` | Gateway and system-controller control progress, including System Profile, Storm Guard, grid controls, Export Limit, and gateway tariffs. | Select the actual entity in Home Assistant. | `updates` |
 | Gateway IQ Energy Router | `Sensor` | Optional per-member IQ Energy Router diagnostic sensor exposed from compatible HEMS or gateway inventory payloads. | <code>sensor.<wbr>enphase_<wbr>site_<wbr>&lt;site_<wbr>id&gt;_<wbr>gateway_<wbr>iq_<wbr>energy_<wbr>router_<wbr>&lt;member_<wbr>key&gt;</code> | <code>name</code><br><code>status_text</code><br><code>device_uid</code><br><code>model</code><br><code>last_reported_utc</code> |
 
-<a href="images/iq-gateway-diagnostics-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-diagnostics-v5.png" alt="Gateway Diagnostic card showing Connectivity, Last Reported and Update Status, plus available meter/controller diagnostics." width="420"></a>
+<a href="images/iq-gateway-diagnostics-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-diagnostics-v5.png" alt="IQ Gateway connectivity, firmware, storm alerts and update status." width="420"></a>
 
 <a href="images/iq-gateway-connectivity-details-v5.png" target="_blank" rel="noopener"><img src="images/iq-gateway-connectivity-details-v5.png" alt="Gateway Connectivity details with identifiers and network address redacted. Connection Method is Unknown in this example." width="420"></a>
 

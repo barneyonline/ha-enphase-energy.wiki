@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/grid-control-otp.png" alt="Grid Control OTP Workflow banner" width="100%">
+<img src="images/banners/energy-manager/grid-control-otp.png" alt="Grid control with OTP" width="100%">
 
 Use this page for safety-sensitive, OTP-confirmed Grid Mode changes.
 
@@ -29,7 +29,7 @@ There is no longer an **Enable Grid Mode controls** option. The retired **Grid C
 
 ## Guided Configure workflow
 
-1. Open **Settings -> Devices & services -> Enphase Energy**.
+1. Open **Settings -> Devices & services -> Energy Manager for Enphase**.
 2. Select **Configure -> Advanced -> Grid Mode**.
 3. The integration force-refreshes Enphase grid-control eligibility. If the endpoint is unavailable or Enphase reports a blocking condition, the workflow stops without sending an OTP.
 4. Review **Current Grid Mode**, select **On Grid** or **Off Grid**, and choose **Next**. Selecting the already active mode is rejected.

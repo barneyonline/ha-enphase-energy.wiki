@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/iq-ev-charger.png" alt="IQ EV Charger Device banner" width="100%">
+<img src="images/banners/energy-manager/iq-ev-charger.png" alt="IQ EV Charger" width="100%">
 
 One **IQ EV Charger** device is created per charger serial when EV chargers are enabled/present.
 
@@ -28,7 +28,7 @@ One **IQ EV Charger** device is created per charger serial when EV chargers are 
 
 ## Where to find it
 
-Home Assistant -> Settings -> Devices and Services -> Enphase Energy -> Devices -> your **IQ EV Charger** device.
+Home Assistant -> Settings -> Devices and Services -> Energy Manager for Enphase -> Devices -> your **IQ EV Charger** device.
 
 > **Safe mode:** Safe mode is a charger-side protection or load-management state reported by Enphase through `safe_limit_state`. It is only surfaced for charger configurations where Enphase returns safe-limit state and dynamic current-limit metadata, such as installations with charger-side load management or protection behavior. When safe mode is active during charging, the integration reports the effective charger limit on `Charging Amps` and `Set Amps`, but it does not save that limited value as the desired charging setpoint. Check `safe_limit_active`, `safe_limit_state`, and `min_amp` on `Set Amps` to confirm the state and limit being reported.
 
@@ -228,7 +228,7 @@ Enable charger schedule editing from integration options:
 
 | Step | Screenshot |
 | --- | --- |
-| 1. Open integration options for **Enphase Energy** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Enphase Energy Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
+| 1. Open integration options for **Energy Manager for Enphase** and choose **Features**. | <a href="images/options-v5-menu.png" target="_blank" rel="noopener"><img src="images/options-v5-menu.png" alt="Energy Manager for Enphase Options menu with Polling, Devices, Features, Notifications, Authentication, Advanced, and Migrate Envoy history." width="420"></a> |
 | 2. Under **Device Features**, enable **EV Charger Scheduler** and save. | <a href="images/options-v5-features-device.png" target="_blank" rel="noopener"><img src="images/options-v5-features-device.png" alt="Device Features form showing example saved selections; defaults are described in the adjacent table." width="420"></a> |
 
 When enabled, each supported **IQ EV Charger** device gets an on-device schedule editor. The current surface is:

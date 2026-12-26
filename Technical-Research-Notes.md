@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-style/technical-research-notes.png" alt="Technical Research Notes banner" width="100%">
+<img src="images/banners/energy-manager/technical-research-notes.png" alt="Technical research notes" width="100%">
 
 Use this page for exploratory findings and open questions that are not part of the stable API reference.
 
