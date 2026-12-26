@@ -29,10 +29,10 @@ Requires **Home Assistant 2026.12.0 or newer**. Start with [Getting Started](Get
 
 ## Release links
 
-- [Latest release](https://github.com/barneyonline/ha-enphase-energy/releases)
-- [Changelog](https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md)
+- [Latest release](https://github.com/barneyonline/ha-energy-manager-for-enphase/releases)
+- [Changelog](https://github.com/barneyonline/ha-energy-manager-for-enphase/blob/main/CHANGELOG.md)
 
-Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-enphase-energy/releases/tag/v5.8.0).
+Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-energy-manager-for-enphase/tree/v5.8.0).
 
 ## Install
 

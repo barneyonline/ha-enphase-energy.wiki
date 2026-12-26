@@ -179,7 +179,7 @@ vpp | vpp_events | Informational | skipped (—)
 
 ## Raw Artifacts
 
-- [Current status.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/status.json)
-- [30-day history.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/history.json)
-- [30-day incidents.json](https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/service-status/incidents.json)
+- [Current status.json](https://raw.githubusercontent.com/barneyonline/ha-energy-manager-for-enphase/service-status/status.json)
+- [30-day history.json](https://raw.githubusercontent.com/barneyonline/ha-energy-manager-for-enphase/service-status/history.json)
+- [30-day incidents.json](https://raw.githubusercontent.com/barneyonline/ha-energy-manager-for-enphase/service-status/incidents.json)
 

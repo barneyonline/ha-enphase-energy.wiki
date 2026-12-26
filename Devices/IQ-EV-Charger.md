@@ -204,7 +204,7 @@ Availability notes:
 - `Storm Guard EV Charge` is exposed per charger but backs a site-level preference.
 - While a Storm Guard write is pending, the sensor keeps the confirmed setting; Update Status tracks the shared `storm_evse` request.
 - On legacy sites, `Use Battery for EV Charging` allows battery-assisted **Green** charging when supported.
-- Battery-use controls ([PR #921](https://github.com/barneyonline/ha-enphase-energy/pull/921)) use a shared site preference on supported sites, retaining existing switch IDs. Requires confirmed battery write access. Changing the minimum percentage preserves enable state; disabling preserves the threshold.
+- Battery-use controls ([PR #921](https://github.com/barneyonline/ha-energy-manager-for-enphase/pull/921)) use a shared site preference on supported sites, retaining existing switch IDs. Requires confirmed battery write access. Changing the minimum percentage preserves enable state; disabling preserves the threshold.
 - The IQ EV Charger must stay connected to the IQ Gateway for the battery-use restriction to hold.
 
 ![Storm Guard EV Charge switch](images/storm-guard-ev-charge-switch.png)

@@ -85,7 +85,7 @@ The default scan interval is 60 seconds at setup. Fast and slow polling behavior
 
 If you see rate limiting, increase polling intervals and avoid frequent manual refresh loops.
 
-The backoff guard uses a scheduler-facing retry delay of at least one second to avoid rapid callbacks caused by Home Assistant clock rounding. Longer waits and Enphase’s backoff deadline are preserved; the expiry timer still requests recovery. This does not introduce a one-second cloud polling interval. See [PR #915](https://github.com/barneyonline/ha-enphase-energy/pull/915) for the fix. Reducing polling intervals is not a remedy for rate limits.
+The backoff guard uses a scheduler-facing retry delay of at least one second to avoid rapid callbacks caused by Home Assistant clock rounding. Longer waits and Enphase’s backoff deadline are preserved; the expiry timer still requests recovery. This does not introduce a one-second cloud polling interval. See [PR #915](https://github.com/barneyonline/ha-energy-manager-for-enphase/pull/915) for the fix. Reducing polling intervals is not a remedy for rate limits.
 
 ### Live Power and directional readings
 
@@ -316,8 +316,8 @@ Refresh diagnostics include setup/warmup milestones; successful, failed, and can
 
 ### Where to report issues
 
-- GitHub issues: <https://github.com/barneyonline/ha-enphase-energy/issues>
-- GitHub discussions: <https://github.com/barneyonline/ha-enphase-energy/discussions>
+- GitHub issues: <https://github.com/barneyonline/ha-energy-manager-for-enphase/issues>
+- GitHub discussions: <https://github.com/barneyonline/ha-energy-manager-for-enphase/discussions>
 
 ### Before opening an issue
 

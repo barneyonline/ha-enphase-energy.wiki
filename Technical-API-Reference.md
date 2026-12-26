@@ -5,7 +5,7 @@
 This page tracks the current `docs/api/api_spec.md` from the main repository and documents stable cloud API behavior used or tracked by the integration.
 For exploratory and local-access notes, see [Technical Research Notes](Technical-Research-Notes).
 
-Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-enphase-energy/tree/v5.8.0). Historical capture dates remain unchanged. This review covers code and documentation only.
+Reviewed on **13 December 2026** against [v5.8.0](https://github.com/barneyonline/ha-energy-manager-for-enphase/tree/v5.8.0). Historical capture dates remain unchanged. This review covers code and documentation only.
 
 Home Assistant action schemas are separate from these HTTP endpoints. Supported entity/device/area/floor/label targets resolve through the owning loaded entry; a numeric Enphase site ID is passed as `site_id`, never as a Home Assistant `device_id`. See [action permissions and targets](Using-the-Integration#action-permissions).
 
@@ -1099,7 +1099,7 @@ Observed lifetime response:
 Observed response behavior:
 - The lifetime endpoint returns a flat JSON object rather than a `meta`/`data` envelope.
 - `iqevc` is a dense energy-bucket array for the site-level EVSE stream; zero-valued buckets are preserved and should not be dropped.
-- Directional energy uses `grid_battery`, `solar_battery`, `battery_home` and `battery_grid` in Wh. The integration checks aligned daily coverage and the direct charge and discharge totals before publishing. See [directional source validation](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/docs/api/directional_battery_power.md).
+- Directional energy uses `grid_battery`, `solar_battery`, `battery_home` and `battery_grid` in Wh. The integration checks aligned daily coverage and the direct charge and discharge totals before publishing. See [directional source validation](https://github.com/barneyonline/ha-energy-manager-for-enphase/blob/v5.8.0/docs/api/directional_battery_power.md).
 - `charger_iqevc` is nested by calendar year and then charger UUID/serial, allowing yearly per-charger totals to coexist with the site-level series.
 - `start_date` is the earliest bucket date in the returned history and `last_report_date` is an epoch-seconds cursor for the most recent charger report.
 - `update_pending` was observed as `false`.
@@ -1581,7 +1581,7 @@ Observed payload format:
 - Numeric power values are signed varints scaled by `1_000_000` to kW.
 - Each meter channel reports signed active power in milliwatts and apparent power in millivolt-amperes. Divide by one million for kW and kVA respectively.
 
-Field mappings from Enphase schemas and web-app captures (see [release API specification](https://github.com/barneyonline/ha-enphase-energy/blob/v5.8.0/docs/api/api_spec.md)).
+Field mappings from Enphase schemas and web-app captures (see [release API specification](https://github.com/barneyonline/ha-energy-manager-for-enphase/blob/v5.8.0/docs/api/api_spec.md)).
 
 | Live Status UI value | Protobuf-like path | Conversion | Notes |
 | --- | --- | --- | --- |
@@ -5290,7 +5290,7 @@ Example response:
 <p align="right"><a href="#top">Back to top</a></p>
 
 ```
-GET https://raw.githubusercontent.com/barneyonline/ha-enphase-energy/firmware-catalog/catalog/v1/runtime_catalog.json
+GET https://raw.githubusercontent.com/barneyonline/ha-energy-manager-for-enphase/firmware-catalog/catalog/v1/runtime_catalog.json
 ```
 The integration uses this repository-managed catalog to populate advisory firmware update entities for gateways and EV chargers. It is not an Enphase cloud endpoint.
 
@@ -5303,7 +5303,7 @@ Implementation notes:
 - EV charger installed/target versions still come from `/service/evse_management/fwDetails/<site_id>` when available; the catalog provides latest-version and release metadata.
 - Firmware update entities persist a bounded `installed_version_history` attribute and write a Logbook entry when the observed installed version changes.
 
-**Catalog generation:** [PR #913](https://github.com/barneyonline/ha-enphase-energy/pull/913) repairs discovery from Enphase’s `docCenterV1` documentation widget using public Drupal category/topic/product mappings and an anonymous published-only OpenSearch query. Legacy HTML and product/language/country filtering remain supported. Missing topics, malformed/incomplete results, and empty required global results abort generation. These public documentation requests belong to the maintenance script, not site-authenticated Home Assistant polling. The PR contains no generated catalog artifacts; a successful generation/publication is separate from merging the fix.
+**Catalog generation:** [PR #913](https://github.com/barneyonline/ha-energy-manager-for-enphase/pull/913) repairs discovery from Enphase’s `docCenterV1` documentation widget using public Drupal category/topic/product mappings and an anonymous published-only OpenSearch query. Legacy HTML and product/language/country filtering remain supported. Missing topics, malformed/incomplete results, and empty required global results abort generation. These public documentation requests belong to the maintenance script, not site-authenticated Home Assistant polling. The PR contains no generated catalog artifacts; a successful generation/publication is separate from merging the fix.
 
 ---
 

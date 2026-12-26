@@ -32,7 +32,7 @@ Use this page for first install, authentication, device-category selection, opti
 
 <img src="images/integration-overview.png" alt="Energy Manager for Enphase integration overview in Home Assistant" width="850">
 
-1. Open [Energy Manager for Enphase in Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=barneyonline&repository=ha-enphase-energy&category=integration).
+1. Open [Energy Manager for Enphase in Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=barneyonline&repository=ha-energy-manager-for-enphase&category=integration).
 2. Choose **Install** to open setup.
 3. Sign in with your Enlighten credentials and complete MFA if prompted.
 4. Select your site, choose the device categories you want enabled, then finish setup.
@@ -216,8 +216,8 @@ See [Grid Control OTP Workflow](Grid-Control-OTP), [Grid Profile Control](Grid-P
 
 ## Release notes
 
-- GitHub Releases: <https://github.com/barneyonline/ha-enphase-energy/releases>
-- Changelog: <https://github.com/barneyonline/ha-enphase-energy/blob/main/CHANGELOG.md>
+- GitHub Releases: <https://github.com/barneyonline/ha-energy-manager-for-enphase/releases>
+- Changelog: <https://github.com/barneyonline/ha-energy-manager-for-enphase/blob/main/CHANGELOG.md>
 
 ## Related pages
 
